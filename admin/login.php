@@ -130,7 +130,7 @@ $settings = get_settings($db);
             <a href="../index.php" class="text-slate-500 hover:text-indigo-600 font-bold">
                 <i class="fas fa-arrow-left mr-1"></i> Student App
             </a>
-            <span class="text-[10px] text-slate-400">Default: admin / 123456</span>
+            <span class="text-[10px] text-slate-400">Protected Admin Access</span>
         </div>
     </div>
 
