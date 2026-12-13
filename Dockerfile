@@ -1,15 +1,13 @@
 FROM php:8.3-apache
 
 RUN apt-get update && apt-get install -y \
-    libsqlite3-dev \
     libzip-dev \
     libpng-dev \
     libjpeg-dev \
     libwebp-dev \
-    libcurl4-openssl-dev \
     ca-certificates \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install pdo pdo_sqlite pdo_mysql sqlite3 gd zip curl \
+    && docker-php-ext-install -j$(nproc) pdo_mysql gd zip \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
