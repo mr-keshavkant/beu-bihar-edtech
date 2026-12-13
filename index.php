@@ -1,4 +1,8 @@
 <?php
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'HEAD') {
+    http_response_code(200);
+    exit;
+}
 require_once __DIR__ . '/common/config.php';
 require_once __DIR__ . '/common/beu_data.php';
 

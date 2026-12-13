@@ -88,31 +88,31 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
         }
     };
 
-    // Settings enhancements
+    // Settings enhancements (VARCHAR defaults work on both MySQL/TiDB strict mode and SQLite)
     $addColumn('settings', 'logo', 'TEXT DEFAULT NULL');
-    $addColumn('settings', 'upi_id', "TEXT DEFAULT ''");
-    $addColumn('settings', 'payment_mode', "TEXT DEFAULT 'sandbox'"); // 'sandbox', 'razorpay', 'upi_manual'
-    $addColumn('settings', 'google_client_id', "TEXT DEFAULT ''");
-    $addColumn('settings', 'google_client_secret', "TEXT DEFAULT ''");
-    $addColumn('settings', 'brevo_api_key', "TEXT DEFAULT ''");
-    $addColumn('settings', 'smtp_host', "TEXT DEFAULT 'smtp.gmail.com'");
+    $addColumn('settings', 'upi_id', "VARCHAR(255) DEFAULT ''");
+    $addColumn('settings', 'payment_mode', "VARCHAR(50) DEFAULT 'sandbox'");
+    $addColumn('settings', 'google_client_id', "VARCHAR(255) DEFAULT ''");
+    $addColumn('settings', 'google_client_secret', "VARCHAR(255) DEFAULT ''");
+    $addColumn('settings', 'brevo_api_key', "VARCHAR(255) DEFAULT ''");
+    $addColumn('settings', 'smtp_host', "VARCHAR(255) DEFAULT 'smtp.gmail.com'");
     $addColumn('settings', 'smtp_port', 'INTEGER DEFAULT 587');
-    $addColumn('settings', 'smtp_user', "TEXT DEFAULT ''");
-    $addColumn('settings', 'smtp_pass', "TEXT DEFAULT ''");
-    $addColumn('settings', 'smtp_from_name', "TEXT DEFAULT 'BEU Bihar'");
+    $addColumn('settings', 'smtp_user', "VARCHAR(255) DEFAULT ''");
+    $addColumn('settings', 'smtp_pass', "VARCHAR(255) DEFAULT ''");
+    $addColumn('settings', 'smtp_from_name', "VARCHAR(255) DEFAULT 'BEU Bihar'");
 
     // Orders enhancements
-    $addColumn('orders', 'payment_id', 'TEXT DEFAULT NULL');
-    $addColumn('orders', 'receipt', 'TEXT DEFAULT NULL');
-    $addColumn('orders', 'payment_method', "TEXT DEFAULT 'razorpay'");
+    $addColumn('orders', 'payment_id', 'VARCHAR(255) DEFAULT NULL');
+    $addColumn('orders', 'receipt', 'VARCHAR(255) DEFAULT NULL');
+    $addColumn('orders', 'payment_method', "VARCHAR(50) DEFAULT 'razorpay'");
 
     // Users EdTech enhancements (BEU branch/sem + Duolingo streak/XP + Auth)
-    $addColumn('users', 'branch', "TEXT DEFAULT 'CSE'");
+    $addColumn('users', 'branch', "VARCHAR(50) DEFAULT 'CSE'");
     $addColumn('users', 'semester', 'INTEGER DEFAULT 1');
     $addColumn('users', 'study_streak', 'INTEGER DEFAULT 0');
-    $addColumn('users', 'last_study_date', 'TEXT DEFAULT NULL');
+    $addColumn('users', 'last_study_date', 'VARCHAR(50) DEFAULT NULL');
     $addColumn('users', 'xp_points', 'INTEGER DEFAULT 0');
-    $addColumn('users', 'google_sub', 'TEXT DEFAULT NULL');
+    $addColumn('users', 'google_sub', 'VARCHAR(255) DEFAULT NULL');
     $addColumn('users', 'email_verified', 'INTEGER DEFAULT 0');
 
     // Free demo preview flags for Guest & non-enrolled students
