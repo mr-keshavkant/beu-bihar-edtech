@@ -63,9 +63,9 @@ try {
 }
 
 // Lightweight idempotent schema migration for SQLite & MySQL
-function ensure_schema_migrations(PDO $db) {
+function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
-    if ($migrated) return;
+    if ($migrated && !$force) return;
     $migrated = true;
 
     $addColumn = function(string $table, string $column, string $definition) use ($db) {

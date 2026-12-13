@@ -18,9 +18,11 @@ COPY . /var/www/html/
 
 RUN rm -rf /var/www/html/bin /var/www/html/android-wrapper /var/www/html/deploy-bundle /var/www/html/common/db.local.php /var/www/html/common/.installed.lock /var/www/html/beubihar.db* /var/www/html/*.zip /var/www/html/*.bak /var/www/html/*.corrupt \
     && chown -R www-data:www-data /var/www/html \
-    && chmod -R 755 /var/www/html/uploads
+    && chmod -R 755 /var/www/html/uploads \
+    && echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
+    && a2enconf servername
 
-EXPOSE 80
+EXPOSE 10000
 
 # Auto-initialize DB schema + seed BEU courses/organizers on container start, then bind IPv4 0.0.0.0:$PORT explicitly for Render
-CMD ["sh", "-c", "php /var/www/html/install.php || true; P=${PORT:-80}; printf \"Listen 0.0.0.0:%s\\n\" \"$P\" > /etc/apache2/ports.conf && sed -i \"s/:80/:$P/g\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]
+CMD ["sh", "-c", "php /var/www/html/install.php || true; P=${PORT:-10000}; printf \"Listen 0.0.0.0:%s\\n\" \"$P\" > /etc/apache2/ports.conf && sed -i \"s/:80/:$P/g\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]

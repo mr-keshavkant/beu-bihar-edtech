@@ -70,7 +70,7 @@ function run_full_schema_and_seed(PDO $db, string $db_type, array $opts = []): a
     }
 
     if (function_exists('ensure_schema_migrations')) {
-        ensure_schema_migrations($db);
+        ensure_schema_migrations($db, true);
     }
 
     // Admin account
