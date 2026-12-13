@@ -22,5 +22,5 @@ RUN rm -rf /var/www/html/bin /var/www/html/android-wrapper /var/www/html/deploy-
 
 EXPOSE 80
 
-# Auto-initialize DB schema + seed BEU courses/organizers on container start, then serve Apache on $PORT
-CMD ["sh", "-c", "php /var/www/html/install.php || true; PORT=${PORT:-80}; sed -i \"s/80/$PORT/g\" /etc/apache2/ports.conf /etc/apache2/sites-available/000-default.conf && apache2-foreground"]
+# Auto-initialize DB schema + seed BEU courses/organizers on container start, then bind IPv4 0.0.0.0:$PORT explicitly for Render
+CMD ["sh", "-c", "php /var/www/html/install.php || true; P=${PORT:-80}; printf \"Listen 0.0.0.0:%s\\n\" \"$P\" > /etc/apache2/ports.conf && sed -i \"s/:80/:$P/g\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]
