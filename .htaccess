@@ -1,0 +1,28 @@
+# Apache security rules for shared/VPS/Docker PHP hosting
+Options -Indexes
+
+# Block direct access to SQLite databases, backups, lock files, logs, and config scripts
+<FilesMatch "\.(db|db-wal|db-shm|bak|corrupt|sql|log|ini|env|ps1|md|lock)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Allow manifest.json and .well-known/assetlinks.json, block service-account JSON
+<Files "google-play-service-account.json">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</Files>
+
+# Note: Enable Free SSL in your host/proxy panel first, then uncomment below if HTTP->HTTPS redirect is needed:
+# <IfModule mod_rewrite.c>
+#     RewriteEngine On
+#     RewriteCond %{HTTPS} !=on
+#     RewriteCond %{HTTP:X-Forwarded-Proto} !https
+#     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# </IfModule>

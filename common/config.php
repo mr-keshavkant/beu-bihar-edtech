@@ -1,0 +1,432 @@
+<?php
+// /common/config.php
+
+// Detect HTTPS (including reverse proxies like Cloudflare / Nginx / Railway / Render)
+$is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
+
+if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    if (PHP_VERSION_ID >= 70300) {
+        session_set_cookie_params([
+            'lifetime' => 86400 * 30, // 30 days persistent mobile session
+            'path' => '/',
+            'domain' => '',
+            'secure' => $is_https,
+            'httponly' => true,
+            'samesite' => $is_https ? 'None' : 'Lax'
+        ]);
+    } else {
+        session_set_cookie_params(86400 * 30, '/; HttpOnly', '', $is_https, true);
+    }
+    session_start();
+} elseif (session_status() === PHP_SESSION_NONE) {
+    @session_start();
+}
+
+// Optional local override for external MySQL hosting (e.g. TiDB Cloud / Aiven / cPanel)
+if (file_exists(__DIR__ . '/db.local.php')) {
+    require_once __DIR__ . '/db.local.php';
+}
+
+// Database configuration
+// Set DB_TYPE to 'mysql' via common/db.local.php or environment when deploying to MySQL hosting.
+if (!defined('DB_TYPE')) define('DB_TYPE', getenv('DB_TYPE') ?: 'sqlite'); // 'sqlite' or 'mysql'
+if (!defined('DB_HOST')) define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+if (!defined('DB_PORT')) define('DB_PORT', getenv('DB_PORT') ?: '3306');
+if (!defined('DB_USER')) define('DB_USER', getenv('DB_USER') ?: 'root');
+if (!defined('DB_PASS')) define('DB_PASS', getenv('DB_PASS') ?: '');
+if (!defined('DB_NAME')) define('DB_NAME', getenv('DB_NAME') ?: 'beubihar');
+if (!defined('DB_SSL_CA')) define('DB_SSL_CA', getenv('DB_SSL_CA') ?: '');
+
+try {
+    if (DB_TYPE === 'sqlite') {
+        $db_file = __DIR__ . '/../beubihar.db';
+        $db = new PDO("sqlite:" . $db_file);
+        $db->exec("PRAGMA journal_mode=WAL;");
+        $db->exec("PRAGMA synchronous=NORMAL;");
+        $db->exec("PRAGMA busy_timeout=5000;");
+        $db->exec("PRAGMA foreign_keys=ON;");
+    } else {
+        $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=utf8mb4";
+        $options = [];
+        if (DB_SSL_CA !== '' && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+            $options[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
+        }
+        $db = new PDO($dsn, DB_USER, DB_PASS, $options);
+    }
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    error_log("Database connection failed: " . $e->getMessage());
+    die("Service temporarily unavailable. Please try again later.");
+}
+
+// Lightweight idempotent schema migration for SQLite & MySQL
+function ensure_schema_migrations(PDO $db) {
+    static $migrated = false;
+    if ($migrated) return;
+    $migrated = true;
+
+    $addColumn = function(string $table, string $column, string $definition) use ($db) {
+        try {
+            if (DB_TYPE === 'sqlite') {
+                $cols = $db->query("PRAGMA table_info($table)")->fetchAll();
+                foreach ($cols as $col) {
+                    if ($col['name'] === $column) return;
+                }
+                $db->exec("ALTER TABLE $table ADD COLUMN $column $definition");
+            } else {
+                $stmt = $db->prepare("SHOW COLUMNS FROM `$table` LIKE ?");
+                $stmt->execute([$column]);
+                if (!$stmt->fetch()) {
+                    $db->exec("ALTER TABLE `$table` ADD COLUMN `$column` $definition");
+                }
+            }
+        } catch (Exception $e) {
+            // Table may not exist before install.php runs
+        }
+    };
+
+    // Settings enhancements
+    $addColumn('settings', 'logo', 'TEXT DEFAULT NULL');
+    $addColumn('settings', 'upi_id', "TEXT DEFAULT ''");
+    $addColumn('settings', 'payment_mode', "TEXT DEFAULT 'sandbox'"); // 'sandbox', 'razorpay', 'upi_manual'
+    $addColumn('settings', 'google_client_id', "TEXT DEFAULT ''");
+    $addColumn('settings', 'google_client_secret', "TEXT DEFAULT ''");
+    $addColumn('settings', 'brevo_api_key', "TEXT DEFAULT ''");
+    $addColumn('settings', 'smtp_host', "TEXT DEFAULT 'smtp.gmail.com'");
+    $addColumn('settings', 'smtp_port', 'INTEGER DEFAULT 587');
+    $addColumn('settings', 'smtp_user', "TEXT DEFAULT ''");
+    $addColumn('settings', 'smtp_pass', "TEXT DEFAULT ''");
+    $addColumn('settings', 'smtp_from_name', "TEXT DEFAULT 'BEU Bihar'");
+
+    // Orders enhancements
+    $addColumn('orders', 'payment_id', 'TEXT DEFAULT NULL');
+    $addColumn('orders', 'receipt', 'TEXT DEFAULT NULL');
+    $addColumn('orders', 'payment_method', "TEXT DEFAULT 'razorpay'");
+
+    // Users EdTech enhancements (BEU branch/sem + Duolingo streak/XP + Auth)
+    $addColumn('users', 'branch', "TEXT DEFAULT 'CSE'");
+    $addColumn('users', 'semester', 'INTEGER DEFAULT 1');
+    $addColumn('users', 'study_streak', 'INTEGER DEFAULT 0');
+    $addColumn('users', 'last_study_date', 'TEXT DEFAULT NULL');
+    $addColumn('users', 'xp_points', 'INTEGER DEFAULT 0');
+    $addColumn('users', 'google_sub', 'TEXT DEFAULT NULL');
+    $addColumn('users', 'email_verified', 'INTEGER DEFAULT 0');
+
+    // Free demo preview flags for Guest & non-enrolled students
+    $addColumn('videos', 'is_free_preview', 'INTEGER DEFAULT 0');
+    $addColumn('notes', 'is_free_preview', 'INTEGER DEFAULT 0');
+    $addColumn('notes', 'pdf_url', 'TEXT DEFAULT NULL');
+
+    // Ensure notices_db exists
+    try {
+        if (DB_TYPE === 'sqlite') {
+            $db->exec("CREATE TABLE IF NOT EXISTS notices_db (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                category TEXT NOT NULL,
+                date TEXT NOT NULL,
+                ref_no TEXT NOT NULL UNIQUE,
+                urgent INTEGER DEFAULT 0,
+                description TEXT NOT NULL,
+                details TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )");
+            $db->exec("CREATE TABLE IF NOT EXISTS play_purchases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                course_id INTEGER NOT NULL,
+                product_id TEXT NOT NULL,
+                purchase_token TEXT UNIQUE NOT NULL,
+                order_id TEXT,
+                status TEXT NOT NULL DEFAULT 'verified',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )");
+            $db->exec("CREATE TABLE IF NOT EXISTS otp_codes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL,
+                code_hash TEXT NOT NULL,
+                expires_at INTEGER NOT NULL,
+                attempts INTEGER DEFAULT 0,
+                verified INTEGER DEFAULT 0,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )");
+            $db->exec("CREATE TABLE IF NOT EXISTS organizers_db (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch TEXT NOT NULL,
+                semester INTEGER NOT NULL,
+                subject TEXT NOT NULL,
+                title TEXT NOT NULL,
+                paper_year TEXT DEFAULT '',
+                file_url TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )");
+        } else {
+            $db->exec("CREATE TABLE IF NOT EXISTS notices_db (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                title VARCHAR(255) NOT NULL,
+                category VARCHAR(100) NOT NULL,
+                date VARCHAR(50) NOT NULL,
+                ref_no VARCHAR(100) NOT NULL UNIQUE,
+                urgent INT DEFAULT 0,
+                description TEXT NOT NULL,
+                details TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $db->exec("CREATE TABLE IF NOT EXISTS play_purchases (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                course_id INT NOT NULL,
+                product_id VARCHAR(255) NOT NULL,
+                purchase_token VARCHAR(512) UNIQUE NOT NULL,
+                order_id VARCHAR(255),
+                status VARCHAR(50) NOT NULL DEFAULT 'verified',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $db->exec("CREATE TABLE IF NOT EXISTS otp_codes (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                email VARCHAR(255) NOT NULL,
+                code_hash VARCHAR(255) NOT NULL,
+                expires_at INT NOT NULL,
+                attempts INT DEFAULT 0,
+                verified INT DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $db->exec("CREATE TABLE IF NOT EXISTS organizers_db (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                branch VARCHAR(50) NOT NULL,
+                semester INT NOT NULL,
+                subject VARCHAR(255) NOT NULL,
+                title VARCHAR(255) NOT NULL,
+                paper_year VARCHAR(50) DEFAULT '',
+                file_url VARCHAR(1000) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        }
+        $addColumn('notices_db', 'pdf_url', 'TEXT DEFAULT NULL');
+    } catch (Exception $e) {
+        // Ignore if tables cannot be created yet
+    }
+}
+
+ensure_schema_migrations($db);
+
+// Global settings helper
+function get_settings($db) {
+    $defaults = [
+        'app_name' => 'BEU Bihar',
+        'support_email' => 'support@beubihar.org.in',
+        'support_phone' => '+91 612 254 0001',
+        'razorpay_key' => '',
+        'razorpay_secret' => '',
+        'logo' => '',
+        'upi_id' => '',
+        'payment_mode' => 'sandbox',
+        'google_client_id' => '',
+        'google_client_secret' => '',
+        'brevo_api_key' => '',
+        'smtp_host' => 'smtp.gmail.com',
+        'smtp_port' => 587,
+        'smtp_user' => '',
+        'smtp_pass' => '',
+        'smtp_from_name' => 'BEU Bihar'
+    ];
+    $applyEnvFallbacks = function(array $row): array {
+        $env_map = [
+            'google_client_id'     => 'GOOGLE_CLIENT_ID',
+            'google_client_secret' => 'GOOGLE_CLIENT_SECRET',
+            'brevo_api_key'        => 'BREVO_API_KEY',
+            'razorpay_key'         => 'RAZORPAY_KEY',
+            'razorpay_secret'      => 'RAZORPAY_SECRET',
+            'upi_id'               => 'UPI_ID'
+        ];
+        foreach ($env_map as $col => $env_name) {
+            if (empty(trim((string)($row[$col] ?? '')))) {
+                $val = getenv($env_name);
+                if ($val !== false && trim($val) !== '') {
+                    $row[$col] = trim($val);
+                }
+            }
+        }
+        return $row;
+    };
+
+    try {
+        $stmt = $db->query("SELECT * FROM settings LIMIT 1");
+        $settings = $stmt->fetch();
+        if (!$settings) {
+            return $applyEnvFallbacks($defaults);
+        }
+        return $applyEnvFallbacks(array_merge($defaults, $settings));
+    } catch (Exception $e) {
+        return $applyEnvFallbacks($defaults);
+    }
+}
+
+// CSRF Protection Helpers
+function csrf_token(): string {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_field(): string {
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrf_token(), ENT_QUOTES, 'UTF-8') . '">';
+}
+
+function verify_csrf(?string $token = null): bool {
+    $submitted = $token ?? ($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if (empty($_SESSION['csrf_token']) || empty($submitted)) {
+        return false;
+    }
+    return hash_equals($_SESSION['csrf_token'], (string)$submitted);
+}
+
+// Safe local redirect helper (prevents open redirect attacks)
+function safe_redirect_path(?string $target, string $fallback = 'index.php'): string {
+    if (empty($target)) return $fallback;
+    $target = trim($target);
+    // Reject protocol-relative or absolute URLs or newlines
+    if (preg_match('/^(?:https?:)?\/\//i', $target) || strpbrk($target, "\r\n") !== false) {
+        return $fallback;
+    }
+    // Strip leading slashes to keep relative inside app root
+    $clean = ltrim($target, '/');
+    if ($clean === '' || strpos($clean, '..') !== false) {
+        return $fallback;
+    }
+    return $clean;
+}
+
+function is_admin_logged_in(): bool {
+    return !empty($_SESSION['admin_id']);
+}
+
+function require_student_login(): void {
+    if (PHP_SAPI === 'cli') return;
+    if (!isset($_SESSION['user_id']) && !is_admin_logged_in()) {
+        $req = basename($_SERVER['PHP_SELF'] ?? 'index.php');
+        $qs = !empty($_SERVER['QUERY_STRING']) ? ('?' . $_SERVER['QUERY_STRING']) : '';
+        header('Location: login.php?redirect=' . urlencode($req . $qs));
+        exit;
+    }
+}
+
+function has_course_access(PDO $db, int $user_id, int $course_id): bool {
+    if (is_admin_logged_in()) return true;
+    if ($user_id <= 0 || $course_id <= 0) return false;
+    $stmt = $db->prepare("SELECT COUNT(*) FROM orders WHERE user_id = ? AND course_id = ? AND status = 'success'");
+    $stmt->execute([$user_id, $course_id]);
+    if ($stmt->fetchColumn() > 0) return true;
+
+    // Also allow free courses (price <= 0) if user is logged in? Require explicit free enrollment for tracking.
+    return false;
+}
+
+function record_study_activity(PDO $db, int $user_id, int $xp_gain = 10): array {
+    if ($user_id <= 0) return ['streak' => 0, 'xp' => 0];
+    try {
+        $stmt = $db->prepare("SELECT study_streak, last_study_date, xp_points FROM users WHERE id = ?");
+        $stmt->execute([$user_id]);
+        $row = $stmt->fetch();
+        if (!$row) return ['streak' => 0, 'xp' => 0];
+
+        $today = date('Y-m-d');
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        $last = $row['last_study_date'] ?? '';
+        $streak = (int)($row['study_streak'] ?? 0);
+        $xp = (int)($row['xp_points'] ?? 0) + max(0, $xp_gain);
+
+        if ($last === $today) {
+            // Same day: keep current streak (at least 1)
+            $streak = max(1, $streak);
+        } elseif ($last === $yesterday) {
+            $streak = $streak + 1;
+        } else {
+            $streak = 1;
+        }
+
+        $upd = $db->prepare("UPDATE users SET study_streak = ?, last_study_date = ?, xp_points = ? WHERE id = ?");
+        $upd->execute([$streak, $today, $xp, $user_id]);
+        return ['streak' => $streak, 'xp' => $xp];
+    } catch (Exception $e) {
+        return ['streak' => 0, 'xp' => 0];
+    }
+}
+
+function get_course_progress(PDO $db, int $user_id, int $course_id): array {
+    $result = ['total_videos' => 0, 'completed_videos' => 0, 'percent' => 0, 'last_video_id' => 0];
+    if ($course_id <= 0) return $result;
+    try {
+        $stmt = $db->prepare("SELECT COUNT(*) FROM videos v JOIN chapters c ON v.chapter_id = c.id WHERE c.course_id = ?");
+        $stmt->execute([$course_id]);
+        $total = (int)$stmt->fetchColumn();
+        $result['total_videos'] = $total;
+
+        if ($user_id > 0 && $total > 0) {
+            $stmt = $db->prepare("
+                SELECT COUNT(*) FROM video_progress vp
+                JOIN videos v ON vp.video_id = v.id
+                JOIN chapters c ON v.chapter_id = c.id
+                WHERE vp.user_id = ? AND c.course_id = ? AND vp.completed = 1
+            ");
+            $stmt->execute([$user_id, $course_id]);
+            $completed = (int)$stmt->fetchColumn();
+            $result['completed_videos'] = $completed;
+            $result['percent'] = (int)min(100, round(($completed / $total) * 100));
+
+            $stmt_last = $db->prepare("
+                SELECT vp.video_id FROM video_progress vp
+                JOIN videos v ON vp.video_id = v.id
+                JOIN chapters c ON v.chapter_id = c.id
+                WHERE vp.user_id = ? AND c.course_id = ?
+                ORDER BY vp.updated_at DESC LIMIT 1
+            ");
+            $stmt_last->execute([$user_id, $course_id]);
+            $result['last_video_id'] = (int)($stmt_last->fetchColumn() ?: 0);
+        }
+    } catch (Exception $e) {}
+    return $result;
+}
+
+function validate_remote_media_url(string $url): bool {
+    $parts = parse_url(trim($url));
+    if (!$parts || empty($parts['scheme']) || empty($parts['host'])) return false;
+    $scheme = strtolower($parts['scheme']);
+    if (!in_array($scheme, ['http', 'https'], true)) return false;
+
+    $host = strtolower($parts['host']);
+    if (in_array($host, ['localhost', '127.0.0.1', '::1', '0.0.0.0'], true)) return false;
+    if (filter_var($host, FILTER_VALIDATE_IP)) {
+        if (!filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function resolve_smart_video_source(array $video): array {
+    if (($video['filename'] ?? '') === 'LINKED' && !empty($video['video_url'])) {
+        $url = trim((string)$video['video_url']);
+        if (preg_match('/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i', $url, $m)) {
+            return [
+                'mode' => 'iframe',
+                'provider' => 'youtube',
+                'embed_url' => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&modestbranding=1&playsinline=1'
+            ];
+        }
+        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i', $url, $m) ||
+            preg_match('/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([a-zA-Z0-9_-]+)/i', $url, $m)) {
+            return [
+                'mode' => 'iframe',
+                'provider' => 'gdrive',
+                'embed_url' => 'https://drive.google.com/file/d/' . $m[1] . '/preview'
+            ];
+        }
+    }
+    return ['mode' => 'html5', 'provider' => 'stream', 'embed_url' => ''];
+}
+?>

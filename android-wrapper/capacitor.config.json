@@ -1,0 +1,27 @@
+{
+  "appId": "in.org.beubihar.app",
+  "appName": "BEU Bihar",
+  "webDir": "www",
+  "server": {
+    "url": "https://YOUR-LIVE-DOMAIN.COM/index.php",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#4F46E5",
+      "showSpinner": true,
+      "spinnerColor": "#FFFFFF"
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#4F46E5"
+    }
+  }
+}

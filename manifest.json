@@ -1,0 +1,83 @@
+{
+  "id": "/",
+  "name": "BEU Bihar Engineering Academy",
+  "short_name": "BEU Bihar",
+  "description": "Engineering courses, handwritten PDF notes, solved organizers, syllabus, quizzes, and notices for Bihar Engineering University students.",
+  "start_url": "index.php",
+  "scope": "./",
+  "dir": "ltr",
+  "lang": "en",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#4f46e5",
+  "categories": [
+    "education",
+    "books"
+  ],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/screenshot_mobile.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "BEU Bihar Mobile App"
+    },
+    {
+      "src": "assets/screenshot_desktop.png",
+      "sizes": "960x540",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "BEU Bihar Student Dashboard"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lecture Notes",
+      "short_name": "Notes",
+      "description": "Browse unit-wise PDF study notes",
+      "url": "notes.php",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "PYQ Organizers",
+      "short_name": "PYQs",
+      "description": "Solved previous year question papers",
+      "url": "organizers.php",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "SGPA & Results",
+      "short_name": "Results",
+      "description": "BEU Results, SGPA & Attendance calculator",
+      "url": "results.php",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

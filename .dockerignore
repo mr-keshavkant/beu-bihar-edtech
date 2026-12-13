@@ -1,0 +1,15 @@
+bin/
+node_modules/
+deploy-bundle/
+android-wrapper/
+.git/
+*.zip
+*.bak
+*.corrupt
+*.log
+.env*
+beubihar.db
+beubihar.db-*
+common/db.local.php
+common/.installed.lock
+google-play-service-account.json

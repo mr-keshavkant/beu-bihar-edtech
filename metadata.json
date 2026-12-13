@@ -1,0 +1,6 @@
+{
+  "name": "B.U. Bihar",
+  "description": "The ultimate academic resource app for Bihar Engineering University (BEU) students. Get comprehensive semester-wise syllabus, handwritten notes, previous years' solved question organizers, assignments, and mock test quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
