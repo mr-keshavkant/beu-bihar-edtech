@@ -116,6 +116,23 @@ function run_full_schema_and_seed(PDO $db, string $db_type, array $opts = []): a
 
 // CLI mode (preserves automated local/Docker installs)
 if (PHP_SAPI === 'cli') {
+    if ((getenv('DB_TYPE') ?: '') === 'mysql' && getenv('DB_HOST') && getenv('DB_NAME') && getenv('DB_USER')) {
+        try {
+            $pre_opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
+            $ca = getenv('DB_SSL_CA') ?: '';
+            if ($ca !== '' && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+                $pre_opts[PDO::MYSQL_ATTR_SSL_CA] = $ca;
+            }
+            $pre_dsn = 'mysql:host=' . getenv('DB_HOST') . ';port=' . (getenv('DB_PORT') ?: '3306') . ';charset=utf8mb4';
+            $pre_pdo = new PDO($pre_dsn, getenv('DB_USER'), getenv('DB_PASS') ?: '', $pre_opts);
+            $safe_db = preg_replace('/[^a-zA-Z0-9_]/', '', getenv('DB_NAME'));
+            if ($safe_db !== '') {
+                $pre_pdo->exec("CREATE DATABASE IF NOT EXISTS `$safe_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+            }
+        } catch (Throwable $e) {
+            fwrite(STDERR, "DB pre-create notice: " . $e->getMessage() . "\n");
+        }
+    }
     require_once __DIR__ . '/common/config.php';
     $cli_opts = [
         'admin_pass' => getenv('ADMIN_PASSWORD') ?: '',
