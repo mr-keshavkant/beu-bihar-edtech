@@ -62,16 +62,27 @@ try {
     die("Service temporarily unavailable. Please try again later.");
 }
 
-// Lightweight idempotent schema migration for SQLite & MySQL
+// Lightweight idempotent schema migration for SQLite & MySQL (cached per container/host after tables exist)
 function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
     if ($migrated && !$force) return;
-    $migrated = true;
 
-    $addColumn = function(string $table, string $column, string $definition) use ($db) {
+    $flag_file = sys_get_temp_dir() . '/beu_schema_v2_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if (!$force && file_exists($flag_file)) {
+        $migrated = true;
+        return;
+    }
+    $migrated = true;
+    $all_ok = true;
+
+    $addColumn = function(string $table, string $column, string $definition) use ($db, &$all_ok) {
         try {
             if (DB_TYPE === 'sqlite') {
                 $cols = $db->query("PRAGMA table_info($table)")->fetchAll();
+                if (empty($cols)) {
+                    $all_ok = false;
+                    return;
+                }
                 foreach ($cols as $col) {
                     if ($col['name'] === $column) return;
                 }
@@ -84,7 +95,7 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
                 }
             }
         } catch (Exception $e) {
-            // Table may not exist before install.php runs
+            $all_ok = false;
         }
     };
 
@@ -206,6 +217,9 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
         $addColumn('notices_db', 'pdf_url', 'TEXT DEFAULT NULL');
+        if ($all_ok) {
+            @file_put_contents($flag_file, 'ok');
+        }
     } catch (Exception $e) {
         // Ignore if tables cannot be created yet
     }

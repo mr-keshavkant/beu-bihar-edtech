@@ -3,7 +3,7 @@ services:
     name: beu-bihar-app
     runtime: docker
     plan: free
-    healthCheckPath: /privacy.php
+    healthCheckPath: /health.php
     envVars:
       - key: DB_TYPE
         value: mysql
