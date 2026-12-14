@@ -15,9 +15,9 @@ $redirect_target = safe_redirect_path($_POST['redirect'] ?? '', 'index.php');
 $settings = get_settings($db);
 $google_client_id = trim($settings['google_client_id'] ?? '');
 
-if (empty($google_client_id)) {
+if (empty($google_client_id) || !preg_match('/\.apps\.googleusercontent\.com$/i', $google_client_id)) {
     http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'Google Sign-In Client ID is not configured in Admin Settings yet.']);
+    echo json_encode(['status' => 'error', 'message' => 'Valid Google Sign-In Client ID (...apps.googleusercontent.com) is not configured in Admin Settings yet.']);
     exit;
 }
 

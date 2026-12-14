@@ -242,8 +242,9 @@ $csrf = csrf_token();
 $app_name = $settings['app_name'] ?? 'BEU Bihar';
 $google_client_id = trim($settings['google_client_id'] ?? '');
 $google_client_secret = trim($settings['google_client_secret'] ?? '');
-$has_google_oauth = ($google_client_id !== '' && $google_client_secret !== '');
-$has_google_gsi = ($google_client_id !== '');
+$is_valid_google_cid = ($google_client_id !== '' && (bool)preg_match('/\.apps\.googleusercontent\.com$/i', $google_client_id));
+$has_google_oauth = ($is_valid_google_cid && $google_client_secret !== '' && !preg_match('/^https?:\/\//i', $google_client_secret));
+$has_google_gsi = $is_valid_google_cid;
 $auth_error_banner = trim($_GET['auth_error'] ?? '');
 ?>
 <!DOCTYPE html>

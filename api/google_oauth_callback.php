@@ -7,6 +7,8 @@ require_once __DIR__ . '/../common/config.php';
 $settings = get_settings($db);
 $client_id = trim($settings['google_client_id'] ?? '');
 $client_secret = trim($settings['google_client_secret'] ?? '');
+$valid_client_id = ($client_id !== '' && (bool)preg_match('/\.apps\.googleusercontent\.com$/i', $client_id));
+$valid_client_secret = ($client_secret !== '' && !preg_match('/^https?:\/\//i', $client_secret));
 
 // Build exact callback URL matching Google Cloud Console Authorized Redirect URI
 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') ? 'https' : 'http';
@@ -16,8 +18,8 @@ $redirect_uri = $scheme . '://' . $host . ($base_path ? $base_path : '') . '/api
 
 // Step 1: Initiate redirect to Google OAuth consent screen
 if (isset($_GET['start'])) {
-    if ($client_id === '' || $client_secret === '') {
-        header('Location: ../login.php?auth_error=' . urlencode('Google OAuth Redirect requires both Client ID and Client Secret in Admin Settings.'));
+    if (!$valid_client_id || !$valid_client_secret) {
+        header('Location: ../login.php?auth_error=' . urlencode('Google OAuth requires a valid Google Client ID (...apps.googleusercontent.com) and Client Secret in Admin Settings.'));
         exit;
     }
     $state_token = bin2hex(random_bytes(16));

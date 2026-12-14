@@ -71,6 +71,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (empty($app_name_post) || empty($support_email_post) || empty($support_phone_post)) {
                 $error_msg = 'App Name, Support Email, and Support Phone are mandatory.';
+            } elseif ($google_client_id_post !== '' && !preg_match('/\.apps\.googleusercontent\.com$/i', $google_client_id_post)) {
+                $error_msg = 'Google Client ID must end with .apps.googleusercontent.com (do not paste a website URL here).';
+            } elseif ($google_client_secret_post !== '' && preg_match('/^https?:\/\//i', $google_client_secret_post)) {
+                $error_msg = 'Google Client Secret must be your OAuth secret token, not a callback URL.';
             } else {
                 try {
                     $min_sid = (int)$db->query("SELECT MIN(id) FROM settings")->fetchColumn();
