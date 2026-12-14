@@ -4,18 +4,18 @@
 <div id="sidebar_overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden transition-opacity opacity-0"></div>
 
 <aside id="sidebar_drawer" class="fixed top-0 left-0 h-full w-72 glass-panel-strong border-y-0 border-l-0 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
-    <div class="p-5 flex items-center justify-between border-b border-white/10 relative overflow-hidden">
+    <div class="p-5 flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 relative overflow-hidden">
         <div class="absolute -right-8 -top-8 w-28 h-28 bg-cyan-500/20 blur-2xl rounded-full pointer-events-none"></div>
         <div class="flex items-center space-x-3 relative z-10">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center font-black text-lg text-white shadow-lg">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center font-black text-lg text-white shadow-lg keep-white">
                 <?php echo strtoupper(substr($user_name, 0, 1)); ?>
             </div>
             <div>
-                <h3 class="font-extrabold text-sm text-white leading-tight"><?php echo htmlspecialchars($user_name); ?></h3>
-                <p class="text-[11px] font-bold text-cyan-300 mt-0.5"><?php echo htmlspecialchars($user_branch_hdr ?? 'CSE'); ?> • Sem <?php echo intval($user_sem_hdr ?? 1); ?></p>
+                <h3 class="font-extrabold text-sm text-slate-900 dark:text-white leading-tight"><?php echo htmlspecialchars($user_name); ?></h3>
+                <p class="text-[11px] font-bold text-sky-700 dark:text-cyan-300 mt-0.5"><?php echo htmlspecialchars($user_branch_hdr ?? 'CSE'); ?> • Sem <?php echo intval($user_sem_hdr ?? 1); ?></p>
             </div>
         </div>
-        <button onclick="toggleSidebar()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-300 hover:text-white transition">
+        <button onclick="toggleSidebar()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
             <i class="fas fa-times text-xs"></i>
         </button>
     </div>
@@ -38,7 +38,7 @@
         foreach ($nav_links as $nl):
             $is_cur = ($current_script ?? '') === $nl['href'];
         ?>
-            <a href="<?php echo $nl['href']; ?>" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition <?php echo $is_cur ? 'bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 border border-cyan-400/30 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'; ?>">
+            <a href="<?php echo $nl['href']; ?>" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition <?php echo $is_cur ? 'bg-gradient-to-r from-sky-500/15 to-indigo-500/15 border border-indigo-400/35 text-indigo-800 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white'; ?>">
                 <i class="fas <?php echo $nl['icon'] . ' ' . $nl['color']; ?> w-5 text-center"></i>
                 <span><?php echo $nl['label']; ?></span>
             </a>
@@ -72,10 +72,10 @@
         </div>
     </div>
 
-    <div class="p-4 border-t border-white/10 flex items-center justify-between text-[11px] font-bold text-slate-400">
-        <span><i class="fas fa-sparkles text-cyan-400 mr-1"></i> Glass UI</span>
-        <button onclick="toggleDarkMode()" class="glass-pill px-3 py-1 rounded-full text-slate-200 hover:text-cyan-300 transition">
-            Switch Theme
+    <div class="p-4 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        <span><i class="fas fa-sparkles text-sky-600 dark:text-cyan-400 mr-1"></i> Crystal UI</span>
+        <button onclick="toggleDarkMode()" class="glass-pill px-3 py-1 rounded-full text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-cyan-300 transition">
+            <span id="sidebar_theme_label">Dark Study Mode</span>
         </button>
     </div>
 </aside>

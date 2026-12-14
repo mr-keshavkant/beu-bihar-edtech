@@ -86,6 +86,7 @@ try {
     $_SESSION['user_phone'] = $phone;
     $_SESSION['user_branch'] = $branch;
     $_SESSION['user_semester'] = $semester;
+    session_write_close();
 
     echo json_encode([
         'status' => 'success',

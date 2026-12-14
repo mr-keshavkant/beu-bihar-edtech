@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE html>
-<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' class='dark' expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
 <head>
   <meta charset='UTF-8'/>
   <meta content='width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'/>
-  <meta content='#06091A' name='theme-color'/>
+  <meta content='#F1F5FD' name='theme-color'/>
 
   <!-- SEO Title & Crawl Directives -->
   <b:if cond='data:view.isHomepage'>
@@ -492,23 +492,8 @@
     .bottom-bar i { font-size: 15px; margin-bottom: 2px; }
     .bottom-bar a:hover, .bottom-bar button:hover { color: #22d3ee; }
 
-    /* Seamless Transition Splash & App-Browser Switcher */
-    .beu-splash {
-      position: fixed; inset: 0; z-index: 9999;
-      background: rgba(6, 9, 26, 0.92); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      padding: 20px; text-align: center;
-    }
-    .beu-splash.active { display: flex; }
-    .beu-splash-logo {
-      width: 58px; height: 58px; border-radius: 18px;
-      background: linear-gradient(135deg, $(accentCyan), $(accentIndigo), $(accentViolet));
-      display: flex; align-items: center; justify-content: center;
-      color: #fff; font-size: 24px; font-weight: 900;
-      box-shadow: 0 12px 35px -6px rgba(6, 182, 212, 0.55);
-      animation: beuPulse 1s ease-in-out infinite alternate;
-    }
-    @keyframes beuPulse { 0% { transform: scale(0.96); } 100% { transform: scale(1.05); } }
+    /* Courses & SEO Silo Grids */
+100% { transform: scale(1.05); } }
 
     .courses-rail {
       display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px;
@@ -536,17 +521,72 @@
     .beu-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
     .beu-tbl th, .beu-tbl td { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 8px; text-align: left; }
 
-    /* Light-Glass Toggle */
-    html:not(.dark) body { background-color: #eef4ff; color: #0f172a; }
-    html:not(.dark) .ambient-bg { background: linear-gradient(155deg, #f0f7ff 0%, #e6eeff 55%, #f5f3ff 100%); }
-    html:not(.dark) .glass, html:not(.dark) .glass-strong, html:not(.dark) .sidebar-col .widget, html:not(.dark) .footer-grid .widget, html:not(.dark) .mobile-drawer {
-      background: rgba(255, 255, 255, 0.90); color: #0f172a; border-color: rgba(148,163,184,0.35);
+    /* World-Class Light-First Crystal EdTech Glass Mode (Default) */
+    html:not(.dark) body { background-color: #f1f5fd; color: #0f172a; }
+    html:not(.dark) a { color: #0284c7; }
+    html:not(.dark) .ambient-bg {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.14) 0%, transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.16) 0%, transparent 44%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.10) 0%, transparent 46%),
+        linear-gradient(160deg, #f8faff 0%, #edf3ff 55%, #f5f3ff 100%);
     }
-    html:not(.dark) .site-header { background: rgba(255,255,255,0.92); border-color: rgba(148,163,184,0.3); }
-    html:not(.dark) .icon-btn, html:not(.dark) .pill { background: rgba(15,23,42,0.06); border-color: rgba(15,23,42,0.14); color: #0f172a; }
-    html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3, html:not(.dark) .post-card h3 a, html:not(.dark) .Header h1, html:not(.dark) .branch-tile strong, html:not(.dark) .live-item span { color: #0f172a !important; }
+    html:not(.dark) .glass, html:not(.dark) .sidebar-col .widget, html:not(.dark) .footer-grid .widget {
+      background: rgba(255, 255, 255, 0.86); color: #0f172a; border-color: rgba(148, 163, 184, 0.28);
+      box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    html:not(.dark) .glass-strong, html:not(.dark) .mobile-drawer {
+      background: rgba(255, 255, 255, 0.95); color: #0f172a; border-color: rgba(99, 102, 241, 0.18);
+      box-shadow: 0 18px 40px -12px rgba(30, 41, 59, 0.14);
+    }
+    html:not(.dark) .site-header { background: rgba(255, 255, 255, 0.92); border-color: rgba(148, 163, 184, 0.28); }
+    html:not(.dark) .top-nav-wrap { border-top-color: rgba(148, 163, 184, 0.22); }
+    html:not(.dark) .notice-bar {
+      background: linear-gradient(90deg, #e0f2fe, #eef2ff);
+      border-bottom-color: rgba(99, 102, 241, 0.18);
+      color: #1e293b;
+    }
+    html:not(.dark) .notice-bar a { color: #4338ca !important; font-weight: 800; }
+    html:not(.dark) .icon-btn, html:not(.dark) .pill, html:not(.dark) .LinkList ul li a, html:not(.dark) .Label ul li a {
+      background: rgba(241, 245, 249, 0.92); border-color: rgba(148, 163, 184, 0.36); color: #1e293b;
+    }
+    html:not(.dark) .pill:hover, html:not(.dark) .icon-btn:hover, html:not(.dark) .Label ul li a:hover {
+      background: rgba(224, 242, 254, 0.9); border-color: #0284c7; color: #0369a1;
+    }
+    html:not(.dark) .btn-glow {
+      background: linear-gradient(135deg, #0284c7 0%, #4338ca 100%);
+      color: #ffffff !important;
+      box-shadow: 0 8px 22px -6px rgba(67, 56, 202, 0.35);
+    }
+    html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3,
+    html:not(.dark) .post-card h3 a, html:not(.dark) .Header h1, html:not(.dark) .Header h1 a,
+    html:not(.dark) .branch-tile strong, html:not(.dark) .live-item span { color: #0f172a !important; }
+    html:not(.dark) .Header .description { color: #0369a1 !important; }
+    html:not(.dark) .hero-box p, html:not(.dark) .post-snippet, html:not(.dark) .post-meta,
+    html:not(.dark) .article-meta, html:not(.dark) .breadcrumb { color: #475569; }
+    html:not(.dark) .post-meta, html:not(.dark) .article-meta, html:not(.dark) .beu-tbl th, html:not(.dark) .beu-tbl td,
+    html:not(.dark) .PopularPosts ul li { border-color: rgba(148, 163, 184, 0.25); }
+    html:not(.dark) .live-item { background: rgba(241, 245, 249, 0.85); border-color: rgba(148, 163, 184, 0.25); }
+    html:not(.dark) .post-thumb-fallback { background: linear-gradient(135deg, #e0f2fe, #e0e7ff); color: #4338ca; }
     html:not(.dark) .post-body { color: #1e293b; }
-    html:not(.dark) .input-glass { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    html:not(.dark) .post-body h2, html:not(.dark) .post-body h3,
+    html:not(.dark) .sidebar-col .widget h2, html:not(.dark) .sidebar-col .widget h3.title,
+    html:not(.dark) .footer-grid .widget h2 { color: #4338ca; }
+    html:not(.dark) .post-body th, html:not(.dark) .post-body td { border-color: #cbd5e1; }
+    html:not(.dark) .post-body pre { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    html:not(.dark) .toc-box { background: rgba(224, 242, 254, 0.72); border-color: rgba(14, 165, 233, 0.35); color: #0f172a; }
+    html:not(.dark) .app-bridge-card { background: linear-gradient(135deg, #e0f2fe, #e0e7ff); border-color: rgba(99, 102, 241, 0.3); }
+    html:not(.dark) .input-glass, html:not(.dark) .BlogSearch input[type="text"] { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    html:not(.dark) .modal-backdrop { background: rgba(15, 23, 42, 0.45); }
+    html:not(.dark) .bottom-bar button, html:not(.dark) .bottom-bar a { color: #475569; }
+    html:not(.dark) .bottom-bar a:hover, html:not(.dark) .bottom-bar button:hover { color: #4338ca; }
+    html:not(.dark) [style*="color:#fff"]:not(.btn-glow):not(.brand-badge),
+    html:not(.dark) [style*="color: #fff"]:not(.btn-glow):not(.brand-badge) { color: #0f172a !important; }
+    html:not(.dark) [style*="color:#cbd5e1"], html:not(.dark) [style*="color:#e2e8f0"] { color: #475569 !important; }
+    html:not(.dark) [style*="color:#94a3b8"] { color: #64748b !important; }
+    html:not(.dark) [style*="color:#67e8f9"], html:not(.dark) [style*="color:#22d3ee"], html:not(.dark) [style*="color:#38bdf8"] { color: #0369a1 !important; }
+    html:not(.dark) [style*="color:#34d399"] { color: #047857 !important; }
+    html:not(.dark) [style*="color:#fbbf24"] { color: #b45309 !important; }
     @media print { .no-print, .site-header, .bottom-bar, .sidebar-col, .footer-grid, #read_progress { display: none !important; } body { background: #fff !important; color: #000 !important; padding: 0; } }
   ]]></b:skin>
 </head>
@@ -1177,12 +1217,7 @@
     <div class='glass-strong modal-card' id='tools_modal_body'></div>
   </div>
 
-  <!-- Seamless Transition Splash Overlay (Eliminates Abrupt Redirect Feel) -->
-  <div class='beu-splash no-print' id='beu_transition_splash'>
-    <div class='beu-splash-logo'>B</div>
-    <strong id='beu_splash_title' style='font-size:16px;color:#fff;'>Opening BEU Bihar Student Portal...</strong>
-    <span style='font-size:12px;color:#94a3b8;'>Loading interactive lectures, PDFs &amp; personalized dashboard</span>
-  </div>
+
 
   <!-- Smart "Open in App" vs "Continue in Browser" Prompt (Editable via HTML10) -->
   <div class='modal-backdrop no-print' id='welcome_popup' onclick='if(event.target===this) dismissWelcomePopup()'>
@@ -1228,13 +1263,7 @@ function navigateToApp(pathOrUrl, label, ev) {
   if (!/^https?:\/\//i.test(dest)) {
     dest = c.baseApp + (dest.startsWith('/') ? dest : ('/' + dest));
   }
-  const splash = document.getElementById('beu_transition_splash');
-  const titleEl = document.getElementById('beu_splash_title');
-  if (splash) {
-    if (titleEl) titleEl.textContent = label ? ('Opening ' + label + '...') : 'Opening BEU Student Portal...';
-    splash.classList.add('active');
-  }
-  setTimeout(() => { window.location.href = dest; }, 180);
+  window.location.href = dest;
   return false;
 }
 
@@ -1406,7 +1435,9 @@ async function refreshBeuLiveHub(force) {
   const cfg = getBeuCfg();
   const baseApp = cfg.baseApp;
 
-  if (localStorage.getItem('beu_blog_theme') === 'light') {
+  if (localStorage.getItem('beu_blog_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  } else {
     document.documentElement.classList.remove('dark');
   }
 

@@ -83,8 +83,9 @@ if ($drive_url !== '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
+    <script>(function(){if(localStorage.getItem('dark_mode')==='enabled'){document.documentElement.classList.add('dark');}})();</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($note_title); ?> | PDF Reader</title>
@@ -99,34 +100,35 @@ if ($drive_url !== '') {
         </script>
     <?php endif; ?>
     <style>
-        html, body { height: 100%; margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #06091A; color: #f8fafc; overflow-x: clip; }
+        html, body { height: 100%; margin: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #F1F5FD; color: #0F172A; overflow-x: clip; }
+        html.dark, html.dark body { background: #06091A; color: #f8fafc; }
     </style>
 </head>
 <body class="flex flex-col h-screen">
 
-    <header class="bg-slate-950/90 backdrop-blur-xl border-b border-white/10 px-3 sm:px-5 py-3 flex items-center justify-between gap-2 shrink-0 z-40">
+    <header class="bg-white/90 dark:bg-slate-950/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 px-3 sm:px-5 py-3 flex items-center justify-between gap-2 shrink-0 z-40">
         <div class="flex items-center space-x-3 min-w-0">
-            <button type="button" onclick="if (history.length > 1) { history.back(); } else { window.location.href='<?php echo $course_id ? "watch.php?course_id=$course_id" : "notes.php"; ?>'; }" class="w-9 h-9 rounded-xl bg-white/10 text-slate-200 hover:text-cyan-300 flex items-center justify-center shrink-0">
+            <button type="button" onclick="if (history.length > 1) { history.back(); } else { window.location.href='<?php echo $course_id ? "watch.php?course_id=$course_id" : "notes.php"; ?>'; }" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-cyan-300 flex items-center justify-center shrink-0">
                 <i class="fas fa-arrow-left text-xs"></i>
             </button>
             <div class="min-w-0">
-                <h1 class="font-extrabold text-xs sm:text-sm text-white truncate max-w-[170px] sm:max-w-md"><?php echo htmlspecialchars($note_title); ?></h1>
-                <p class="text-[10px] font-bold text-cyan-300 uppercase tracking-widest">BEU Study PDF Reader</p>
+                <h1 class="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate max-w-[170px] sm:max-w-md"><?php echo htmlspecialchars($note_title); ?></h1>
+                <p class="text-[10px] font-bold text-indigo-600 dark:text-cyan-300 uppercase tracking-widest">BEU Study PDF Reader</p>
             </div>
         </div>
 
         <div class="flex items-center space-x-1.5 shrink-0">
             <?php if ($iframe_preview_url === ''): ?>
-                <button id="zoom_out" class="w-8 h-8 bg-white/10 hover:bg-white/20 text-slate-200 rounded-lg flex items-center justify-center" title="Zoom Out"><i class="fas fa-search-minus text-xs"></i></button>
-                <span id="zoom_percentage" class="text-[10px] font-mono text-slate-300 w-9 text-center hidden sm:inline">100%</span>
-                <button id="zoom_in" class="w-8 h-8 bg-white/10 hover:bg-white/20 text-slate-200 rounded-lg flex items-center justify-center" title="Zoom In"><i class="fas fa-search-plus text-xs"></i></button>
+                <button id="zoom_out" class="w-8 h-8 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 rounded-lg flex items-center justify-center" title="Zoom Out"><i class="fas fa-search-minus text-xs"></i></button>
+                <span id="zoom_percentage" class="text-[10px] font-mono text-slate-600 dark:text-slate-300 w-9 text-center hidden sm:inline">100%</span>
+                <button id="zoom_in" class="w-8 h-8 bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 rounded-lg flex items-center justify-center" title="Zoom In"><i class="fas fa-search-plus text-xs"></i></button>
             <?php else: ?>
-                <a href="<?php echo htmlspecialchars($iframe_preview_url); ?>" target="_blank" rel="noopener" class="px-3 py-2 bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 rounded-xl text-[10px] font-extrabold uppercase">
+                <a href="<?php echo htmlspecialchars($iframe_preview_url); ?>" target="_blank" rel="noopener" class="px-3 py-2 bg-sky-50 dark:bg-cyan-500/20 border border-sky-200 dark:border-cyan-400/40 text-sky-700 dark:text-cyan-200 rounded-xl text-[10px] font-extrabold uppercase">
                     Open Fullscreen <i class="fas fa-external-link-alt ml-1"></i>
                 </a>
             <?php endif; ?>
             <?php if ($pdf_stream_url !== ''): ?>
-                <a href="<?php echo htmlspecialchars($pdf_stream_url); ?>" target="_blank" download class="px-3 py-2 bg-gradient-to-r from-cyan-500 to-indigo-600 text-white rounded-xl text-[10px] font-extrabold uppercase flex items-center gap-1">
+                <a href="<?php echo htmlspecialchars($pdf_stream_url); ?>" target="_blank" download class="px-3 py-2 bg-gradient-to-r from-sky-600 to-indigo-600 text-white rounded-xl text-[10px] font-extrabold uppercase flex items-center gap-1">
                     <i class="fas fa-download"></i><span class="hidden sm:inline">Download</span>
                 </a>
             <?php endif; ?>

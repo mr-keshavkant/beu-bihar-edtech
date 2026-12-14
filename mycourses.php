@@ -3,7 +3,7 @@
 require_once __DIR__ . '/common/header.php';
 
 $my_courses = [];
-if ($user_logged_in) {
+if ($user_logged_in && !empty($_SESSION['user_id'])) {
     $user_id = (int)$_SESSION['user_id'];
     try {
         $stmt = $db->prepare("
@@ -38,9 +38,9 @@ if ($user_logged_in) {
     <div class="p-4 space-y-4">
         <?php if (!empty($my_courses)): ?>
             <?php foreach ($my_courses as $course):
-                $prog = get_course_progress($db, (int)$_SESSION['user_id'], (int)$course['id']);
+                $prog = get_course_progress($db, (int)$user_id, (int)$course['id']);
                 $cert_stmt = $db->prepare("SELECT certificate_code FROM certificates WHERE user_id = ? AND course_id = ? LIMIT 1");
-                $cert_stmt->execute([$_SESSION['user_id'], $course['id']]);
+                $cert_stmt->execute([$user_id, $course['id']]);
                 $cert_code = $cert_stmt->fetchColumn();
             ?>
                 <div id="purchased_course_<?php echo $course['id']; ?>" class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden">

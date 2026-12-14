@@ -80,7 +80,9 @@ try {
             <?php foreach ($organizers as $org):
                 $raw_url = trim($org['file_url']);
                 $is_http = (strpos($raw_url, 'http') === 0);
-                $href = $is_http ? $raw_url : ('view_pdf.php?file=' . urlencode(basename($raw_url)));
+                $href = $is_http
+                    ? ('view_pdf.php?drive=' . urlencode($raw_url) . '&title=' . urlencode($org['title']))
+                    : ('view_pdf.php?file=' . urlencode(basename($raw_url)));
             ?>
                 <div class="glass-panel rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-cyan-400/40 transition">
                     <div class="min-w-0 space-y-1">
@@ -97,7 +99,7 @@ try {
                         <h3 class="text-xs font-extrabold text-white truncate"><?php echo htmlspecialchars($org['title']); ?></h3>
                         <p class="text-[11px] text-slate-300 truncate"><?php echo htmlspecialchars($org['subject']); ?></p>
                     </div>
-                    <a href="<?php echo htmlspecialchars($href); ?>" <?php echo $is_http ? 'target="_blank" rel="noopener"' : ''; ?> class="btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase shrink-0 flex items-center gap-1.5">
+                    <a href="<?php echo htmlspecialchars($href); ?>" class="btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase shrink-0 flex items-center gap-1.5">
                         <i class="fas fa-book-open"></i> Open
                     </a>
                 </div>

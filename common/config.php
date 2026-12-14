@@ -125,7 +125,7 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
             'domain' => '',
             'secure' => $is_https,
             'httponly' => true,
-            'samesite' => $is_https ? 'None' : 'Lax'
+            'samesite' => 'Lax'
         ]);
     } else {
         session_set_cookie_params(86400 * 30, '/; HttpOnly', '', $is_https, true);
@@ -140,7 +140,7 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
     if ($migrated && !$force) return;
 
-    $flag_file = sys_get_temp_dir() . '/beu_schema_v3_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    $flag_file = sys_get_temp_dir() . '/beu_schema_v4_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
     if (!$force && file_exists($flag_file)) {
         $migrated = true;
         return;

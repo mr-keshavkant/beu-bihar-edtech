@@ -8,8 +8,8 @@ if ($course_id <= 0) {
     exit;
 }
 
-require_student_login('buy.php?course_id=' . $course_id);
-$user_id = intval($_SESSION['user_id']);
+require_student_login();
+$user_id = intval($_SESSION['user_id'] ?? 0);
 $settings = get_settings($db);
 
 $stmt = $db->prepare("SELECT * FROM courses WHERE id = ? LIMIT 1");
@@ -20,7 +20,8 @@ if (!$course) {
     exit;
 }
 
-if (has_course_access($db, $user_id, $course_id)) {
+if ($user_id > 0 && has_course_access($db, $user_id, $course_id)) {
+    session_write_close();
     header('Location: watch.php?course_id=' . $course_id);
     exit;
 }
@@ -105,7 +106,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
             $res = curl_exec($ch);
             $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
 
             $data = json_decode((string)$res, true);
             if ($code !== 200 || empty($data['id'])) {

@@ -2,11 +2,12 @@
 // /common/beu_scraper.php
 // Live official BEU Patna (https://beu-bih.ac.in/backend/v1/) auto-refreshing scraper + 15-min cache
 
-function beu_http_get_json(string $url, int $timeout = 8): ?array {
+function beu_http_get_json(string $url, int $timeout = 3): ?array {
     if (!function_exists('curl_init')) return null;
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
     curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);

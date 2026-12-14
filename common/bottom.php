@@ -14,7 +14,7 @@ $current_page = basename($_SERVER['PHP_SELF'] ?? 'index.php');
     foreach ($bottom_items as $bi):
         $active = in_array($current_page, $bi['match'], true);
     ?>
-        <a href="<?php echo $bi['href']; ?>" class="flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition <?php echo $active ? 'text-cyan-300 bg-cyan-500/15' : 'text-slate-400 hover:text-white'; ?>">
+        <a href="<?php echo $bi['href']; ?>" class="flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition <?php echo $active ? 'text-sky-600 dark:text-cyan-300 bg-sky-500/12 dark:bg-cyan-500/15' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'; ?>">
             <i class="fas <?php echo $bi['icon']; ?> text-base mb-0.5"></i>
             <span class="text-[9px] font-extrabold tracking-wide uppercase"><?php echo $bi['label']; ?></span>
         </a>

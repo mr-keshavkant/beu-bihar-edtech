@@ -6,8 +6,7 @@ require_once __DIR__ . '/config.php';
 $current_script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 $public_scripts = ['login.php', 'privacy.php', 'terms.php', 'certificate.php'];
 if (!in_array($current_script, $public_scripts, true)) {
-    $req_uri = basename($_SERVER['REQUEST_URI'] ?? $current_script);
-    require_student_login($req_uri);
+    require_student_login();
 }
 
 $settings = get_settings($db);
@@ -36,14 +35,14 @@ $user_sem_hdr = $user_sem_hdr ?? intval($_SESSION['user_semester'] ?? 1);
 $csrf_meta = csrf_token();
 ?>
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <script>
-        if (localStorage.getItem('dark_mode') === 'disabled') {
-            document.documentElement.classList.remove('dark');
-        } else {
+        if (localStorage.getItem('dark_mode') === 'enabled') {
             document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
         }
     </script>
     <script>
@@ -64,7 +63,7 @@ $csrf_meta = csrf_token();
     <meta name="csrf-token" content="<?php echo htmlspecialchars($csrf_meta, ENT_QUOTES, 'UTF-8'); ?>">
     <title><?php echo isset($page_title) ? htmlspecialchars($page_title) . ' • ' . htmlspecialchars($app_name) : htmlspecialchars($app_name); ?></title>
 
-    <meta name="theme-color" content="#06091A">
+    <meta name="theme-color" content="#F1F5FD">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.json">
@@ -242,44 +241,74 @@ $csrf_meta = csrf_token();
             color: #f8fafc;
         }
 
-        /* Light-Glass Mode Support when toggled */
+        /* Light-First Crystal EdTech Glass Mode (Default) */
         html:not(.dark) body {
-            background-color: #eef4ff;
+            background-color: #f1f5fd;
             color: #0f172a;
         }
         html:not(.dark) .ambient-canvas {
             background:
-                radial-gradient(circle at 12% 14%, rgba(56, 189, 248, 0.24) 0%, transparent 45%),
-                radial-gradient(circle at 86% 20%, rgba(129, 140, 248, 0.22) 0%, transparent 48%),
-                linear-gradient(155deg, #f0f7ff 0%, #e6eeff 55%, #f5f3ff 100%);
+                radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 15%, rgba(99, 102, 241, 0.16) 0%, transparent 44%),
+                radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.10) 0%, transparent 46%),
+                linear-gradient(160deg, #f8faff 0%, #edf3ff 55%, #f5f3ff 100%);
         }
-        html:not(.dark) .glass-panel, html:not(.dark) .glass-panel-strong {
-            background: rgba(255, 255, 255, 0.72) !important;
-            border-color: rgba(255, 255, 255, 0.85) !important;
-            box-shadow: 0 10px 30px -10px rgba(30, 41, 59, 0.12) !important;
-            color: #0f172a !important;
+        html:not(.dark) .ambient-orb { opacity: 0.22; }
+        html:not(.dark) .glass-panel {
+            background: rgba(255, 255, 255, 0.85) !important;
+            border: 1px solid rgba(148, 163, 184, 0.28) !important;
+            box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+            color: #0f172a;
         }
-        html:not(.dark) .glass-panel h1, html:not(.dark) .glass-panel h2, html:not(.dark) .glass-panel h3,
-        html:not(.dark) .glass-panel-strong h1, html:not(.dark) .glass-panel-strong h2, html:not(.dark) .glass-panel-strong h3,
-        html:not(.dark) .glass-panel .text-white, html:not(.dark) .glass-panel-strong .text-white {
-            color: #0f172a !important;
-        }
-        html:not(.dark) .glass-panel .text-slate-300, html:not(.dark) .glass-panel .text-slate-400,
-        html:not(.dark) .glass-panel-strong .text-slate-300 {
-            color: #475569 !important;
+        html:not(.dark) .glass-panel-strong {
+            background: rgba(255, 255, 255, 0.94) !important;
+            border: 1px solid rgba(99, 102, 241, 0.18) !important;
+            box-shadow: 0 16px 38px -12px rgba(30, 41, 59, 0.12), inset 0 1px 0 #ffffff !important;
+            color: #0f172a;
         }
         html:not(.dark) .glass-pill {
-            background: rgba(255, 255, 255, 0.68) !important;
+            background: rgba(241, 245, 249, 0.92) !important;
             border-color: rgba(148, 163, 184, 0.35) !important;
             color: #1e293b !important;
         }
         html:not(.dark) .glass-input {
-            background: rgba(255, 255, 255, 0.85) !important;
+            background: rgba(255, 255, 255, 0.96) !important;
             border-color: rgba(148, 163, 184, 0.45) !important;
             color: #0f172a !important;
         }
+        html:not(.dark) .glass-input::placeholder { color: #94a3b8 !important; }
+        html:not(.dark) .text-white:not(.btn-glow):not(.keep-white):not([class*="from-"]):not([class*="bg-indigo-6"]):not([class*="bg-emerald-6"]):not([class*="bg-sky-6"]):not([class*="bg-cyan-6"]):not([class*="bg-rose-6"]):not([class*="bg-red-6"]) {
+            color: #0f172a !important;
+        }
+        html:not(.dark) .btn-glow,
+        html:not(.dark) .btn-glow *,
+        html:not(.dark) .keep-white,
+        html:not(.dark) .keep-white *,
+        html:not(.dark) .bg-slate-900 .text-white,
+        html:not(.dark) .bg-slate-950 .text-white,
+        html:not(.dark) .bg-black .text-white,
+        html:not(.dark) [class*="from-"].text-white,
+        html:not(.dark) [class*="from-"] .text-white {
+            color: #ffffff !important;
+        }
+        html:not(.dark) .text-slate-100, html:not(.dark) .text-slate-200 { color: #1e293b !important; }
+        html:not(.dark) .text-slate-300 { color: #475569 !important; }
+        html:not(.dark) .text-slate-400 { color: #64748b !important; }
+        html:not(.dark) .text-cyan-300, html:not(.dark) .text-cyan-400, html:not(.dark) .text-sky-300, html:not(.dark) .text-sky-400 { color: #0369a1 !important; }
+        html:not(.dark) .text-indigo-300, html:not(.dark) .text-indigo-400 { color: #4338ca !important; }
+        html:not(.dark) .text-amber-300, html:not(.dark) .text-amber-400, html:not(.dark) .text-yellow-300, html:not(.dark) .text-yellow-400 { color: #b45309 !important; }
+        html:not(.dark) .text-emerald-300, html:not(.dark) .text-emerald-400 { color: #047857 !important; }
+        html:not(.dark) .text-violet-300, html:not(.dark) .text-violet-400, html:not(.dark) .text-purple-300 { color: #6d28d9 !important; }
+        html:not(.dark) .text-pink-300, html:not(.dark) .text-rose-300, html:not(.dark) .text-rose-400, html:not(.dark) .text-red-300, html:not(.dark) .text-red-400 { color: #be123c !important; }
+        html:not(.dark) [class*="bg-white/5"], html:not(.dark) [class*="bg-white/10"] {
+            background-color: rgba(241, 245, 249, 0.85) !important;
+        }
+        html:not(.dark) [class*="border-white/10"], html:not(.dark) [class*="border-white/15"], html:not(.dark) [class*="border-white/20"] {
+            border-color: rgba(148, 163, 184, 0.28) !important;
+        }
+        html:not(.dark) .text-\[\#0284C7\] { color: #0284c7 !important; }
 
-        .bg-\[\#0284C7\] { background: linear-gradient(135deg, #06b6d4, #4f46e5) !important; }
+        .bg-\[\#0284C7\] { background: linear-gradient(135deg, #0284c7, #4338ca) !important; }
         .text-\[\#0284C7\] { color: #38bdf8 !important; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -348,7 +377,7 @@ $csrf_meta = csrf_token();
                 <?php if (!empty($settings['logo']) && file_exists(__DIR__ . '/../uploads/' . $settings['logo'])): ?>
                     <img src="uploads/<?php echo htmlspecialchars($settings['logo']); ?>" alt="Logo" class="h-8 w-8 shrink-0 object-contain rounded-xl bg-white/10 p-0.5">
                 <?php else: ?>
-                    <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-violet-600 text-white flex items-center justify-center font-black text-sm shadow-lg shadow-cyan-500/25">B</div>
+                    <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600 text-white keep-white flex items-center justify-center font-black text-sm shadow-lg shadow-indigo-500/20">B</div>
                 <?php endif; ?>
                 <div class="min-w-0">
                     <span class="font-extrabold text-xs sm:text-sm tracking-tight text-white block leading-none truncate max-w-[125px] sm:max-w-xs">
@@ -375,7 +404,7 @@ $csrf_meta = csrf_token();
                 <i class="fas fa-adjust text-xs"></i>
             </button>
 
-            <a href="profile.php" class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center font-black text-xs shadow-md">
+            <a href="profile.php" class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white keep-white flex items-center justify-center font-black text-xs shadow-md">
                 <?php echo strtoupper(substr($user_name, 0, 1)); ?>
             </a>
         </div>

@@ -133,6 +133,7 @@ try {
     $_SESSION['user_phone'] = $phone;
     $_SESSION['user_branch'] = $branch;
     $_SESSION['user_semester'] = $semester;
+    session_write_close();
 
     header('Location: ../' . $redirect_target);
     exit;

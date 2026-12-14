@@ -59,10 +59,10 @@ if (isset($_SESSION['user_id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
 require_once __DIR__ . '/common/header.php';
 
 $user = [];
-if ($user_logged_in) {
+if ($user_logged_in && !empty($_SESSION['user_id'])) {
     try {
         $stmt = $db->prepare("SELECT * FROM users WHERE id = ?");
-        $stmt->execute([$_SESSION['user_id']]);
+        $stmt->execute([intval($_SESSION['user_id'])]);
         $user = $stmt->fetch() ?: [];
     } catch (Exception $e) {}
 }

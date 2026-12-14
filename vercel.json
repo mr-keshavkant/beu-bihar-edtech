@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
   "framework": null,
+  "regions": ["sin1"],
   "installCommand": "echo skip-npm",
   "buildCommand": "mkdir -p public && cp -r assets uploads .well-known manifest.json service-worker.js public/",
   "outputDirectory": "public",

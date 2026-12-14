@@ -140,6 +140,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_phone'] = $user['phone'];
                 $_SESSION['user_branch'] = $user['branch'] ?? 'CSE';
                 $_SESSION['user_semester'] = (int)($user['semester'] ?? 1);
+                session_write_close();
 
                 echo json_encode([
                     'status' => 'success',
@@ -181,6 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['user_phone'] = $phone;
             $_SESSION['user_branch'] = $branch;
             $_SESSION['user_semester'] = $semester;
+            session_write_close();
 
             echo json_encode([
                 'status' => 'success',
@@ -218,6 +220,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_phone'] = $user['phone'];
                 $_SESSION['user_branch'] = $user['branch'] ?? 'CSE';
                 $_SESSION['user_semester'] = (int)($user['semester'] ?? 1);
+                session_write_close();
 
                 echo json_encode([
                     'status' => 'success',
@@ -248,9 +251,14 @@ $has_google_gsi = $is_valid_google_cid;
 $auth_error_banner = trim($_GET['auth_error'] ?? '');
 ?>
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script>
+        if (localStorage.getItem('dark_mode') === 'enabled') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In • <?php echo htmlspecialchars($app_name); ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,6 +266,7 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
     <?php if ($has_google_gsi && !$has_google_oauth): ?>
         <script src="https://accounts.google.com/gsi/client" async defer></script>
     <?php endif; ?>
@@ -265,37 +274,59 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
         html, body {
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
             background:
+                radial-gradient(circle at 12% 12%, rgba(14, 165, 233, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 88% 18%, rgba(99, 102, 241, 0.16) 0%, transparent 46%),
+                linear-gradient(155deg, #f8faff 0%, #eef4ff 60%, #f5f3ff 100%);
+            color: #0f172a;
+            min-height: 100vh;
+            overflow-x: clip;
+        }
+        html.dark, html.dark body {
+            background:
                 radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.18) 0%, transparent 45%),
                 radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.22) 0%, transparent 45%),
                 #06091A;
             color: #f8fafc;
-            min-height: 100vh;
-            overflow-x: clip;
         }
         .auth-card {
-            background: rgba(13, 19, 38, 0.78);
+            background: rgba(255, 255, 255, 0.90);
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            box-shadow: 0 24px 55px -16px rgba(15, 23, 42, 0.14);
+        }
+        html.dark .auth-card {
+            background: rgba(13, 19, 38, 0.80);
+            border-color: rgba(255, 255, 255, 0.12);
             box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.55);
         }
         .auth-input {
-            background: rgba(15, 23, 42, 0.75);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: #ffffff;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            color: #0f172a;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
+        html.dark .auth-input {
+            background: rgba(15, 23, 42, 0.75);
+            border-color: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+        }
         .auth-input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+            outline: none;
+        }
+        html.dark .auth-input:focus {
             border-color: rgba(34, 211, 238, 0.75);
             box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
             outline: none;
         }
         .btn-primary {
-            background: linear-gradient(135deg, #06b6d4 0%, #4f46e5 100%);
+            background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
             color: #ffffff;
             transition: filter 0.15s, transform 0.1s;
         }
-        .btn-primary:hover { filter: brightness(1.08); }
+        .btn-primary:hover { filter: brightness(1.06); }
         .btn-primary:active { transform: scale(0.99); }
     </style>
 </head>
@@ -305,13 +336,13 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
 
         <!-- Minimal Clean Brand Header -->
         <div class="text-center space-y-1.5">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 text-white font-black text-xl flex items-center justify-center mx-auto shadow-lg shadow-cyan-500/20">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white font-black text-xl flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/20">
                 B
             </div>
-            <h1 class="text-xl font-extrabold tracking-tight text-white">
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 <?php echo htmlspecialchars($app_name); ?>
             </h1>
-            <p class="text-xs text-slate-400">
+            <p class="text-xs text-slate-500 dark:text-slate-400">
                 <?php echo ($redirect_target !== 'index.php')
                     ? 'Sign in to open your requested course, PDF, or syllabus'
                     : 'Sign in to access courses, syllabus &amp; notes'; ?>
@@ -324,7 +355,7 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
             <!-- Clean Single Google Sign-In CTA -->
             <?php if ($has_google_oauth): ?>
                 <a href="api/google_oauth_callback.php?start=1&amp;redirect=<?php echo urlencode($redirect_target); ?>"
-                   class="w-full py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-2.5 shadow-md transition">
+                   class="w-full py-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 dark:border-transparent text-slate-900 font-bold text-xs flex items-center justify-center gap-2.5 shadow-sm transition">
                     <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" class="w-4 h-4">
                     <span>Continue with Google</span>
                 </a>
@@ -341,32 +372,32 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
                 </div>
             <?php else: ?>
                 <button type="button" onclick="showGoogleSetupInfo()"
-                        class="w-full py-3 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs flex items-center justify-center gap-2.5 shadow-md transition">
+                        class="w-full py-3 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-900 font-bold text-xs flex items-center justify-center gap-2.5 shadow-sm transition">
                     <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" class="w-4 h-4">
                     <span>Continue with Google</span>
                 </button>
             <?php endif; ?>
 
             <div class="flex items-center gap-3">
-                <div class="h-px flex-1 bg-white/10"></div>
+                <div class="h-px flex-1 bg-slate-200 dark:bg-white/10"></div>
                 <span class="text-[11px] font-semibold text-slate-400">or</span>
-                <div class="h-px flex-1 bg-white/10"></div>
+                <div class="h-px flex-1 bg-slate-200 dark:bg-white/10"></div>
             </div>
 
             <!-- Simple 2-Mode Switcher: Sign In | Create Account -->
-            <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-black/30 border border-white/10">
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-black/30 border border-slate-200/80 dark:border-white/10">
                 <button type="button" id="btn_tab_login" onclick="switchAuthTab('login')"
-                        class="py-2 rounded-xl text-xs font-bold transition <?php echo $initial_tab === 'login' ? 'bg-white/15 text-white shadow' : 'text-slate-400 hover:text-white'; ?>">
+                        class="py-2 rounded-xl text-xs font-bold transition <?php echo $initial_tab === 'login' ? 'bg-white dark:bg-white/15 text-indigo-700 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'; ?>">
                     Sign In
                 </button>
                 <button type="button" id="btn_tab_signup" onclick="switchAuthTab('signup')"
-                        class="py-2 rounded-xl text-xs font-bold transition <?php echo $initial_tab === 'signup' ? 'bg-white/15 text-white shadow' : 'text-slate-400 hover:text-white'; ?>">
+                        class="py-2 rounded-xl text-xs font-bold transition <?php echo $initial_tab === 'signup' ? 'bg-white dark:bg-white/15 text-indigo-700 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'; ?>">
                     Create Account
                 </button>
             </div>
 
             <!-- Inline Feedback Alert -->
-            <div id="alert_box" class="<?php echo $auth_error_banner !== '' ? '' : 'hidden'; ?> p-3 rounded-2xl text-xs font-semibold <?php echo $auth_error_banner !== '' ? 'bg-red-500/20 border border-red-400/30 text-red-200' : ''; ?>">
+            <div id="alert_box" class="<?php echo $auth_error_banner !== '' ? '' : 'hidden'; ?> p-3 rounded-2xl text-xs font-semibold <?php echo $auth_error_banner !== '' ? 'bg-red-50 dark:bg-red-500/20 border border-red-200 dark:border-red-400/30 text-red-700 dark:text-red-200' : ''; ?>">
                 <?php echo htmlspecialchars($auth_error_banner); ?>
             </div>
 
@@ -374,14 +405,14 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
             <div id="panel_login" class="<?php echo $initial_tab === 'login' ? '' : 'hidden'; ?> space-y-3.5">
                 <form id="form_password_login" class="<?php echo $initial_otp_mode ? 'hidden' : ''; ?> space-y-3.5">
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-300 mb-1">Email or Mobile Number</label>
+                        <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">Email or Mobile Number</label>
                         <input type="text" id="login_identifier" required placeholder="you@gmail.com or 9876543210"
                                class="w-full auth-input rounded-xl px-3.5 py-2.5 text-sm">
                     </div>
                     <div>
                         <div class="flex items-center justify-between mb-1">
-                            <label class="block text-[11px] font-semibold text-slate-300">Password</label>
-                            <button type="button" onclick="toggleSignInMode(true)" class="text-[11px] font-semibold text-cyan-300 hover:underline">
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Password</label>
+                            <button type="button" onclick="toggleSignInMode(true)" class="text-[11px] font-semibold text-indigo-600 dark:text-cyan-300 hover:underline">
                                 Use Email OTP instead
                             </button>
                         </div>
@@ -398,8 +429,8 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
                     <form id="form_otp_send" class="space-y-3.5">
                         <div>
                             <div class="flex items-center justify-between mb-1">
-                                <label class="block text-[11px] font-semibold text-slate-300">Email Address</label>
-                                <button type="button" onclick="toggleSignInMode(false)" class="text-[11px] font-semibold text-cyan-300 hover:underline">
+                                <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Email Address</label>
+                                <button type="button" onclick="toggleSignInMode(false)" class="text-[11px] font-semibold text-indigo-600 dark:text-cyan-300 hover:underline">
                                     Use Password instead
                                 </button>
                             </div>
@@ -412,9 +443,9 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
                     </form>
 
                     <form id="form_otp_verify" class="hidden space-y-3">
-                        <div class="flex items-center justify-between text-xs text-slate-300 bg-white/5 px-3 py-2 rounded-xl">
-                            <span>Code sent to <strong id="otp_email_label" class="text-cyan-300"></strong></span>
-                            <button type="button" onclick="resetOtpLoginStep()" class="text-cyan-300 underline font-semibold">Edit</button>
+                        <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/5 px-3 py-2 rounded-xl">
+                            <span>Code sent to <strong id="otp_email_label" class="text-indigo-700 dark:text-cyan-300"></strong></span>
+                            <button type="button" onclick="resetOtpLoginStep()" class="text-indigo-600 dark:text-cyan-300 underline font-semibold">Edit</button>
                         </div>
                         <input type="text" id="otp_code_input" maxlength="6" inputmode="numeric" pattern="\d{6}" required placeholder="6-digit OTP"
                                class="w-full auth-input rounded-xl px-4 py-2.5 text-center text-lg font-extrabold tracking-[0.4em]">
@@ -457,9 +488,9 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
                 </form>
 
                 <form id="form_signup_verify_otp" class="hidden space-y-3">
-                    <div class="flex items-center justify-between text-xs text-slate-300 bg-white/5 px-3 py-2 rounded-xl">
-                        <span>Verify <strong id="su_email_label" class="text-cyan-300"></strong></span>
-                        <button type="button" onclick="resetSignupStep()" class="text-cyan-300 underline font-semibold">Edit</button>
+                    <div class="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/5 px-3 py-2 rounded-xl">
+                        <span>Verify <strong id="su_email_label" class="text-indigo-700 dark:text-cyan-300"></strong></span>
+                        <button type="button" onclick="resetSignupStep()" class="text-indigo-600 dark:text-cyan-300 underline font-semibold">Edit</button>
                     </div>
                     <input type="text" id="su_otp_code" maxlength="6" inputmode="numeric" pattern="\d{6}" required placeholder="Enter 6-digit OTP"
                            class="w-full auth-input rounded-xl px-4 py-2.5 text-center text-lg font-extrabold tracking-[0.4em]">
@@ -485,8 +516,8 @@ function showAuthAlert(msg, isSuccess = false) {
     const box = document.getElementById('alert_box');
     box.className = 'p-3 rounded-2xl text-xs font-semibold ' + (
         isSuccess
-            ? 'bg-emerald-500/20 border border-emerald-400/30 text-emerald-200'
-            : 'bg-red-500/20 border border-red-400/30 text-red-200'
+            ? 'bg-emerald-50 dark:bg-emerald-500/20 border border-emerald-200 dark:border-emerald-400/30 text-emerald-800 dark:text-emerald-200'
+            : 'bg-red-50 dark:bg-red-500/20 border border-red-200 dark:border-red-400/30 text-red-700 dark:text-red-200'
     );
     box.textContent = msg;
     box.classList.remove('hidden');
@@ -502,8 +533,8 @@ function switchAuthTab(tab) {
     document.getElementById('panel_login').classList.toggle('hidden', !isLogin);
     document.getElementById('panel_signup').classList.toggle('hidden', isLogin);
 
-    document.getElementById('btn_tab_login').className = 'py-2 rounded-xl text-xs font-bold transition ' + (isLogin ? 'bg-white/15 text-white shadow' : 'text-slate-400 hover:text-white');
-    document.getElementById('btn_tab_signup').className = 'py-2 rounded-xl text-xs font-bold transition ' + (!isLogin ? 'bg-white/15 text-white shadow' : 'text-slate-400 hover:text-white');
+    document.getElementById('btn_tab_login').className = 'py-2 rounded-xl text-xs font-bold transition ' + (isLogin ? 'bg-white dark:bg-white/15 text-indigo-700 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white');
+    document.getElementById('btn_tab_signup').className = 'py-2 rounded-xl text-xs font-bold transition ' + (!isLogin ? 'bg-white dark:bg-white/15 text-indigo-700 dark:text-white shadow-sm' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white');
 
     if (tab === 'otp') {
         toggleSignInMode(true);
