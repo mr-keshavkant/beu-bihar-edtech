@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "framework": null,
+  "installCommand": "echo skip-npm",
+  "buildCommand": "mkdir -p public && cp -r assets uploads .well-known manifest.json service-worker.js public/",
+  "outputDirectory": "public",
+  "functions": {
+    "api/router.php": {
+      "runtime": "vercel-php@0.7.4",
+      "maxDuration": 30,
+      "includeFiles": "**"
+    }
+  },
+  "routes": [
+    { "src": "/common/(.*)", "status": 403, "dest": "/api/router.php?__route=forbidden" },
+    { "src": "/(.*\\.php)", "dest": "/api/router.php?__route=$1" },
+    { "src": "/(admin/?)", "dest": "/api/router.php?__route=$1" },
+    { "src": "/$", "dest": "/api/router.php?__route=index.php" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/api/router.php?__route=$1" }
+  ]
+}

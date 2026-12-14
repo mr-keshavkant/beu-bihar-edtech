@@ -789,11 +789,14 @@ function ensure_real_sample_pdfs(): int {
     ];
 
     foreach ($docs as $path => [$title, $lines]) {
-        @mkdir(dirname($path), 0775, true);
-        $raw = file_exists($path) ? file_get_contents($path) : '';
-        if (strlen($raw) < 450 || strpos($raw, '%%EOF') === false) {
-            file_put_contents($path, generate_valid_pdf_bytes($title, $lines));
-            $updated++;
+        if (!file_exists(dirname($path))) {
+            @mkdir(dirname($path), 0775, true);
+        }
+        $raw = file_exists($path) ? @file_get_contents($path) : '';
+        if ((strlen((string)$raw) < 450 || strpos((string)$raw, '%%EOF') === false) && is_writable(dirname($path))) {
+            if (@file_put_contents($path, generate_valid_pdf_bytes($title, $lines)) !== false) {
+                $updated++;
+            }
         }
     }
     return $updated;

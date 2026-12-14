@@ -1,12 +1,14 @@
 {
-  "name": "react-example",
+  "name": "beu-bihar-edtech",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "mkdir -p bin && ( [ -f bin/frankenphp ] || (curl -sL https://github.com/php/frankenphp/releases/download/v1.12.4/frankenphp-linux-x86_64 -o bin/frankenphp && chmod +x bin/frankenphp) )",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

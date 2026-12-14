@@ -1,0 +1,17 @@
+bin/
+deploy-bundle/
+beubihar-hosting-ready.zip
+beubihar.db*
+android-wrapper/
+blogger-theme/
+node_modules/
+.git/
+.github/
+Dockerfile
+.dockerignore
+pack-for-hosting.ps1
+server.js
+*.log
+*.bak
+*.corrupt
+*.md

@@ -1,28 +1,11 @@
 <?php
 // /common/config.php
 
-// Detect HTTPS (including reverse proxies like Cloudflare / Nginx / Railway / Render)
+// Detect HTTPS (including reverse proxies like Vercel / Cloudflare / Nginx)
 $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['SERVER_PORT']) && (int)$_SERVER['SERVER_PORT'] === 443)
-    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https');
-
-if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
-    if (PHP_VERSION_ID >= 70300) {
-        session_set_cookie_params([
-            'lifetime' => 86400 * 30, // 30 days persistent mobile session
-            'path' => '/',
-            'domain' => '',
-            'secure' => $is_https,
-            'httponly' => true,
-            'samesite' => $is_https ? 'None' : 'Lax'
-        ]);
-    } else {
-        session_set_cookie_params(86400 * 30, '/; HttpOnly', '', $is_https, true);
-    }
-    session_start();
-} elseif (session_status() === PHP_SESSION_NONE) {
-    @session_start();
-}
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https')
+    || (!empty($_SERVER['HTTP_X_VERCEL_FORWARDED_FOR']));
 
 // Optional local override for external MySQL hosting (e.g. TiDB Cloud / Aiven / cPanel)
 if (file_exists(__DIR__ . '/db.local.php')) {
@@ -49,9 +32,22 @@ try {
         $db->exec("PRAGMA foreign_keys=ON;");
     } else {
         $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=utf8mb4";
-        $options = [];
-        if (DB_SSL_CA !== '' && defined('PDO::MYSQL_ATTR_SSL_CA')) {
-            $options[PDO::MYSQL_ATTR_SSL_CA] = DB_SSL_CA;
+        $options = [
+            PDO::ATTR_TIMEOUT => 10
+        ];
+        // Auto-resolve CA bundle path across Amazon Linux (Vercel Lambda), Debian/Ubuntu, Alpine, or OpenSSL default
+        $ca_candidates = array_filter([
+            DB_SSL_CA,
+            '/etc/pki/tls/certs/ca-bundle.crt',
+            '/etc/ssl/certs/ca-certificates.crt',
+            '/etc/ssl/cert.pem',
+            (function_exists('openssl_get_cert_locations') ? (openssl_get_cert_locations()['default_cert_file'] ?? '') : '')
+        ]);
+        foreach ($ca_candidates as $ca_path) {
+            if (is_file($ca_path) && defined('PDO::MYSQL_ATTR_SSL_CA')) {
+                $options[PDO::MYSQL_ATTR_SSL_CA] = $ca_path;
+                break;
+            }
         }
         $db = new PDO($dsn, DB_USER, DB_PASS, $options);
     }
@@ -60,6 +56,83 @@ try {
 } catch (PDOException $e) {
     error_log("Database connection failed: " . $e->getMessage());
     die("Service temporarily unavailable. Please try again later.");
+}
+
+// Persistent MySQL/TiDB Session Handler for Serverless Hosts (Vercel / Multi-Instance Cloud)
+if (DB_TYPE === 'mysql' && PHP_SAPI !== 'cli' && class_exists('SessionHandlerInterface')) {
+    class BeuDbSessionHandler implements SessionHandlerInterface {
+        private PDO $db;
+        public function __construct(PDO $db) {
+            $this->db = $db;
+            $flag = sys_get_temp_dir() . '/beu_sess_tbl_' . md5(DB_HOST . '|' . DB_NAME) . '.done';
+            if (!file_exists($flag)) {
+                try {
+                    $this->db->exec("CREATE TABLE IF NOT EXISTS php_sessions (
+                        id VARCHAR(128) PRIMARY KEY,
+                        data MEDIUMTEXT NOT NULL,
+                        updated_at INT NOT NULL
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                    @file_put_contents($flag, '1');
+                } catch (Exception $e) {}
+            }
+        }
+        public function open(string $path, string $name): bool { return true; }
+        public function close(): bool { return true; }
+        public function read(string $id): string|false {
+            try {
+                $min_ts = time() - (86400 * 30);
+                $stmt = $this->db->prepare("SELECT data FROM php_sessions WHERE id = ? AND updated_at >= ?");
+                $stmt->execute([$id, $min_ts]);
+                $val = $stmt->fetchColumn();
+                return is_string($val) ? $val : '';
+            } catch (Exception $e) {
+                return '';
+            }
+        }
+        public function write(string $id, string $data): bool {
+            try {
+                $stmt = $this->db->prepare("INSERT INTO php_sessions (id, data, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), updated_at = VALUES(updated_at)");
+                return $stmt->execute([$id, $data, time()]);
+            } catch (Exception $e) {
+                return false;
+            }
+        }
+        public function destroy(string $id): bool {
+            try {
+                return $this->db->prepare("DELETE FROM php_sessions WHERE id = ?")->execute([$id]);
+            } catch (Exception $e) {
+                return false;
+            }
+        }
+        public function gc(int $max_lifetime): int|false {
+            try {
+                $stmt = $this->db->prepare("DELETE FROM php_sessions WHERE updated_at < ?");
+                $stmt->execute([time() - max($max_lifetime, 86400 * 30)]);
+                return $stmt->rowCount();
+            } catch (Exception $e) {
+                return 0;
+            }
+        }
+    }
+    session_set_save_handler(new BeuDbSessionHandler($db), true);
+}
+
+if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    if (PHP_VERSION_ID >= 70300) {
+        session_set_cookie_params([
+            'lifetime' => 86400 * 30, // 30 days persistent mobile session
+            'path' => '/',
+            'domain' => '',
+            'secure' => $is_https,
+            'httponly' => true,
+            'samesite' => $is_https ? 'None' : 'Lax'
+        ]);
+    } else {
+        session_set_cookie_params(86400 * 30, '/; HttpOnly', '', $is_https, true);
+    }
+    session_start();
+} elseif (session_status() === PHP_SESSION_NONE) {
+    @session_start();
 }
 
 // Lightweight idempotent schema migration for SQLite & MySQL (cached per container/host after tables exist)
