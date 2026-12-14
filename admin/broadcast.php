@@ -291,4 +291,4 @@ function toggleBFields() {
 }
 </script>
 
-<?php require_once __DIR__ . '/common/footer.php'; ?>
+<?php require_once __DIR__ . '/common/bottom.php'; ?>
