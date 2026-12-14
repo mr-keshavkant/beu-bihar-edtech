@@ -311,7 +311,11 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
             <h1 class="text-xl font-extrabold tracking-tight text-white">
                 <?php echo htmlspecialchars($app_name); ?>
             </h1>
-            <p class="text-xs text-slate-400">Sign in to access courses, syllabus &amp; notes</p>
+            <p class="text-xs text-slate-400">
+                <?php echo ($redirect_target !== 'index.php')
+                    ? 'Sign in to open your requested course, PDF, or syllabus'
+                    : 'Sign in to access courses, syllabus &amp; notes'; ?>
+            </p>
         </div>
 
         <!-- Clean Single Auth Card -->

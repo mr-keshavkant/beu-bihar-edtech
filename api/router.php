@@ -9,6 +9,13 @@ $__app_root = realpath(__DIR__ . '/..');
 $__raw_route = $_GET['__route'] ?? '';
 unset($_GET['__route'], $_REQUEST['__route']);
 
+// Strip internal Vercel rewrite param from QUERY_STRING so auth deep-link redirects stay exact
+if (!empty($_SERVER['QUERY_STRING'])) {
+    parse_str($_SERVER['QUERY_STRING'], $__qs_arr);
+    unset($__qs_arr['__route']);
+    $_SERVER['QUERY_STRING'] = http_build_query($__qs_arr);
+}
+
 if ($__raw_route === '') {
     $__uri_path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
     $__raw_route = ltrim($__uri_path, '/');

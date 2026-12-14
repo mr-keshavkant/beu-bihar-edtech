@@ -492,6 +492,34 @@
     .bottom-bar i { font-size: 15px; margin-bottom: 2px; }
     .bottom-bar a:hover, .bottom-bar button:hover { color: #22d3ee; }
 
+    /* Seamless Transition Splash & App-Browser Switcher */
+    .beu-splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(6, 9, 26, 0.92); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      padding: 20px; text-align: center;
+    }
+    .beu-splash.active { display: flex; }
+    .beu-splash-logo {
+      width: 58px; height: 58px; border-radius: 18px;
+      background: linear-gradient(135deg, $(accentCyan), $(accentIndigo), $(accentViolet));
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 24px; font-weight: 900;
+      box-shadow: 0 12px 35px -6px rgba(6, 182, 212, 0.55);
+      animation: beuPulse 1s ease-in-out infinite alternate;
+    }
+    @keyframes beuPulse { 0% { transform: scale(0.96); } 100% { transform: scale(1.05); } }
+
+    .courses-rail {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px;
+    }
+    @media (min-width: 640px) { .courses-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .courses-rail { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    .seo-silo-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px;
+    }
+
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 80;
@@ -535,15 +563,17 @@
             window.BEU_APP_CONFIG = {
               appUrl: 'https://beu-bihar-app.vercel.app',
               downloadUrl: 'https://beu-bihar-app.vercel.app/login.php?tab=signup',
+              playStoreUrl: 'https://beu-bihar-app.vercel.app/',
               telegramUrl: 'https://t.me/beubihar',
               whatsappUrl: 'https://chat.whatsapp.com/',
               upiId: 'beubihar@upi',
               popupEnabled: true,
-              popupDelayMs: 4500,
-              popupCooldownDays: 7,
-              popupTitle: 'Unlock BEU Bihar Student App',
-              popupDesc: 'Watch chapter video lectures, read 34-branch official syllabus PDFs, check live BEU notices &amp; solve quizzes free.',
-              popupCtaText: 'Open BEU App Free'
+              popupDelayMs: 5000,
+              popupCooldownDays: 3,
+              popupTitle: 'Continue in BEU Bihar App?',
+              popupDesc: 'Switch smoothly to our interactive portal for video lectures, solved PYQ PDFs, quizzes &amp; saved progress — right where you left off.',
+              popupCtaText: 'Open in App',
+              popupBrowserText: 'Continue in Browser'
             };
           </script>
         ]]></b:widget-setting>
@@ -591,18 +621,27 @@
     <!-- Desktop Top Menu Bar (Editable via LinkList1) -->
     <div class='top-nav-wrap'>
       <div class='container top-nav'>
-        <b:section id='navbar' maxwidgets='1' showaddelement='yes'>
-          <b:widget id='LinkList1' locked='false' title='Main Top Navigation' type='LinkList' version='2'/>
+        <b:section id='navbar' maxwidgets='2' showaddelement='yes'>
+          <b:widget id='LinkList1' locked='false' title='Main Top Navigation (Add Links Here)' type='LinkList' version='2'/>
+          <b:widget id='HTML13' locked='false' title='Default Top Menu Chips (Fully Editable)' type='HTML' version='2'>
+            <b:widget-settings>
+              <b:widget-setting name='content'><![CDATA[
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <a class="pill" href="/">Home</a>
+                  <a class="pill" href="/search/label/BEU%20Organizer">BEU Organizers</a>
+                  <a class="pill" href="/search/label/BEU%20PYQ%20Ans">BEU PYQs</a>
+                  <a class="pill" href="/search/label/BEU%20Notes">BEU Notes</a>
+                  <button class="pill" onclick="openToolsModal('syllabus','CSE',1,'pdfs')" type="button">34-Branch Syllabus</button>
+                  <button class="pill" onclick="openToolsModal('notices')" type="button">Notices &amp; Holidays</button>
+                  <button class="pill" onclick="openToolsModal('results')" type="button">Live Results</button>
+                  <button class="pill" onclick="openToolsModal('calc')" type="button">6 Calculators</button>
+                  <a class="pill" href="/search/label/NPTEL">NPTEL</a>
+                </div>
+              ]]></b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><data:content/></b:includable>
+          </b:widget>
         </b:section>
-        <a class='pill' expr:href='data:blog.homepageUrl'>Home</a>
-        <a class='pill' href='/search/label/BEU%20Organizer'>BEU Organizers</a>
-        <a class='pill' href='/search/label/BEU%20PYQ%20Ans'>BEU PYQs</a>
-        <a class='pill' href='/search/label/BEU%20Notes'>BEU Notes</a>
-        <button class='pill' onclick='openToolsModal("syllabus","CSE",1,"pdfs")' type='button'>34-Branch Syllabus</button>
-        <button class='pill' onclick='openToolsModal("notices")' type='button'>Notices &amp; Holidays</button>
-        <button class='pill' onclick='openToolsModal("results")' type='button'>Live Results</button>
-        <button class='pill' onclick='openToolsModal("calc")' type='button'>6 Calculators</button>
-        <a class='pill' href='/search/label/NPTEL'>NPTEL</a>
       </div>
     </div>
   </header>
@@ -720,6 +759,29 @@
                 </div>
                 <div id="home_live_results" class="live-list"><div class="live-item"><span>Checking published BEU results...</span></div></div>
                 <button class="btn-glow" style="width:100%;padding:7px 12px;" type="button" onclick="openToolsModal('results')">Results + Test Video/PDF</button>
+              </div>
+            </div>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- 5B. Live Featured App Courses Showcase (Auto-Synced from Vercel App, Editable Header in Layout) -->
+    <b:section cond='data:view.isHomepage' id='featured-courses-slot' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML14' locked='false' title='Live BEU App Courses Strip (Editable Title)' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            <div class="glass" style="padding:16px;margin-top:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div>
+                  <span style="font-size:10px;font-weight:800;color:#22d3ee;text-transform:uppercase;letter-spacing:0.06em;">BEU Smart Portal</span>
+                  <h2 style="margin:2px 0 0;font-size:16px;color:#fff;">Video Batches, Solved Organizers &amp; Topic Quizzes</h2>
+                </div>
+                <a class="btn-glow" href="https://beu-bihar-app.vercel.app/course.php" onclick="return navigateToApp('/course.php', 'All BEU Courses', event)" rel="noopener">View All Courses &rarr;</a>
+              </div>
+              <div id="home_live_courses" class="courses-rail">
+                <div class="glass" style="padding:12px;"><span style="font-size:12px;color:#94a3b8;">Loading live batches from BEU App...</span></div>
               </div>
             </div>
           ]]></b:widget-setting>
@@ -852,11 +914,26 @@
                       <script type='application/ld+json'>
                       {
                         "@context": "https://schema.org",
-                        "@type": "BlogPosting",
-                        "headline": "<data:post.title.jsonEscaped/>",
-                        "url": "<data:post.url.jsonEscaped/>",
-                        "datePublished": "<data:post.date.iso8601.jsonEscaped/>",
-                        "mainEntityOfPage": "<data:post.url.jsonEscaped/>"
+                        "@graph": [
+                          {
+                            "@type": "BlogPosting",
+                            "headline": "<data:post.title.jsonEscaped/>",
+                            "description": "<data:post.title.jsonEscaped/>",
+                            "url": "<data:post.url.jsonEscaped/>",
+                            "datePublished": "<data:post.date.iso8601.jsonEscaped/>",
+                            "dateModified": "<data:post.date.iso8601.jsonEscaped/>",
+                            "author": { "@type": "Person", "name": "<data:post.author.name.jsonEscaped/>" },
+                            "publisher": { "@type": "EducationalOrganization", "name": "BEU Bihar", "url": "https://www.beubihar.org.in/" },
+                            "mainEntityOfPage": "<data:post.url.jsonEscaped/>"
+                          },
+                          {
+                            "@type": "BreadcrumbList",
+                            "itemListElement": [
+                              { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.beubihar.org.in/" },
+                              { "@type": "ListItem", "position": 2, "name": "<data:post.title.jsonEscaped/>", "item": "<data:post.url.jsonEscaped/>" }
+                            ]
+                          }
+                        ]
                       }
                       </script>
                     </b:if>
@@ -1022,6 +1099,32 @@
       </b:widget>
     </b:section>
 
+    <!-- 10B. Editable SEO Topic Silo & Internal Links Widget (Boosts Google Crawl & Indexing) -->
+    <b:section id='seo-topic-silo' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML15' locked='false' title='BEU Quick Branch &amp; Semester SEO Directory (Editable)' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            <div class="glass" style="padding:16px;margin-top:16px;">
+              <strong style="font-size:12px;color:#67e8f9;text-transform:uppercase;letter-spacing:0.06em;">Popular BEU Resources &amp; Semesters</strong>
+              <div class="seo-silo-bar">
+                <a class="pill" href="/search/label/BEU%20Organizer">BEU Solved Organizers</a>
+                <a class="pill" href="/search/label/BEU%20PYQ%20Ans">BEU Previous Year Papers</a>
+                <a class="pill" href="/search/label/CSE%20Branch">CSE Syllabus &amp; Notes</a>
+                <a class="pill" href="/search/label/Civil%20Branch">Civil Engineering PYQs</a>
+                <a class="pill" href="/search/label/ME%20Engineering">Mechanical Engineering</a>
+                <a class="pill" href="/search/label/EE%20Branch">Electrical Engineering</a>
+                <a class="pill" href="/search/label/EC%20Engineering">ECE Branch</a>
+                <a class="pill" href="/search/label/NPTEL">NPTEL Assignment Answers</a>
+                <a class="pill" href="https://beu-bihar-app.vercel.app/syllabus.php?mode=official_pdfs" onclick="return navigateToApp('/syllabus.php?mode=official_pdfs','34-Branch Official Syllabus',event)">34-Branch Official PDFs</a>
+                <a class="pill" href="https://beu-bihar-app.vercel.app/results.php" onclick="return navigateToApp('/results.php','CGPA Calculators &amp; Results',event)">CGPA &amp; Live Results</a>
+              </div>
+            </div>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><b:if cond='data:content != ""'><data:content/></b:if></b:includable>
+      </b:widget>
+    </b:section>
+
     <!-- 11. 3-Column Fully Editable Footer -->
     <footer class='footer-grid no-print'>
       <b:section id='footer-1' maxwidgets='2' showaddelement='yes'>
@@ -1074,15 +1177,22 @@
     <div class='glass-strong modal-card' id='tools_modal_body'></div>
   </div>
 
-  <!-- First-Time Visitor App Redirect Popup (Shown ONCE per cooldown period, Editable via HTML10) -->
+  <!-- Seamless Transition Splash Overlay (Eliminates Abrupt Redirect Feel) -->
+  <div class='beu-splash no-print' id='beu_transition_splash'>
+    <div class='beu-splash-logo'>B</div>
+    <strong id='beu_splash_title' style='font-size:16px;color:#fff;'>Opening BEU Bihar Student Portal...</strong>
+    <span style='font-size:12px;color:#94a3b8;'>Loading interactive lectures, PDFs &amp; personalized dashboard</span>
+  </div>
+
+  <!-- Smart "Open in App" vs "Continue in Browser" Prompt (Editable via HTML10) -->
   <div class='modal-backdrop no-print' id='welcome_popup' onclick='if(event.target===this) dismissWelcomePopup()'>
-    <div class='glass-strong modal-card' style='max-width:440px;text-align:center;'>
-      <div style='width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#06b6d4,#4f46e5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;'><i class='fas fa-rocket'/></div>
-      <h2 id='wp_title' style='margin:0 0 8px;font-size:19px;color:#fff;'>Unlock BEU Bihar Student App</h2>
-      <p id='wp_desc' style='margin:0 0 18px;font-size:13px;color:#cbd5e1;'>Watch chapter video lectures, read 34-branch official syllabus PDFs, solve quizzes &amp; earn certificates.</p>
+    <div class='glass-strong modal-card' style='max-width:420px;text-align:center;'>
+      <div style='width:54px;height:54px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#06b6d4,#4f46e5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:900;box-shadow:0 10px 26px -6px rgba(6,182,212,0.5);'>B</div>
+      <h2 id='wp_title' style='margin:0 0 8px;font-size:19px;color:#fff;'>Continue in BEU Bihar App?</h2>
+      <p id='wp_desc' style='margin:0 0 18px;font-size:13px;color:#cbd5e1;'>Switch smoothly to our interactive portal for video lectures, solved PYQ PDFs, quizzes &amp; saved progress — right where you left off.</p>
       <div style='display:flex;flex-direction:column;gap:9px;'>
-        <a class='btn-glow' href='https://beu-bihar-app.vercel.app/login.php?tab=signup' id='wp_cta' onclick='dismissWelcomePopup()' rel='noopener' style='width:100%;padding:12px;'>Open BEU App Free &#8594;</a>
-        <button class='pill' onclick='dismissWelcomePopup()' style='width:100%;padding:10px;' type='button'>Continue Reading on Blog</button>
+        <a class='btn-glow' href='https://beu-bihar-app.vercel.app/' id='wp_cta' onclick='dismissWelcomePopup(); return navigateToApp(this.href, "BEU Student Portal", event);' rel='noopener' style='width:100%;padding:12px;'>Open in App &#8594;</a>
+        <button class='pill' id='wp_browser_btn' onclick='dismissWelcomePopup()' style='width:100%;padding:10px;' type='button'>Continue in Browser</button>
       </div>
     </div>
   </div>
@@ -1110,6 +1220,58 @@ let BEU_LIVE_HUB = {
   ]
 };
 
+function navigateToApp(pathOrUrl, label, ev) {
+  if (ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey)) return true;
+  if (ev) ev.preventDefault();
+  const c = getBeuCfg();
+  let dest = String(pathOrUrl || '/index.php');
+  if (!/^https?:\/\//i.test(dest)) {
+    dest = c.baseApp + (dest.startsWith('/') ? dest : ('/' + dest));
+  }
+  const splash = document.getElementById('beu_transition_splash');
+  const titleEl = document.getElementById('beu_splash_title');
+  if (splash) {
+    if (titleEl) titleEl.textContent = label ? ('Opening ' + label + '...') : 'Opening BEU Student Portal...';
+    splash.classList.add('active');
+  }
+  setTimeout(() => { window.location.href = dest; }, 180);
+  return false;
+}
+
+function detectContextDeepPath() {
+  const path = window.location.pathname || '/';
+  const titleEl = document.querySelector('h1.post-title, h1');
+  const labels = [...document.querySelectorAll('#post_labels_wrap a')].map(a => a.textContent.trim());
+  const raw = (labels.join(' ') + ' ' + (titleEl ? titleEl.textContent : '') + ' ' + decodeURIComponent(path)).toUpperCase();
+
+  let br = '';
+  if (/\bCSE\b|COMPUTER SCIENCE|DATA STRUCTURE|DBMS|OS\b/.test(raw)) br = 'CSE';
+  else if (/\bCIVIL\b|\bCE\b/.test(raw)) br = 'CE';
+  else if (/\bMECH|\bME\b|THERMODYNAMICS/.test(raw)) br = 'ME';
+  else if (/\bEEE?\b|ELECTRICAL/.test(raw)) br = 'EE';
+  else if (/\bECE?\b|ELECTRONICS/.test(raw)) br = 'ECE';
+  else if (/\bAI|AIML|MACHINE LEARNING/.test(raw)) br = 'AI/ML';
+
+  const smMatch = raw.match(/\bSEM(?:ESTER)?\s*[-:]?\s*([1-8])\b/) || raw.match(/\b([1-8])(?:ST|ND|RD|TH)\s*SEM/);
+  const sem = smMatch ? smMatch[1] : '1';
+
+  if (/SYLLABUS/.test(raw)) {
+    return '/syllabus.php?mode=official_pdfs&branch=' + encodeURIComponent(br || 'CSE') + '&sem=' + sem;
+  }
+  if (/ORGANIZER|PYQ|PREVIOUS\s+YEAR/.test(raw)) {
+    return '/organizers.php?branch=' + encodeURIComponent(br || 'CSE') + '&sem=' + sem;
+  }
+  if (/NOTES/.test(raw)) {
+    return '/notes.php?branch=' + encodeURIComponent(br || 'CSE') + '&sem=' + sem;
+  }
+  if (/RESULT|CGPA|SGPA/.test(raw)) return '/results.php';
+  if (/NOTICE|HOLIDAY|CALENDAR/.test(raw)) return '/notices.php?tab=calendar';
+  if (labels.length && path !== '/') {
+    return '/course.php?search=' + encodeURIComponent(labels[0]);
+  }
+  return '/course.php';
+}
+
 function getBeuCfg() {
   const cfg = window.BEU_APP_CONFIG || {};
   const baseApp = String(cfg.appUrl || 'https://beu-bihar-app.vercel.app').replace(/\/+$/, '');
@@ -1123,7 +1285,8 @@ function getBeuCfg() {
     popupCooldownDays: Number(cfg.popupCooldownDays || 7),
     popupTitle: cfg.popupTitle || 'Unlock BEU Bihar Student App',
     popupDesc: cfg.popupDesc || '',
-    popupCtaText: cfg.popupCtaText || 'Open BEU App Free'
+    popupCtaText: cfg.popupCtaText || 'Open in App',
+    popupBrowserText: cfg.popupBrowserText || 'Continue in Browser'
   };
 }
 
@@ -1131,10 +1294,26 @@ function applyCommunityLinks() {
   const c = getBeuCfg();
   document.querySelectorAll('.js-tg-link').forEach(a => { a.href = c.telegramUrl; });
   document.querySelectorAll('.js-wa-link').forEach(a => { a.href = c.whatsappUrl; });
+  const ctxPath = detectContextDeepPath();
   document.querySelectorAll('a[href^="https://beu-bihar-app.vercel.app"]').forEach(a => {
-    const path = a.getAttribute('href').replace('https://beu-bihar-app.vercel.app', '');
-    a.href = c.baseApp + (path || '/');
+    const orig = a.getAttribute('href') || '';
+    const path = orig.replace('https://beu-bihar-app.vercel.app', '') || '/';
+    a.href = c.baseApp + path;
+    if (!a.getAttribute('onclick')) {
+      a.addEventListener('click', function(e) {
+        return navigateToApp(a.href, a.textContent.trim().slice(0, 32), e);
+      });
+    }
   });
+  const wpCta = document.getElementById('wp_cta');
+  if (wpCta) wpCta.href = c.baseApp + ctxPath;
+  const brBtn = document.getElementById('wp_browser_btn');
+  if (brBtn) brBtn.textContent = c.popupBrowserText;
+  const brLink = document.getElementById('bridge_cta_link');
+  if (brLink) {
+    brLink.href = c.baseApp + ctxPath;
+    brLink.onclick = function(e) { return navigateToApp(brLink.href, 'Topic Lectures & Notes', e); };
+  }
 }
 
 function renderLiveHomeStrip() {
@@ -1164,6 +1343,29 @@ function renderLiveHomeStrip() {
         <span>${escHtml(r.exam_name || r.title || '')}</span>
         <small style="color:#34d399;flex-shrink:0;">View</small>
       </a>`).join('');
+  }
+  const cEl = document.getElementById('home_live_courses');
+  if (cEl) {
+    const courses = (BEU_LIVE_HUB.featured_courses || []).slice(0, 6);
+    const appBase = getBeuCfg().baseApp;
+    if (courses.length) {
+      cEl.innerHTML = courses.map(fc => {
+        const price = Number(fc.price || 0);
+        const target = '/watch.php?course_id=' + encodeURIComponent(fc.id);
+        return `
+          <a class="glass" style="padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;" href="${appBase}${target}" onclick="return navigateToApp('${target}', '${escHtml(fc.title)}', event)">
+            <div>
+              <span style="font-size:10px;font-weight:800;color:#22d3ee;text-transform:uppercase;">${escHtml(fc.category || 'BEU Batch')}</span>
+              <strong style="display:block;font-size:13px;color:#fff;margin-top:4px;line-height:1.35;">${escHtml(fc.title)}</strong>
+              <p style="font-size:11px;color:#94a3b8;margin:4px 0 0;line-height:1.4;">${escHtml((fc.description || '').slice(0, 90))}...</p>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px;">
+              <strong style="font-size:13px;color:#34d399;">${price <= 0 ? 'FREE' : ('₹' + price.toFixed(0))}</strong>
+              <span class="pill" style="font-size:10px;padding:4px 10px;">Open in App &rarr;</span>
+            </div>
+          </a>`;
+      }).join('');
+    }
   }
 }
 
@@ -1247,8 +1449,11 @@ async function refreshBeuLiveHub(force) {
         document.getElementById('wp_title').textContent = cfg.popupTitle;
         document.getElementById('wp_desc').textContent = cfg.popupDesc;
         const cta = document.getElementById('wp_cta');
-        cta.href = cfg.downloadUrl;
+        const brBtn = document.getElementById('wp_browser_btn');
+        const ctxDeep = cfg.baseApp + detectContextDeepPath();
+        cta.href = ctxDeep;
         cta.textContent = cfg.popupCtaText + ' \u2192';
+        if (brBtn) brBtn.textContent = cfg.popupBrowserText;
         pop.classList.add('open');
         localStorage.setItem(key, String(Date.now()));
       }, cfg.popupDelayMs);
