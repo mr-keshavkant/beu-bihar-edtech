@@ -7,8 +7,10 @@ require_once __DIR__ . '/common/header.php';
 
 $branches = get_beu_branches();
 $syllabus_data = get_beu_syllabus_catalog();
+$all_branches_34 = get_beu_all_branches_directory();
+$drive_syllabus_links = get_beu_drive_syllabus_links();
 
-// Personalize default branch & semester from student's profile when GET parameters are absent
+// Personalize defaults from student profile
 $user_branch = 'CSE';
 $user_sem = 1;
 if (!empty($user_id)) {
@@ -26,185 +28,222 @@ if (!empty($user_id)) {
     }
 }
 
+$view_mode = (($_GET['mode'] ?? '') === 'official_pdfs') ? 'official_pdfs' : 'units';
+
 $selected_branch = isset($_GET['branch']) ? trim($_GET['branch']) : $user_branch;
-if (!isset($branches[$selected_branch])) {
-    $selected_branch = 'CSE';
-}
+if (!isset($branches[$selected_branch])) $selected_branch = 'CSE';
 
 $selected_sem = isset($_GET['sem']) ? (int)$_GET['sem'] : $user_sem;
-if ($selected_sem < 1 || $selected_sem > 8) {
-    $selected_sem = 1;
-}
+if ($selected_sem < 1 || $selected_sem > 8) $selected_sem = 1;
 
 $active_syllabus = $syllabus_data[$selected_branch][$selected_sem] ?? [];
 $total_credits = array_sum(array_map(fn($s) => (int)($s['credits'] ?? 0), $active_syllabus));
 $active_meta = $branches[$selected_branch];
+
+$sem_ords = [1 => '1st', 2 => '2nd', 3 => '3rd', 4 => '4th', 5 => '5th', 6 => '6th', 7 => '7th', 8 => '8th'];
+$pdf_sem_key = $_GET['pdf_sem'] ?? ($sem_ords[$selected_sem] ?? '1st');
+if (!isset($drive_syllabus_links[$pdf_sem_key])) $pdf_sem_key = '1st';
+$avail_sessions = array_keys($drive_syllabus_links[$pdf_sem_key] ?? []);
+$pdf_session = $_GET['session'] ?? ($avail_sessions[count($avail_sessions) - 1] ?? '2024-2028');
+if (!isset($drive_syllabus_links[$pdf_sem_key][$pdf_session])) {
+    $pdf_session = $avail_sessions[0] ?? '2024-2028';
+}
+$session_pdfs = $drive_syllabus_links[$pdf_sem_key][$pdf_session] ?? [];
+$pdf_branch_filter = strtoupper(trim($_GET['pdf_branch'] ?? 'ALL'));
 ?>
 
-<div class="max-w-4xl mx-auto px-4 pt-5 pb-24 space-y-5">
+<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
 
-    <!-- Hero Glass Header -->
-    <div class="glass-panel-strong rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+    <!-- Top Mode Switcher + Header -->
+    <div class="glass-panel-strong rounded-3xl p-4 sm:p-6 relative overflow-hidden">
         <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-gradient-to-br <?php echo htmlspecialchars($active_meta['color']); ?> opacity-20 blur-2xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1.5">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5 min-w-0">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill text-[10px] font-extrabold uppercase tracking-widest text-cyan-300">
-                    <i class="fas fa-university"></i> BEU Patna • Regulation 2025-26
+                    <i class="fas fa-university"></i> BEU Patna • Regulation 2018–2030
                 </div>
-                <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
-                    <span><?php echo htmlspecialchars($active_meta['name']); ?></span>
+                <h1 class="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
+                    <?php echo $view_mode === 'official_pdfs' ? 'Official BEU Syllabus PDFs (34 Branches)' : htmlspecialchars($active_meta['name']); ?>
                 </h1>
                 <p class="text-xs text-slate-300 font-medium">
-                    Semester <?php echo $selected_sem; ?> • <?php echo count($active_syllabus); ?> Subjects • <?php echo $total_credits; ?> Total Credits
+                    <?php if ($view_mode === 'official_pdfs'): ?>
+                        Official Google Drive PDF syllabi across all 34 B.Tech specializations &amp; academic sessions.
+                    <?php else: ?>
+                        Semester <?php echo $selected_sem; ?> • <?php echo count($active_syllabus); ?> Subjects • <?php echo $total_credits; ?> Total Credits
+                    <?php endif; ?>
                 </p>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-                <a href="download_syllabus.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" target="_blank" class="btn-glow px-4 py-2.5 rounded-2xl text-xs font-extrabold uppercase tracking-wider flex items-center gap-2 shadow-lg">
-                    <i class="fas fa-file-pdf"></i>
-                    <span>Save PDF</span>
+
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <a href="?mode=units&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
+                   class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition <?php echo $view_mode === 'units' ? 'btn-glow' : 'glass-pill text-slate-200 hover:bg-white/15'; ?>">
+                    <i class="fas fa-list-ul mr-1"></i> Unit Details
                 </a>
-                <a href="organizers.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="glass-pill hover:bg-white/15 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
-                    <i class="fas fa-file-alt text-amber-400"></i>
-                    <span>PYQs</span>
+                <a href="?mode=official_pdfs&pdf_sem=<?php echo urlencode($sem_ords[$selected_sem] ?? '1st'); ?>"
+                   class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition <?php echo $view_mode === 'official_pdfs' ? 'btn-glow' : 'glass-pill text-slate-200 hover:bg-white/15'; ?>">
+                    <i class="fas fa-file-pdf mr-1"></i> All 34 Branches PDFs
                 </a>
             </div>
         </div>
     </div>
 
-    <!-- Branch Selector Pills (All 6 BEU Branches) -->
-    <div class="space-y-2">
-        <div class="flex items-center justify-between px-1">
-            <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">Select B.Tech Branch</span>
-            <span class="text-[10px] text-cyan-400 font-bold">6 BEU Branches</span>
-        </div>
-        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-            <?php foreach ($branches as $bKey => $bMeta): 
-                $isActive = ($bKey === $selected_branch);
+    <?php if ($view_mode === 'official_pdfs'): ?>
+        <!-- OFFICIAL 34-BRANCH DRIVE SYLLABUS PDF EXPLORER -->
+        <form method="GET" class="glass-panel rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="hidden" name="mode" value="official_pdfs">
+            <div>
+                <label class="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1">Semester</label>
+                <select name="pdf_sem" onchange="this.form.submit()" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs font-bold">
+                    <?php foreach ($sem_ords as $num => $ord): ?>
+                        <option value="<?php echo $ord; ?>" <?php echo $pdf_sem_key === $ord ? 'selected' : ''; ?>><?php echo $ord; ?> Semester</option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1">Batch / Session</label>
+                <select name="session" onchange="this.form.submit()" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs font-bold">
+                    <?php foreach ($avail_sessions as $sess): ?>
+                        <option value="<?php echo htmlspecialchars($sess); ?>" <?php echo $pdf_session === $sess ? 'selected' : ''; ?>>Batch <?php echo htmlspecialchars($sess); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1">Filter Branch</label>
+                <select name="pdf_branch" onchange="this.form.submit()" class="w-full glass-input rounded-xl px-3 py-2.5 text-xs font-bold">
+                    <option value="ALL">All <?php echo count($session_pdfs); ?> Branches in Batch</option>
+                    <?php foreach (array_keys($session_pdfs) as $bc): ?>
+                        <option value="<?php echo htmlspecialchars($bc); ?>" <?php echo $pdf_branch_filter === $bc ? 'selected' : ''; ?>><?php echo htmlspecialchars($bc . ' — ' . ($all_branches_34[$bc] ?? $bc)); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </form>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <?php foreach ($session_pdfs as $bCode => $pdfUrl):
+                if ($pdf_branch_filter !== 'ALL' && $pdf_branch_filter !== $bCode) continue;
+                $bFullName = $all_branches_34[$bCode] ?? $bCode;
+                $hasPdf = trim((string)$pdfUrl) !== '';
             ?>
-                <a href="?branch=<?php echo urlencode($bKey); ?>&sem=<?php echo $selected_sem; ?>"
-                   class="shrink-0 px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all <?php echo $isActive ? 'bg-gradient-to-r ' . $bMeta['color'] . ' text-white shadow-lg shadow-cyan-500/20 border border-white/25' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
-                    <i class="fas <?php echo htmlspecialchars($bMeta['icon']); ?>"></i>
-                    <span><?php echo htmlspecialchars($bMeta['short']); ?></span>
-                </a>
+                <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3 min-w-0">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase"><?php echo htmlspecialchars($bCode); ?></span>
+                            <span class="text-[10px] font-bold text-slate-400"><?php echo htmlspecialchars($pdf_sem_key); ?> Sem • <?php echo htmlspecialchars($pdf_session); ?></span>
+                        </div>
+                        <h3 class="text-xs sm:text-sm font-extrabold text-white leading-snug pt-1"><?php echo htmlspecialchars($bFullName); ?></h3>
+                    </div>
+                    <?php if ($hasPdf): ?>
+                        <a href="view_pdf.php?drive=<?php echo urlencode($pdfUrl); ?>&title=<?php echo urlencode($bCode . ' ' . $pdf_sem_key . ' Sem (' . $pdf_session . ') Official BEU Syllabus'); ?>"
+                           class="w-full btn-glow py-2.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider text-center flex items-center justify-center gap-1.5">
+                            <i class="fas fa-file-pdf"></i> Open Official Syllabus PDF
+                        </a>
+                    <?php else: ?>
+                        <a href="?mode=units&branch=<?php echo urlencode(isset($branches[$bCode]) ? $bCode : 'CSE'); ?>&sem=<?php echo (int)array_search($pdf_sem_key, $sem_ords, true); ?>"
+                           class="w-full glass-pill py-2.5 rounded-xl text-[10px] font-bold text-slate-300 text-center">
+                            View Unit-Wise Syllabus Instead
+                        </a>
+                    <?php endif; ?>
+                </div>
             <?php endforeach; ?>
         </div>
-    </div>
 
-    <!-- Semester Selector Bar (Sem 1 to Sem 8) -->
-    <div class="space-y-2">
-        <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 px-1 block">Select Semester</span>
+    <?php else: ?>
+        <!-- UNIT-WISE MODULE SYLLABUS -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
+                <?php foreach ($branches as $bKey => $bMeta): $isActive = ($bKey === $selected_branch); ?>
+                    <a href="?mode=units&branch=<?php echo urlencode($bKey); ?>&sem=<?php echo $selected_sem; ?>"
+                       class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition <?php echo $isActive ? 'bg-gradient-to-r ' . $bMeta['color'] . ' text-white shadow-lg border border-white/25' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
+                        <i class="fas <?php echo htmlspecialchars($bMeta['icon']); ?>"></i>
+                        <span><?php echo htmlspecialchars($bMeta['short']); ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+            <a href="download_syllabus.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" target="_blank"
+               class="btn-glow px-4 py-2 rounded-xl text-[11px] font-extrabold uppercase flex items-center gap-1.5 shrink-0">
+                <i class="fas fa-download"></i> Save Sem <?php echo $selected_sem; ?> PDF
+            </a>
+        </div>
+
         <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
-            <?php for ($s = 1; $s <= 8; $s++): 
-                $semActive = ($s === $selected_sem);
-            ?>
-                <a href="?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $s; ?>"
-                   class="py-2.5 rounded-2xl text-center text-xs font-extrabold transition-all <?php echo $semActive ? 'btn-glow shadow-md' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
+            <?php for ($s = 1; $s <= 8; $s++): ?>
+                <a href="?mode=units&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $s; ?>"
+                   class="py-2 rounded-xl text-center text-xs font-extrabold transition <?php echo $s === $selected_sem ? 'btn-glow' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
                     Sem <?php echo $s; ?>
                 </a>
             <?php endfor; ?>
         </div>
-    </div>
 
-    <!-- Search Input -->
-    <div class="relative">
-        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-        <input type="text" id="syllabus_search" placeholder="Search subject code, name, or syllabus unit topic..."
-               class="w-full glass-input rounded-2xl pl-10 pr-4 py-3 text-xs font-medium text-white placeholder-slate-400 focus:outline-none">
-    </div>
+        <div class="relative">
+            <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="syllabus_search" placeholder="Search subject code, name, or module topic..."
+                   class="w-full glass-input rounded-2xl pl-10 pr-4 py-3 text-xs font-medium">
+        </div>
 
-    <!-- Subjects Accordion List -->
-    <div id="syllabus_list" class="space-y-3">
-        <?php if (!empty($active_syllabus)): ?>
-            <?php foreach ($active_syllabus as $idx => $subj): 
-                $sCode = $subj['code'] ?? '';
-                $sName = $subj['name'] ?? '';
-                $sCredits = $subj['credits'] ?? 0;
-                $sType = $subj['type'] ?? 'Theory';
-                $units = $subj['units'] ?? [];
-                $searchHaystack = strtolower($sCode . ' ' . $sName . ' ' . $sType);
-            ?>
-                <div class="subject-card glass-panel rounded-2xl overflow-hidden transition-all" data-search-text="<?php echo htmlspecialchars($searchHaystack); ?>">
-                    <button type="button" onclick="toggleSyllabusUnits(<?php echo $idx; ?>)"
-                            class="w-full p-4 flex items-start justify-between gap-3 text-left hover:bg-white/5 transition-colors">
-                        <div class="space-y-1.5 flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-black tracking-wider uppercase"><?php echo htmlspecialchars($sCode); ?></span>
-                                <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 border border-indigo-400/25 text-indigo-300 text-[10px] font-bold uppercase tracking-wider"><?php echo htmlspecialchars($sType); ?></span>
-                                <span class="text-[10px] text-amber-300 font-bold"><i class="fas fa-star text-[9px] mr-0.5"></i> <?php echo (int)$sCredits; ?> Credits</span>
-                            </div>
-                            <h3 class="font-bold text-sm text-white leading-snug"><?php echo htmlspecialchars($sName); ?></h3>
-                            <p class="text-[11px] text-slate-400 font-medium"><?php echo count($units); ?> Modules / Units • Tap to view detailed BEU syllabus</p>
-                        </div>
-                        <div class="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-xs text-slate-300 transition-transform duration-200 shrink-0 mt-1 <?php echo $idx === 0 ? 'rotate-180' : ''; ?>" id="collapse_icon_<?php echo $idx; ?>">
-                            <i class="fas fa-chevron-down"></i>
-                        </div>
-                    </button>
-
-                    <div id="units_body_<?php echo $idx; ?>" class="<?php echo $idx === 0 ? '' : 'hidden'; ?> border-t border-white/10 bg-black/20 p-4 space-y-3">
-                        <div class="flex items-center justify-between border-b border-white/10 pb-2">
-                            <h4 class="text-[10px] font-black uppercase tracking-widest text-cyan-300">Module-Wise Curriculum</h4>
-                            <button type="button" onclick="copySubjectSyllabus(this)" data-copy="<?php echo htmlspecialchars($sCode . ' - ' . $sName . "\n" . implode("\n", array_map(fn($k, $v) => $k . ': ' . $v, array_keys($units), $units))); ?>"
-                                    class="text-[10px] font-bold text-slate-300 hover:text-white flex items-center gap-1">
-                                <i class="fas fa-copy"></i> Copy
-                            </button>
-                        </div>
-
-                        <div class="space-y-2.5">
-                            <?php foreach ($units as $uTitle => $uDesc): ?>
-                                <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
-                                    <h5 class="text-xs font-bold text-white"><?php echo htmlspecialchars($uTitle); ?></h5>
-                                    <p class="text-[11px] text-slate-300 leading-relaxed"><?php echo htmlspecialchars($uDesc); ?></p>
+        <div id="syllabus_list" class="space-y-3">
+            <?php if (!empty($active_syllabus)): ?>
+                <?php foreach ($active_syllabus as $idx => $subj):
+                    $sCode = $subj['code'] ?? '';
+                    $sName = $subj['name'] ?? '';
+                    $sCredits = $subj['credits'] ?? 0;
+                    $sType = $subj['type'] ?? 'Theory';
+                    $units = $subj['units'] ?? [];
+                ?>
+                    <div class="subject-card glass-panel rounded-2xl overflow-hidden" data-search-text="<?php echo htmlspecialchars(strtolower($sCode . ' ' . $sName . ' ' . $sType)); ?>">
+                        <button type="button" onclick="toggleSyllabusUnits(<?php echo $idx; ?>)"
+                                class="w-full p-4 flex items-start justify-between gap-3 text-left hover:bg-white/5 transition">
+                            <div class="space-y-1.5 flex-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase"><?php echo htmlspecialchars($sCode); ?></span>
+                                    <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase"><?php echo htmlspecialchars($sType); ?></span>
+                                    <span class="text-[10px] text-amber-300 font-bold"><i class="fas fa-star text-[9px] mr-0.5"></i> <?php echo (int)$sCredits; ?> Credits</span>
                                 </div>
-                            <?php endforeach; ?>
-                        </div>
+                                <h3 class="font-bold text-sm text-white leading-snug"><?php echo htmlspecialchars($sName); ?></h3>
+                                <p class="text-[11px] text-slate-400"><?php echo count($units); ?> Modules • Tap to view topics</p>
+                            </div>
+                            <div class="w-8 h-8 glass-pill rounded-xl flex items-center justify-center text-xs text-slate-300 shrink-0 mt-1 <?php echo $idx === 0 ? 'rotate-180' : ''; ?>" id="collapse_icon_<?php echo $idx; ?>">
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                        </button>
 
-                        <div class="pt-2 flex flex-wrap gap-2">
-                            <a href="download_syllabus.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>&subject_code=<?php echo urlencode($sCode); ?>" target="_blank"
-                               class="flex-1 btn-glow text-center font-extrabold text-[10px] uppercase tracking-widest py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                                <i class="fas fa-file-pdf"></i> <span>Subject PDF</span>
-                            </a>
-                            <a href="notes.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
-                               class="flex-1 glass-pill hover:bg-white/15 text-slate-100 text-center font-extrabold text-[10px] uppercase tracking-widest py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
-                                <i class="fas fa-book-open text-emerald-400"></i> <span>Study Notes</span>
-                            </a>
+                        <div id="units_body_<?php echo $idx; ?>" class="<?php echo $idx === 0 ? '' : 'hidden'; ?> border-t border-white/10 bg-black/20 p-4 space-y-3">
+                            <div class="space-y-2.5">
+                                <?php foreach ($units as $uTitle => $uDesc): ?>
+                                    <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1">
+                                        <h5 class="text-xs font-bold text-white"><?php echo htmlspecialchars($uTitle); ?></h5>
+                                        <p class="text-[11px] text-slate-300 leading-relaxed"><?php echo htmlspecialchars($uDesc); ?></p>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="pt-2 flex flex-wrap gap-2">
+                                <a href="download_syllabus.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>&subject_code=<?php echo urlencode($sCode); ?>" target="_blank"
+                                   class="flex-1 btn-glow text-center font-extrabold text-[10px] uppercase py-2.5 px-3 rounded-xl">
+                                    <i class="fas fa-file-pdf mr-1"></i> Subject PDF
+                                </a>
+                                <a href="notes.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
+                                   class="flex-1 glass-pill hover:bg-white/15 text-slate-100 text-center font-extrabold text-[10px] uppercase py-2.5 px-3 rounded-xl">
+                                    <i class="fas fa-book-open text-emerald-400 mr-1"></i> Study Notes
+                                </a>
+                            </div>
                         </div>
                     </div>
-                </div>
-            <?php endforeach; ?>
-        <?php else: ?>
-            <div class="glass-panel rounded-3xl p-10 text-center space-y-2">
-                <i class="fas fa-book-open text-slate-400 text-3xl"></i>
-                <p class="text-sm font-bold text-white">No syllabus subjects listed yet</p>
-                <p class="text-xs text-slate-400">Try choosing another semester or branch above.</p>
-            </div>
-        <?php endif; ?>
-    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 </div>
 
 <script>
 document.getElementById('syllabus_search')?.addEventListener('input', function(e) {
-    const query = e.target.value.toLowerCase().trim();
-    document.querySelectorAll('.subject-card').forEach(card => {
-        const searchText = card.getAttribute('data-search-text') || '';
-        const contentText = card.textContent.toLowerCase();
-        card.classList.toggle('hidden', query !== '' && !searchText.includes(query) && !contentText.includes(query));
+    const q = e.target.value.toLowerCase().trim();
+    document.querySelectorAll('.subject-card').forEach(c => {
+        const hay = (c.getAttribute('data-search-text') || '') + ' ' + c.textContent.toLowerCase();
+        c.classList.toggle('hidden', q !== '' && !hay.includes(q));
     });
 });
-
-function toggleSyllabusUnits(index) {
-    const body = document.getElementById('units_body_' + index);
-    const icon = document.getElementById('collapse_icon_' + index);
-    if (!body) return;
-    body.classList.toggle('hidden');
-    if (icon) icon.classList.toggle('rotate-180');
-}
-
-function copySubjectSyllabus(btn) {
-    const text = btn.getAttribute('data-copy') || '';
-    if (!text) return;
-    navigator.clipboard?.writeText(text).then(() => {
-        if (window.showToast) window.showToast('Syllabus copied to clipboard!', 'success');
-    }).catch(() => {});
+function toggleSyllabusUnits(i) {
+    document.getElementById('units_body_' + i)?.classList.toggle('hidden');
+    document.getElementById('collapse_icon_' + i)?.classList.toggle('rotate-180');
 }
 </script>
 

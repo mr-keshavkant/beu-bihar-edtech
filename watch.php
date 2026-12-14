@@ -79,10 +79,10 @@ if (!$has_access && !$has_any_preview) {
 require_once __DIR__ . '/common/header.php';
 ?>
 
-<div id="classroom_container" class="pb-16 flex flex-col md:flex-row">
+<div id="classroom_container" class="pb-16 flex flex-col md:flex-row min-w-0 max-w-6xl mx-auto">
 
     <!-- Video Player Column -->
-    <div id="video_player_column" class="w-full md:w-3/5 bg-black sticky top-0 z-30 md:static">
+    <div id="video_player_column" class="w-full md:w-3/5 bg-black sticky top-14 z-30 md:static min-w-0">
         <?php if (!$has_access): ?>
             <div class="bg-amber-500 text-slate-950 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider flex items-center justify-between">
                 <span><i class="fas fa-eye mr-1"></i> Free Demo Preview Mode</span>
@@ -205,7 +205,7 @@ require_once __DIR__ . '/common/header.php';
     </div>
 
     <!-- Curriculum Sidebar -->
-    <div id="curriculum_column" class="w-full md:w-2/5 bg-white overflow-y-auto">
+    <div id="curriculum_column" class="w-full md:w-2/5 bg-white overflow-y-auto min-w-0">
         <div class="p-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
             <h2 class="text-xs font-black uppercase tracking-widest text-gray-400">Course Contents</h2>
             <span class="text-[9px] bg-sky-50 text-[#0284C7] px-2 py-0.5 font-bold uppercase rounded-full">Syllabus</span>

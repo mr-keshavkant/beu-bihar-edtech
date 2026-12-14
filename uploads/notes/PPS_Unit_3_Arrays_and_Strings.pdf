@@ -1,8 +1,53 @@
 %PDF-1.4
-%B.U. Bihar Academic Resource
-
-Subject: Programming for Problem Solving (PPS) - Unit 3: Arrays & Strings
-Resource Type: Handwritten Lecture Handout
-Disclaimer: This is an official educational handout prepared according to Bihar Engineering University guidelines.
-
-Enjoy learning!
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 528 >>
+stream
+BT
+/F1 16 Tf
+50 770 Td
+(PPS Unit 3: Arrays, Strings & Sorting in C) Tj
+/F1 10 Tf
+0 -22 Td
+(Bihar Engineering University - Official Study Resource) Tj
+0 -24 Td
+/F1 11 Tf
+(1. 1D & 2D Arrays: Contiguous zero-indexed memory storage; arr[i] equals *\(arr) Tj
+0 -16 Td
+(+ i\).) Tj
+0 -16 Td
+(2. Linear vs Binary Search: Binary search requires sorted array and runs in) Tj
+0 -16 Td
+(O\(log n\) time.) Tj
+0 -16 Td
+(3. Strings: Null-terminated char arrays; standard string.h functions strlen,) Tj
+0 -16 Td
+(strcpy, strcmp.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000820 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+890
+%%EOF

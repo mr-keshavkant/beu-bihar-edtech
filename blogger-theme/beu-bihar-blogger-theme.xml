@@ -1,0 +1,1678 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' class='dark' expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+  <meta charset='UTF-8'/>
+  <meta content='width=device-width, initial-scale=1.0, viewport-fit=cover' name='viewport'/>
+  <meta content='#06091A' name='theme-color'/>
+
+  <!-- SEO Title & Crawl Directives -->
+  <b:if cond='data:view.isHomepage'>
+    <title><data:blog.title/></title>
+  <b:elseif cond='data:view.isPost or data:view.isPage'/>
+    <title><data:view.title.escaped/> | BEU Bihar</title>
+  <b:elseif cond='data:view.isError'/>
+    <title>Page Not Found | <data:blog.title/></title>
+  <b:else/>
+    <title><data:view.title.escaped/> - <data:blog.title/></title>
+  </b:if>
+
+  <b:if cond='data:view.isSearch and !data:view.isLabelSearch'>
+    <meta content='noindex,follow' name='robots'/>
+  <b:else/>
+    <meta content='index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1' name='robots'/>
+  </b:if>
+
+  <b:if cond='data:blog.metaDescription != ""'>
+    <meta expr:content='data:blog.metaDescription' name='description'/>
+  <b:else/>
+    <meta content='Bihar Engineering University (BEU Patna) 34-Branch Syllabus PDFs, PYQ Organizers, Solved Papers, CGPA Calculator, Live BEU Notices, 2026 Holiday Calendar &amp; BEU Results.' name='description'/>
+  </b:if>
+
+  <link expr:href='data:blog.canonicalUrl' rel='canonical'/>
+  <b:include data='blog' name='all-head-content'/>
+
+  <!-- OpenGraph & Twitter Cards -->
+  <meta expr:content='data:blog.title' property='og:site_name'/>
+  <meta expr:content='data:view.title.escaped' property='og:title'/>
+  <meta expr:content='data:view.url.canonical' property='og:url'/>
+  <b:if cond='data:view.isPost'>
+    <meta content='article' property='og:type'/>
+  <b:else/>
+    <meta content='website' property='og:type'/>
+  </b:if>
+  <b:if cond='data:blog.postImageUrl'>
+    <meta expr:content='data:blog.postImageUrl' property='og:image'/>
+    <meta expr:content='data:blog.postImageUrl' name='twitter:image'/>
+  </b:if>
+  <meta content='summary_large_image' name='twitter:card'/>
+  <meta expr:content='data:view.title.escaped' name='twitter:title'/>
+
+  <!-- Core Web Vitals Preconnect & Fonts -->
+  <link href='https://fonts.googleapis.com' rel='preconnect'/>
+  <link crossorigin='anonymous' href='https://fonts.gstatic.com' rel='preconnect'/>
+  <link href='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap' rel='stylesheet'/>
+  <link href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css' rel='stylesheet'/>
+
+  <!-- Global Organization & WebSite Structured Data -->
+  <script type='application/ld+json'>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "EducationalOrganization",
+        "name": "BEU Bihar",
+        "url": "https://www.beubihar.org.in/",
+        "description": "Bihar Engineering University (BEU Patna) B.Tech 34-Branch Syllabus PDFs, Previous Year Questions (PYQ), Organizers, Notes, CGPA Calculators &amp; Live Notices."
+      },
+      {
+        "@type": "WebSite",
+        "url": "https://www.beubihar.org.in/",
+        "name": "BEU Bihar Portal",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://www.beubihar.org.in/search?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- Blogger Dashboard Layout Wireframe Styling -->
+  <b:template-skin><![CDATA[
+    body#layout { background: #0f172a; padding: 14px; font-family: sans-serif; color: #f8fafc; }
+    body#layout .section { background: #1e293b; border: 1px dashed #38bdf8; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+    body#layout .section h4 { color: #38bdf8; margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+    body#layout .layout-head-row, body#layout .page-grid, body#layout .footer-grid { display: flex; gap: 12px; flex-wrap: wrap; }
+    body#layout .layout-head-row > *, body#layout .footer-grid > * { flex: 1; min-width: 220px; }
+    body#layout main { flex: 2; min-width: 300px; }
+    body#layout aside { flex: 1; min-width: 240px; }
+    body#layout .mobile-only, body#layout .bottom-bar, body#layout .modal-backdrop { display: none !important; }
+  ]]></b:template-skin>
+
+  <!-- Theme Designer Variables + 100% Mobile/Tablet/Desktop Responsive Glassmorphism CSS -->
+  <b:skin><![CDATA[
+    /*
+    <Group description="1. Brand Colors">
+      <Variable name="bgDark" description="Background Dark Base" type="color" default="#06091A"/>
+      <Variable name="accentCyan" description="Primary Cyan Accent" type="color" default="#06b6d4"/>
+      <Variable name="accentIndigo" description="Secondary Indigo Accent" type="color" default="#4f46e5"/>
+      <Variable name="accentViolet" description="Third Violet Accent" type="color" default="#7c3aed"/>
+      <Variable name="textPrimary" description="Primary Text Color" type="color" default="#f8fafc"/>
+      <Variable name="textMuted" description="Muted Text Color" type="color" default="#94a3b8"/>
+    </Group>
+    <Group description="2. Typography &amp; Sizing">
+      <Variable name="bodyFont" description="Body Font" type="font" default="normal normal 15px 'Plus Jakarta Sans', system-ui, sans-serif"/>
+      <Variable name="headingFont" description="Headings Font" type="font" default="normal 800 22px 'Plus Jakarta Sans', system-ui, sans-serif"/>
+      <Variable name="maxWidth" description="Container Max Width" type="length" default="1220px"/>
+      <Variable name="cardRadius" description="Glass Card Corner Radius" type="length" default="20px"/>
+    </Group>
+    */
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+    body {
+      margin: 0;
+      font: $(bodyFont);
+      background-color: $(bgDark);
+      color: $(textPrimary);
+      line-height: 1.65;
+      min-height: 100vh;
+      max-width: 100%;
+      overflow-x: hidden;
+      overflow-x: clip;
+      padding-bottom: 84px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    img, video, iframe, embed, object { max-width: 100%; }
+    img { height: auto; border-radius: 12px; }
+
+    #read_progress {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 90;
+      background: linear-gradient(90deg, $(accentCyan), $(accentIndigo), $(accentViolet));
+      transition: width 0.08s linear;
+    }
+
+    .ambient-bg {
+      position: fixed; inset: 0; z-index: -10; pointer-events: none;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(6, 182, 212, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 88% 16%, rgba(99, 102, 241, 0.24) 0%, transparent 44%),
+        radial-gradient(circle at 50% 90%, rgba(139, 92, 246, 0.18) 0%, transparent 48%),
+        linear-gradient(160deg, #050816 0%, #090f26 52%, #0d0a24 100%);
+    }
+
+    .container { width: 100%; max-width: $(maxWidth); margin: 0 auto; padding: 0 12px; }
+    @media (min-width: 640px) { .container { padding: 0 20px; } }
+
+    .glass {
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: $(cardRadius);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      min-width: 0;
+    }
+    .glass-strong {
+      background: rgba(12, 18, 38, 0.88);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: $(cardRadius);
+      box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.56);
+      min-width: 0;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .pill:hover { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.45); text-decoration: none; }
+
+    .btn-glow {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      background: linear-gradient(135deg, $(accentCyan) 0%, $(accentIndigo) 55%, $(accentViolet) 100%);
+      color: #ffffff !important;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 9px 15px;
+      border-radius: 13px;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px -6px rgba(56, 189, 248, 0.45);
+      text-decoration: none !important;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-glow:hover { filter: brightness(1.09); }
+
+    .input-glass {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      border-radius: 13px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      min-width: 0;
+    }
+    .input-glass:focus { outline: none; border-color: $(accentCyan); }
+
+    /* Announcement Strip */
+    .notice-bar {
+      background: linear-gradient(90deg, rgba(6,182,212,0.18), rgba(99,102,241,0.22));
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 12px; font-weight: 700;
+      padding: 7px 12px; text-align: center; color: #cffafe;
+      word-break: break-word;
+    }
+
+    /* Sticky Responsive Header */
+    .site-header {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(10, 15, 34, 0.90);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .header-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; min-height: 58px;
+    }
+    .brand-wrap {
+      display: flex; align-items: center; gap: 8px;
+      min-width: 0; flex: 1; overflow: hidden;
+    }
+    .brand-wrap .section { min-width: 0; flex: 1; overflow: hidden; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #f8fafc;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .icon-btn:hover { border-color: #22d3ee; color: #22d3ee; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, $(accentCyan), $(accentIndigo));
+      color: #fff; font-weight: 900; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .Header { min-width: 0; max-width: 100%; overflow: hidden; }
+    .Header h1, .Header h1 a, .Header .title, .Header .title a {
+      display: block; margin: 0; font-size: 14px; font-weight: 800; line-height: 1.2; color: #fff;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    @media (min-width: 640px) { .Header h1, .Header h1 a, .Header .title, .Header .title a { font-size: 17px; } }
+    .Header .description {
+      margin: 2px 0 0; font-size: 10px; color: #67e8f9; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+    .Header img { max-height: 36px; width: auto; border-radius: 8px; display: block; }
+
+    .hdr-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .hide-mobile { display: none !important; }
+    @media (min-width: 768px) { .hide-mobile { display: inline-flex !important; } }
+
+    /* Top Nav Strip */
+    .top-nav-wrap {
+      display: none;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding: 7px 0;
+    }
+    @media (min-width: 768px) { .top-nav-wrap { display: block; } }
+    .top-nav {
+      display: flex; align-items: center; gap: 6px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .top-nav::-webkit-scrollbar { display: none; }
+    .LinkList ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+    .LinkList ul li a {
+      display: inline-block; padding: 5px 11px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      color: #e2e8f0; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .LinkList ul li a:hover { background: rgba(6,182,212,0.2); border-color: #22d3ee; text-decoration: none; }
+
+    /* Slide-out Mobile Navigation Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 70;
+      background: rgba(2,6,23,0.75); backdrop-filter: blur(4px);
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+    .mobile-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 295px; max-width: 86vw; z-index: 75;
+      background: rgba(11, 16, 36, 0.96); backdrop-filter: blur(26px);
+      border-right: 1px solid rgba(255,255,255,0.14);
+      transform: translateX(-105%); transition: transform 0.25s ease;
+      display: flex; flex-direction: column; overflow-y: auto; padding: 18px 14px 28px; gap: 10px;
+    }
+    .mobile-drawer.open { transform: translateX(0); }
+    .mobile-drawer .LinkList ul { flex-direction: column; gap: 6px; }
+    .mobile-drawer .LinkList ul li a { display: block; border-radius: 12px; padding: 9px 12px; }
+
+    /* Hero & Quick Hub */
+    .hero-box { padding: 16px; margin-top: 14px; position: relative; overflow: hidden; }
+    @media (min-width: 640px) { .hero-box { padding: 24px; } }
+    .hero-box h2 { margin: 8px 0; font-size: 19px; line-height: 1.28; font-weight: 800; color: #fff; }
+    @media (min-width: 640px) { .hero-box h2 { font-size: 25px; } }
+    .hero-box p { margin: 0 0 14px; font-size: 13px; color: #cbd5e1; max-width: 740px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Responsive Grids */
+    .branches-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px;
+    }
+    @media (max-width: 360px) { .branches-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 768px) { .branches-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; } }
+    .branch-tile {
+      padding: 12px 6px; text-align: center; cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .branch-tile:hover { transform: translateY(-2px); border-color: rgba(34,211,238,0.5); }
+    .branch-tile strong { display: block; font-size: 12px; color: #fff; margin-top: 5px; }
+    .branch-tile span { font-size: 10px; color: $(textMuted); font-weight: 700; display: block; }
+
+    .live-hub-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px;
+    }
+    @media (min-width: 768px) { .live-hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .live-hub-card { padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .live-list { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .live-item {
+      padding: 8px 10px; border-radius: 12px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0;
+    }
+    .live-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; font-weight: 600; }
+
+    /* Category Scroll Strip */
+    .cat-bar {
+      display: flex; gap: 7px; overflow-x: auto; padding: 12px 2px 4px;
+      scrollbar-width: none; max-width: 100%;
+    }
+    .cat-bar::-webkit-scrollbar { display: none; }
+
+    /* Responsive Main + Sidebar Layout Grid */
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      margin-top: 14px;
+    }
+    @media (min-width: 960px) {
+      .page-grid { grid-template-columns: minmax(0, 2.25fr) minmax(290px, 1fr); gap: 22px; align-items: start; }
+    }
+    .page-grid > main, .page-grid > aside { min-width: 0; max-width: 100%; }
+
+    /* Posts Grid */
+    .posts-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+    }
+    @media (min-width: 640px) {
+      .posts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    }
+    .post-card {
+      padding: 15px; display: flex; flex-direction: column; justify-content: space-between;
+      gap: 12px; min-width: 0; transition: border-color 0.2s;
+    }
+    .post-card:hover { border-color: rgba(34, 211, 238, 0.45); }
+    .post-thumb { width: 100%; height: 168px; object-fit: cover; border-radius: 13px; background: #0f172a; display: block; }
+    .post-thumb-fallback {
+      height: 112px; border-radius: 13px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.22), rgba(79,70,229,0.28));
+      display: flex; align-items: center; justify-content: center;
+      color: #67e8f9; font-size: 26px;
+    }
+    .post-card h3 { margin: 8px 0 6px; font-size: 15px; font-weight: 800; line-height: 1.38; overflow-wrap: anywhere; }
+    .post-card h3 a { color: #fff; }
+    .post-snippet { font-size: 12px; color: $(textMuted); margin: 0; overflow-wrap: anywhere; }
+    .post-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 11px; color: $(textMuted); border-top: 1px solid rgba(255,255,255,0.09); padding-top: 10px;
+    }
+
+    /* Single Post / Legacy Post Full Mobile Responsiveness */
+    .article-shell { padding: 16px; min-width: 0; overflow-wrap: anywhere; }
+    @media (min-width: 640px) { .article-shell { padding: 24px; } }
+    .breadcrumb { font-size: 11px; color: $(textMuted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .article-shell h1.post-title { margin: 6px 0 12px; font-size: 20px; line-height: 1.3; font-weight: 800; color: #fff; }
+    @media (min-width: 640px) { .article-shell h1.post-title { font-size: 26px; } }
+    .article-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 12px; color: $(textMuted);
+      padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 14px;
+    }
+    .post-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .toc-box {
+      padding: 13px 15px; border-radius: 14px;
+      background: rgba(6,182,212,0.09); border: 1px solid rgba(34,211,238,0.25);
+      margin-bottom: 16px; font-size: 12px;
+    }
+    .toc-box ul { margin: 8px 0 0; padding-left: 18px; }
+    .post-body {
+      font-size: 15px; color: #e2e8f0;
+      overflow-wrap: anywhere; word-break: break-word; max-width: 100%;
+    }
+    .post-body * { max-width: 100% !important; box-sizing: border-box !important; }
+    .post-body img { height: auto !important; border-radius: 12px; }
+    .post-body iframe { width: 100% !important; min-height: 220px; border-radius: 12px; }
+    .post-body table {
+      width: 100% !important; border-collapse: collapse; margin: 14px 0;
+      display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .post-body th, .post-body td { border: 1px solid rgba(255,255,255,0.16); padding: 8px 10px; font-size: 13px; white-space: nowrap; }
+    .post-body pre {
+      background: rgba(0,0,0,0.45); padding: 12px; border-radius: 12px;
+      overflow-x: auto; font-size: 12px; white-space: pre;
+    }
+    .post-body h2, .post-body h3 { color: #67e8f9; margin-top: 22px; line-height: 1.35; }
+    .app-bridge-card {
+      margin: 20px 0; padding: 16px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.18), rgba(79,70,229,0.26));
+      border: 1px solid rgba(34,211,238,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+
+    /* Sidebar & Footer */
+    .sidebar-col { display: flex; flex-direction: column; gap: 16px; }
+    .sidebar-col .widget {
+      background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.13); border-radius: $(cardRadius); padding: 16px; min-width: 0;
+    }
+    .sidebar-col .widget h2, .sidebar-col .widget h3.title, .footer-grid .widget h2 {
+      margin: 0 0 10px; font-size: 12px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #67e8f9;
+    }
+    .Label ul, .PopularPosts ul { list-style: none; margin: 0; padding: 0; }
+    .Label ul { display: flex; flex-wrap: wrap; gap: 6px; }
+    .Label ul li a {
+      display: inline-block; padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      font-size: 11px; font-weight: 700; color: #cbd5e1;
+    }
+    .Label ul li a:hover { border-color: #22d3ee; color: #fff; text-decoration: none; }
+    .PopularPosts ul li { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 12px; font-weight: 700; }
+    .PopularPosts ul li:last-child { border-bottom: 0; }
+    .BlogSearch input[type="text"] {
+      width: 100%; background: rgba(15,23,42,0.74); border: 1px solid rgba(255,255,255,0.16);
+      color: #fff; border-radius: 12px; padding: 9px 12px; font-size: 13px; margin-bottom: 8px;
+    }
+    .BlogSearch input[type="submit"] {
+      width: 100%; background: linear-gradient(135deg, $(accentCyan), $(accentIndigo)); color: #fff;
+      border: 0; border-radius: 12px; padding: 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+
+    .footer-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 24px;
+    }
+    @media (min-width: 768px) { .footer-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+    .footer-grid .widget {
+      background: rgba(15, 23, 42, 0.62); border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: $(cardRadius); padding: 16px; min-width: 0;
+    }
+    .footer-grid .LinkList ul { flex-direction: column; gap: 6px; }
+    .footer-grid .LinkList ul li a { background: transparent; border: 0; padding: 3px 0; color: #cbd5e1; font-size: 12px; }
+
+    /* Mobile Bottom Glass Nav */
+    .bottom-bar {
+      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 16px); max-width: 540px; height: 58px; z-index: 45;
+      display: flex; align-items: center; justify-content: space-around; padding: 0 4px;
+    }
+    @media (min-width: 768px) { .bottom-bar { display: none; } body { padding-bottom: 28px; } }
+    .bottom-bar button, .bottom-bar a {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: transparent; border: 0; color: #94a3b8; font-size: 10px; font-weight: 800; cursor: pointer;
+      text-decoration: none; padding: 4px 2px; min-width: 0;
+    }
+    .bottom-bar i { font-size: 15px; margin-bottom: 2px; }
+    .bottom-bar a:hover, .bottom-bar button:hover { color: #22d3ee; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(2, 6, 23, 0.86); backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; padding: 10px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 820px; max-height: 90vh; overflow-y: auto; padding: 16px; }
+    @media (min-width: 640px) { .modal-card { padding: 22px; } }
+    .modal-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    @media (min-width: 640px) { .modal-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 10px; flex-wrap: wrap; }
+    .table-scroll { overflow-x: auto; max-width: 100%; }
+    .beu-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .beu-tbl th, .beu-tbl td { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 8px; text-align: left; }
+
+    /* Light-Glass Toggle */
+    html:not(.dark) body { background-color: #eef4ff; color: #0f172a; }
+    html:not(.dark) .ambient-bg { background: linear-gradient(155deg, #f0f7ff 0%, #e6eeff 55%, #f5f3ff 100%); }
+    html:not(.dark) .glass, html:not(.dark) .glass-strong, html:not(.dark) .sidebar-col .widget, html:not(.dark) .footer-grid .widget, html:not(.dark) .mobile-drawer {
+      background: rgba(255, 255, 255, 0.90); color: #0f172a; border-color: rgba(148,163,184,0.35);
+    }
+    html:not(.dark) .site-header { background: rgba(255,255,255,0.92); border-color: rgba(148,163,184,0.3); }
+    html:not(.dark) .icon-btn, html:not(.dark) .pill { background: rgba(15,23,42,0.06); border-color: rgba(15,23,42,0.14); color: #0f172a; }
+    html:not(.dark) h1, html:not(.dark) h2, html:not(.dark) h3, html:not(.dark) .post-card h3 a, html:not(.dark) .Header h1, html:not(.dark) .branch-tile strong, html:not(.dark) .live-item span { color: #0f172a !important; }
+    html:not(.dark) .post-body { color: #1e293b; }
+    html:not(.dark) .input-glass { background: #ffffff; color: #0f172a; border-color: #cbd5e1; }
+    @media print { .no-print, .site-header, .bottom-bar, .sidebar-col, .footer-grid, #read_progress { display: none !important; } body { background: #fff !important; color: #000 !important; padding: 0; } }
+  ]]></b:skin>
+</head>
+<body>
+  <div id='read_progress'></div>
+  <div class='ambient-bg'></div>
+
+  <!-- 1. Editable Site Configuration & First-Visit Popup Gadget (Blogger Layout) -->
+  <b:section id='theme-config' maxwidgets='1' showaddelement='no'>
+    <b:widget id='HTML10' locked='true' title='Site App Redirect, Community &amp; Popup Settings' type='HTML' version='2'>
+      <b:widget-settings>
+        <b:widget-setting name='content'><![CDATA[
+          <script>
+            window.BEU_APP_CONFIG = {
+              appUrl: 'https://beu-bihar-app.onrender.com',
+              downloadUrl: 'https://beu-bihar-app.onrender.com/login.php?tab=signup',
+              telegramUrl: 'https://t.me/beubihar',
+              whatsappUrl: 'https://chat.whatsapp.com/',
+              upiId: 'beubihar@upi',
+              popupEnabled: true,
+              popupDelayMs: 4500,
+              popupCooldownDays: 7,
+              popupTitle: 'Unlock BEU Bihar Student App',
+              popupDesc: 'Watch chapter video lectures, read 34-branch official syllabus PDFs, check live BEU notices &amp; solve quizzes free.',
+              popupCtaText: 'Open BEU App Free'
+            };
+          </script>
+        ]]></b:widget-setting>
+      </b:widget-settings>
+      <b:includable id='main'><data:content/></b:includable>
+    </b:widget>
+  </b:section>
+
+  <!-- 2. Editable Announcement Strip -->
+  <div class='notice-bar no-print'>
+    <b:section id='announcement-bar' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML1' locked='false' title='Top Announcement Strip' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            BEU Patna 34-Branch Syllabus PDFs, Live Notices, 2026 Holidays &amp; CGPA Tools Live! &nbsp;
+            <a href="https://beu-bihar-app.onrender.com/login.php?tab=signup" style="color:#38bdf8;text-decoration:underline;">Open Student App &rarr;</a>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+  </div>
+
+  <!-- 3. Mobile-First Sticky Glass Header -->
+  <header class='site-header no-print'>
+    <div class='container header-inner'>
+      <div class='brand-wrap'>
+        <button aria-label='Open Menu' class='icon-btn' onclick='toggleMobileDrawer()' type='button'><i class='fas fa-bars'/></button>
+        <div class='brand-badge'>B</div>
+        <b:section id='header' maxwidgets='1' showaddelement='no'>
+          <b:widget id='Header1' locked='true' title='Site Logo &amp; Title' type='Header' version='2'/>
+        </b:section>
+      </div>
+      <div class='hdr-actions'>
+        <button class='pill hide-mobile' onclick='openToolsModal("syllabus")' type='button'><i class='fas fa-book-open' style='color:#22d3ee'/> Syllabus</button>
+        <button class='pill hide-mobile' onclick='openToolsModal("calc")' type='button'><i class='fas fa-calculator' style='color:#34d399'/> CGPA</button>
+        <button class='pill hide-mobile' onclick='openToolsModal("notices")' type='button'><i class='fas fa-calendar-alt' style='color:#fb7185'/> Notices</button>
+        <button class='pill hide-mobile' onclick='openToolsModal("results")' type='button'><i class='fas fa-award' style='color:#fbbf24'/> Results</button>
+        <button aria-label='Saved Posts' class='icon-btn' onclick='openToolsModal("saved")' title='Saved PYQs' type='button'><i class='fas fa-bookmark'/></button>
+        <button aria-label='Toggle Theme' class='icon-btn' onclick='toggleGlassTheme()' title='Switch Theme' type='button'><i class='fas fa-adjust'/></button>
+        <a class='btn-glow' href='https://beu-bihar-app.onrender.com/' id='hdr_app_btn' rel='noopener'><i class='fas fa-rocket'/> <span>App</span></a>
+      </div>
+    </div>
+
+    <!-- Desktop Top Menu Bar (Editable via LinkList1) -->
+    <div class='top-nav-wrap'>
+      <div class='container top-nav'>
+        <b:section id='navbar' maxwidgets='1' showaddelement='yes'>
+          <b:widget id='LinkList1' locked='false' title='Main Top Navigation' type='LinkList' version='2'/>
+        </b:section>
+        <a class='pill' expr:href='data:blog.homepageUrl'>Home</a>
+        <a class='pill' href='/search/label/BEU%20Organizer'>BEU Organizers</a>
+        <a class='pill' href='/search/label/BEU%20PYQ%20Ans'>BEU PYQs</a>
+        <a class='pill' href='/search/label/BEU%20Notes'>BEU Notes</a>
+        <button class='pill' onclick='openToolsModal("syllabus","CSE",1,"pdfs")' type='button'>34-Branch Syllabus</button>
+        <button class='pill' onclick='openToolsModal("notices")' type='button'>Notices &amp; Holidays</button>
+        <button class='pill' onclick='openToolsModal("results")' type='button'>Live Results</button>
+        <button class='pill' onclick='openToolsModal("calc")' type='button'>6 Calculators</button>
+        <a class='pill' href='/search/label/NPTEL'>NPTEL</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Responsive Mobile Slide-Out Drawer -->
+  <div class='drawer-backdrop no-print' id='drawer_backdrop' onclick='toggleMobileDrawer()'></div>
+  <aside class='mobile-drawer no-print' id='mobile_drawer'>
+    <div style='display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.12);'>
+      <strong style='font-size:15px;color:#38bdf8;'>BEU Bihar Portal</strong>
+      <button aria-label='Close Menu' class='icon-btn' onclick='toggleMobileDrawer()' type='button'><i class='fas fa-times'/></button>
+    </div>
+
+    <form action='/search' method='get' style='display:flex;gap:6px;'>
+      <input class='input-glass' name='q' placeholder='Search PYQs, subjects...' type='text'/>
+      <button class='btn-glow' style='padding:8px 12px;' type='submit'><i class='fas fa-search'/></button>
+    </form>
+
+    <div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;'>
+      <button class='pill' onclick='toggleMobileDrawer();openToolsModal("syllabus","CSE",1,"pdfs")' type='button'><i class='fas fa-book-open' style='color:#22d3ee'/> Syllabus</button>
+      <button class='pill' onclick='toggleMobileDrawer();openToolsModal("calc")' type='button'><i class='fas fa-calculator' style='color:#34d399'/> CGPA</button>
+      <button class='pill' onclick='toggleMobileDrawer();openToolsModal("notices")' type='button'><i class='fas fa-calendar-alt' style='color:#fb7185'/> Holidays</button>
+      <button class='pill' onclick='toggleMobileDrawer();openToolsModal("results")' type='button'><i class='fas fa-award' style='color:#fbbf24'/> Results</button>
+    </div>
+
+    <div style='display:grid;grid-template-columns:1fr 1fr;gap:8px;'>
+      <a class='pill js-tg-link' href='https://t.me/beubihar' rel='noopener' style='color:#38bdf8;border-color:rgba(56,189,248,0.35);' target='_blank'><i class='fab fa-telegram-plane'/> Telegram</a>
+      <a class='pill js-wa-link' href='https://chat.whatsapp.com/' rel='noopener' style='color:#34d399;border-color:rgba(52,211,153,0.35);' target='_blank'><i class='fab fa-whatsapp'/> WhatsApp</a>
+    </div>
+
+    <div style='display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;'>
+      <a class='pill' expr:href='data:blog.homepageUrl' style='justify-content:flex-start;border-radius:12px;'>All Latest Posts</a>
+      <a class='pill' href='/search/label/BEU%20Organizer' style='justify-content:flex-start;border-radius:12px;'>BEU Organizers</a>
+      <a class='pill' href='/search/label/BEU%20PYQ%20Ans' style='justify-content:flex-start;border-radius:12px;'>BEU Solved PYQs</a>
+      <a class='pill' href='/search/label/BEU%20Notes' style='justify-content:flex-start;border-radius:12px;'>BEU Toppers Notes</a>
+      <a class='pill' href='/search/label/NPTEL' style='justify-content:flex-start;border-radius:12px;'>NPTEL Solutions</a>
+      <a class='pill' href='/search/label/CSE%20Branch' style='justify-content:flex-start;border-radius:12px;'>CSE • Civil • ME • EE • ECE</a>
+    </div>
+
+    <b:section id='drawer-promo' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML2' locked='false' title='Mobile Drawer CTA &amp; Links' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            <div class="glass" style="padding:14px;margin-top:6px;">
+              <strong style="font-size:12px;color:#67e8f9;display:block;margin-bottom:6px;">Interactive BEU Student Portal</strong>
+              <a class="btn-glow" style="width:100%;" href="https://beu-bihar-app.onrender.com/login.php?tab=signup" rel="noopener">Open BEU Bihar App</a>
+            </div>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+  </aside>
+
+  <div class='container'>
+
+    <!-- 4. Homepage Hero Banner (Editable in Blogger Layout) -->
+    <b:section cond='data:view.isHomepage' id='hero-section' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML3' locked='false' title='Homepage Hero Banner' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            <div class="glass-strong hero-box">
+              <span class="pill" style="color:#67e8f9;">Bihar Engineering University • Patna</span>
+              <h2>BEU 34-Branch Syllabus PDFs, Live Notices, CGPA Tools &amp; Video Courses</h2>
+              <p>Access official Sem 1-8 PDFs for all 34 B.Tech branches, Beuzone-formula CGPA calculators, live BEU Patna notices, 2026 holidays, PYQs &amp; interactive video courses.</p>
+              <div class="cta-row">
+                <a class="btn-glow" href="https://beu-bihar-app.onrender.com/course.php" rel="noopener"><i class="fas fa-graduation-cap"></i> Explore App Courses</a>
+                <button class="pill" type="button" onclick="openToolsModal('syllabus','CSE',1,'pdfs')"><i class="fas fa-book-open" style="color:#22d3ee"></i> 34-Branch Syllabus PDFs</button>
+                <button class="pill" type="button" onclick="openToolsModal('calc')"><i class="fas fa-calculator" style="color:#34d399"></i> 6 CGPA &amp; 75% Tools</button>
+                <button class="pill" type="button" onclick="openToolsModal('notices')"><i class="fas fa-calendar-alt" style="color:#fb7185"></i> Calendar &amp; Notices</button>
+                <button class="pill" type="button" onclick="openToolsModal('results')"><i class="fas fa-award" style="color:#fbbf24"></i> Live Results &amp; Demo</button>
+                <a class="pill js-tg-link" href="https://t.me/beubihar" target="_blank" rel="noopener" style="color:#38bdf8;"><i class="fab fa-telegram-plane"></i> Telegram</a>
+                <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener" style="color:#34d399;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+              </div>
+            </div>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- 5. Homepage 6-Branches + Live Scraper Hub (Editable in Blogger Layout) -->
+    <b:section cond='data:view.isHomepage' id='quick-tools-bar' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML4' locked='false' title='BEU Branches &amp; Live University Hub' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            <div class="branches-grid">
+              <div class="glass branch-tile" onclick="openToolsModal('syllabus','CSE',1,'pdfs')"><i class="fas fa-laptop-code" style="color:#22d3ee;font-size:20px;"></i><strong>CSE</strong><span>Sem 1-8 PDFs</span></div>
+              <div class="glass branch-tile" onclick="openToolsModal('syllabus','CE',1,'pdfs')"><i class="fas fa-building" style="color:#34d399;font-size:20px;"></i><strong>Civil</strong><span>Sem 1-8 PDFs</span></div>
+              <div class="glass branch-tile" onclick="openToolsModal('syllabus','ME',1,'pdfs')"><i class="fas fa-cogs" style="color:#fbbf24;font-size:20px;"></i><strong>Mech</strong><span>Sem 1-8 PDFs</span></div>
+              <div class="glass branch-tile" onclick="openToolsModal('syllabus','EE',1,'pdfs')"><i class="fas fa-bolt" style="color:#facc15;font-size:20px;"></i><strong>EE</strong><span>Sem 1-8 PDFs</span></div>
+              <div class="glass branch-tile" onclick="openToolsModal('syllabus','ECE',1,'pdfs')"><i class="fas fa-microchip" style="color:#a78bfa;font-size:20px;"></i><strong>ECE</strong><span>Sem 1-8 PDFs</span></div>
+              <div class="glass branch-tile" onclick="openToolsModal('syllabus','AIML',1,'pdfs')"><i class="fas fa-brain" style="color:#f472b6;font-size:20px;"></i><strong>34 Branches</strong><span>All Official</span></div>
+            </div>
+            <div id="beu_live_hub_strip" class="live-hub-grid">
+              <div class="glass live-hub-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:12px;color:#fb7185;text-transform:uppercase;"><i class="fas fa-bullhorn"></i> Live BEU Notices</strong>
+                  <button class="pill" style="padding:3px 9px;font-size:10px;" type="button" onclick="refreshBeuLiveHub(true)">Sync</button>
+                </div>
+                <div id="home_live_notices" class="live-list"><div class="live-item"><span>Loading official BEU notices...</span></div></div>
+                <button class="pill" style="width:100%;" type="button" onclick="openToolsModal('notices')">View All Notices &amp; Calendar</button>
+              </div>
+              <div class="glass live-hub-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:12px;color:#22d3ee;text-transform:uppercase;"><i class="fas fa-calendar-check"></i> 2026 Holidays &amp; Dates</strong>
+                  <span style="font-size:10px;color:#94a3b8;">BEU Patna</span>
+                </div>
+                <div id="home_live_holidays" class="live-list"><div class="live-item"><span>Loading 2026 holiday calendar...</span></div></div>
+                <button class="pill" style="width:100%;" type="button" onclick="openToolsModal('notices','CSE',1,'holidays')">Full 2026 Holiday List</button>
+              </div>
+              <div class="glass live-hub-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong style="font-size:12px;color:#fbbf24;text-transform:uppercase;"><i class="fas fa-award"></i> Live Results &amp; Sample Media</strong>
+                  <span style="font-size:10px;color:#34d399;font-size:10px;">Official</span>
+                </div>
+                <div id="home_live_results" class="live-list"><div class="live-item"><span>Checking published BEU results...</span></div></div>
+                <button class="btn-glow" style="width:100%;padding:7px 12px;" type="button" onclick="openToolsModal('results')">Results + Test Video/PDF</button>
+              </div>
+            </div>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- 6. Top AdSense / Sponsor Banner Slot (Editable in Blogger Layout) -->
+    <b:section id='ad-top' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML5' locked='false' title='Top Banner / AdSense Slot' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><b:if cond='data:content != ""'><div style='margin-top:14px;'><data:content/></div></b:if></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- 7. Editable Quick Category Strip -->
+    <b:section id='category-bar' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML6' locked='false' title='Category Chips Bar' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[
+            <div class="cat-bar">
+              <a class="pill" href="/">All Posts</a>
+              <a class="pill" href="/search/label/BEU%20Organizer">BEU Organizer</a>
+              <a class="pill" href="/search/label/BEU%20PYQ%20Ans">BEU PYQ Ans</a>
+              <a class="pill" href="/search/label/BEU%20Notes">BEU Notes</a>
+              <a class="pill" href="/search/label/BEU%20syllabus">BEU Syllabus</a>
+              <a class="pill" href="/search/label/NPTEL">NPTEL Solutions</a>
+              <a class="pill" href="/search/label/CSE%20Branch">CSE Branch</a>
+              <a class="pill" href="/search/label/Civil%20Branch">Civil Branch</a>
+              <a class="pill" href="/search/label/EE%20Branch">EE Branch</a>
+              <a class="pill" href="/search/label/ME%20Engineering">ME Engineering</a>
+              <a class="pill" href="/search/label/EC%20Engineering">EC Engineering</a>
+              <a class="pill" href="/search/label/MAKAUT%20Organizer">MAKAUT Organizer</a>
+            </div>
+          ]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><data:content/></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- 8. Main Content Grid: Posts + Responsive Sidebar -->
+    <div class='page-grid'>
+      <main>
+        <b:section class='main' id='main' showaddelement='yes'>
+          <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='2'>
+            <b:includable id='main'>
+
+              <b:if cond='data:view.isError'>
+                <div class='glass-strong article-shell' style='text-align:center;'>
+                  <h1 class='post-title'>404 — Page Not Found</h1>
+                  <p style='color:#94a3b8;font-size:13px;'>This URL moved or does not exist. Search below or browse BEU Categories.</p>
+                  <a class='btn-glow' expr:href='data:blog.homepageUrl'>Back to Home</a>
+                </div>
+
+              <b:elseif cond='data:view.isSingleItem'/>
+                <!-- SINGLE POST / PAGE VIEW -->
+                <b:loop values='data:posts' var='post'>
+                  <article class='glass-strong article-shell'>
+                    <div class='breadcrumb'>
+                      <a expr:href='data:blog.homepageUrl'>Home</a>
+                      <span>/</span>
+                      <b:if cond='data:post.labels'>
+                        <b:loop index='i' values='data:post.labels' var='label'>
+                          <b:if cond='data:i == 0'>
+                            <a expr:href='data:label.url'><data:label.name/></a>
+                            <span>/</span>
+                          </b:if>
+                        </b:loop>
+                      </b:if>
+                      <span><data:post.title/></span>
+                    </div>
+
+                    <h1 class='post-title'><data:post.title/></h1>
+
+                    <div class='article-meta'>
+                      <b:if cond='data:post.date'><span><i class='far fa-calendar-alt'/> <data:post.date/></span></b:if>
+                      <b:if cond='data:post.author'><span><i class='far fa-user'/> <data:post.author.name/></span></b:if>
+                      <span id='read_time_badge'/>
+                    </div>
+
+                    <!-- Study Reading & Viral Sharing Toolbar -->
+                    <div class='post-toolbar no-print'>
+                      <button class='pill' id='bm_btn' onclick='toggleBookmarkCurrentPost()' type='button'><i class='far fa-bookmark' style='color:#fbbf24'/> Save Post</button>
+                      <button class='pill' onclick='window.print()' type='button'><i class='fas fa-file-pdf' style='color:#38bdf8'/> Save PDF</button>
+                      <button class='pill' onclick='resizePostFont(-1)' type='button'>A-</button>
+                      <button class='pill' onclick='resizePostFont(1)' type='button'>A+</button>
+                      <a class='pill' id='wa_share' rel='noopener' target='_blank'><i class='fab fa-whatsapp' style='color:#34d399'/> Share</a>
+                      <a class='pill' id='tg_share' rel='noopener' target='_blank'><i class='fab fa-telegram' style='color:#38bdf8'/> Telegram</a>
+                    </div>
+
+                    <b:if cond='data:post.labels'>
+                      <div class='cat-bar' id='post_labels_wrap' style='padding-top:0;margin-bottom:14px;'>
+                        <b:loop values='data:post.labels' var='label'>
+                          <a class='pill' expr:href='data:label.url' style='font-size:11px;'><data:label.name/></a>
+                        </b:loop>
+                      </div>
+                    </b:if>
+
+                    <div class='toc-box' id='auto_toc' style='display:none;'>
+                      <strong>Table of Contents</strong>
+                      <ul id='auto_toc_list'></ul>
+                    </div>
+
+                    <div class='post-body' id='article_body'>
+                      <data:post.body/>
+                    </div>
+
+                    <!-- Context-Aware Redirect CTA into BEU Bihar Render App -->
+                    <b:if cond='data:view.isPost'>
+                      <div class='app-bridge-card no-print'>
+                        <div style='flex:1;min-width:200px;'>
+                          <span style='font-size:10px;font-weight:800;text-transform:uppercase;color:#67e8f9;'>BEU Bihar Student App</span>
+                          <h3 style='margin:4px 0;font-size:15px;color:#fff;'>Want Video Lectures, Quizzes &amp; Official Syllabus PDFs?</h3>
+                          <p style='margin:0;font-size:12px;color:#cbd5e1;'>Launch our interactive portal directly or join our Telegram/WhatsApp student group.</p>
+                        </div>
+                        <div style='display:flex;gap:8px;flex-wrap:wrap;'>
+                          <a class='btn-glow' href='https://beu-bihar-app.onrender.com/course.php' id='bridge_cta_link' rel='noopener'>Open in BEU App &#8594;</a>
+                          <a class='pill js-tg-link' href='https://t.me/beubihar' rel='noopener' target='_blank'><i class='fab fa-telegram-plane' style='color:#38bdf8'/> Telegram</a>
+                        </div>
+                      </div>
+
+                      <div id='related_posts_box' style='margin-top:20px;display:none;'>
+                        <h3 style='font-size:14px;font-weight:800;color:#67e8f9;margin-bottom:10px;'>Related Posts</h3>
+                        <div class='posts-grid' id='related_posts_grid'></div>
+                      </div>
+
+                      <script type='application/ld+json'>
+                      {
+                        "@context": "https://schema.org",
+                        "@type": "BlogPosting",
+                        "headline": "<data:post.title.jsonEscaped/>",
+                        "url": "<data:post.url.jsonEscaped/>",
+                        "datePublished": "<data:post.date.iso8601.jsonEscaped/>",
+                        "mainEntityOfPage": "<data:post.url.jsonEscaped/>"
+                      }
+                      </script>
+                    </b:if>
+
+                    <b:if cond='data:post.allowComments'>
+                      <div class='no-print' id='comments' style='margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.12);'>
+                        <h3 style='font-size:14px;font-weight:800;color:#fff;margin-bottom:10px;'>Student Discussion &amp; Comments (<data:post.numberOfComments/>)</h3>
+                        <b:if cond='data:post.comments'>
+                          <div style='display:flex;flex-direction:column;gap:10px;margin-bottom:14px;'>
+                            <b:loop values='data:post.comments' var='comment'>
+                              <div class='glass' style='padding:12px;'>
+                                <div style='font-size:12px;font-weight:800;color:#67e8f9;'><data:comment.author/> <span style='color:#94a3b8;font-weight:500;'>• <data:comment.timestamp/></span></div>
+                                <div style='font-size:13px;color:#e2e8f0;margin-top:4px;'><data:comment.body/></div>
+                              </div>
+                            </b:loop>
+                          </div>
+                        </b:if>
+                        <b:if cond='data:post.commentFormIframeSrc'>
+                          <iframe allowtransparency='true' class='blogger-iframe-colorize' expr:src='data:post.commentFormIframeSrc' frameborder='0' height='250' id='comment-editor' name='comment-editor' style='width:100%;border-radius:12px;' width='100%'/>
+                        </b:if>
+                      </div>
+                    </b:if>
+                  </article>
+                </b:loop>
+
+              <b:else/>
+                <!-- HOMEPAGE / CATEGORY / SEARCH ARCHIVE GRID -->
+                <div class='glass' style='padding:14px 16px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;'>
+                  <div style='min-width:0;'>
+                    <b:if cond='data:view.isHomepage'>
+                      <h1 style='margin:0;font-size:17px;font-weight:800;color:#fff;'>Latest BEU PYQs, Organizers &amp; Study Material</h1>
+                    <b:else/>
+                      <h1 style='margin:0;font-size:17px;font-weight:800;color:#fff;overflow-wrap:anywhere;'>Category / Search: <data:view.title.escaped/></h1>
+                    </b:if>
+                    <p style='margin:2px 0 0;font-size:12px;color:#94a3b8;'>All old &amp; new posts organized cleanly for mobile, tablet &amp; desktop.</p>
+                  </div>
+                  <button class='pill' onclick='openToolsModal("syllabus","CSE",1,"pdfs")' type='button'>34-Branch Syllabus</button>
+                </div>
+
+                <b:if cond='data:posts.empty'>
+                  <div class='glass' style='padding:28px;text-align:center;'>
+                    <h2 style='margin:0 0 8px;font-size:16px;color:#fff;'>No Posts Matched</h2>
+                    <p style='margin:0 0 14px;font-size:12px;color:#94a3b8;'>Try another keyword or browse all categories.</p>
+                    <a class='btn-glow' expr:href='data:blog.homepageUrl'>View All Posts</a>
+                  </div>
+                <b:else/>
+                  <div class='posts-grid'>
+                    <b:loop values='data:posts' var='post'>
+                      <article class='glass post-card'>
+                        <div style='min-width:0;'>
+                          <a expr:href='data:post.url'>
+                            <b:if cond='data:post.featuredImage'>
+                              <img class='post-thumb' expr:alt='data:post.title' expr:src='data:post.featuredImage' loading='lazy'/>
+                            <b:else/>
+                              <div class='post-thumb-fallback'><i class='fas fa-file-alt'/></div>
+                            </b:if>
+                          </a>
+                          <div style='margin-top:10px;display:flex;flex-wrap:wrap;gap:5px;'>
+                            <b:loop index='li' values='data:post.labels' var='label'>
+                              <b:if cond='data:li &lt; 2'>
+                                <a class='pill' expr:href='data:label.url' style='padding:3px 9px;font-size:10px;'><data:label.name/></a>
+                              </b:if>
+                            </b:loop>
+                          </div>
+                          <h3><a expr:href='data:post.url'><data:post.title/></a></h3>
+                          <p class='post-snippet'>
+                            <b:if cond='data:post.snippets.short'><data:post.snippets.short/></b:if>
+                          </p>
+                        </div>
+                        <div class='post-meta'>
+                          <span><i class='far fa-calendar'/> <data:post.date/></span>
+                          <a class='btn-glow' expr:href='data:post.url' style='padding:6px 12px;font-size:10px;border-radius:10px;'>Read &#8594;</a>
+                        </div>
+                      </article>
+                    </b:loop>
+                  </div>
+                </b:if>
+              </b:if>
+
+              <div class='pager no-print'>
+                <b:if cond='data:newerPageUrl'>
+                  <a class='pill' expr:href='data:newerPageUrl'>&#8592; Newer Posts</a>
+                <b:else/>
+                  <span/>
+                </b:if>
+                <b:if cond='data:olderPageUrl'>
+                  <a class='btn-glow' expr:href='data:olderPageUrl'>Older Posts &#8594;</a>
+                </b:if>
+              </div>
+            </b:includable>
+          </b:widget>
+
+          <b:widget id='HTML7' locked='false' title='Below Posts / AdSense / App Banner' type='HTML' version='2'>
+            <b:widget-settings>
+              <b:widget-setting name='content'><![CDATA[
+                <div class="glass" style="padding:16px;margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+                  <div>
+                    <strong style="font-size:14px;color:#fff;display:block;">Prepare Faster with BEU Bihar App</strong>
+                    <span style="font-size:12px;color:#94a3b8;">Get Video Courses, Verified PDFs, Live Notices &amp; Practice Tests.</span>
+                  </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <a class="btn-glow" href="https://beu-bihar-app.onrender.com/login.php?tab=signup" rel="noopener">Launch App &#8594;</a>
+                    <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener"><i class="fab fa-whatsapp" style="color:#34d399"></i> Join WhatsApp</a>
+                  </div>
+                </div>
+              ]]></b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><b:if cond='data:content != ""'><data:content/></b:if></b:includable>
+          </b:widget>
+        </b:section>
+      </main>
+
+      <!-- 9. Editable Sidebar Gadgets -->
+      <aside class='sidebar-col no-print'>
+        <b:section id='sidebar' showaddelement='yes'>
+          <b:widget id='BlogSearch1' locked='false' title='Search BEU Papers &amp; Notes' type='BlogSearch' version='2'/>
+
+          <b:widget id='HTML8' locked='false' title='BEU App &amp; Student Community' type='HTML' version='2'>
+            <b:widget-settings>
+              <b:widget-setting name='content'><![CDATA[
+                <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">Watch chapter videos, solve MCQs, read 34-branch PDFs &amp; get live BEU alerts.</p>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <a class="btn-glow" href="https://beu-bihar-app.onrender.com/course.php" rel="noopener">Browse Premium Courses</a>
+                  <a class="pill" style="justify-content:center;" href="https://beu-bihar-app.onrender.com/login.php" rel="noopener">Student Login / Sign Up</a>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    <a class="pill js-tg-link" href="https://t.me/beubihar" target="_blank" rel="noopener" style="color:#38bdf8;"><i class="fab fa-telegram-plane"></i> Telegram</a>
+                    <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener" style="color:#34d399;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                  </div>
+                </div>
+              ]]></b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'>
+              <h2 class='title'><data:title/></h2>
+              <div class='widget-content'><data:content/></div>
+            </b:includable>
+          </b:widget>
+
+          <b:widget id='PopularPosts1' locked='false' title='Trending PYQs &amp; NPTEL' type='PopularPosts' version='2'/>
+          <b:widget id='Label1' locked='false' title='All Categories &amp; Semesters' type='Label' version='2'/>
+
+          <b:widget id='HTML9' locked='false' title='Sidebar AdSense / Promo Widget' type='HTML' version='2'>
+            <b:widget-settings>
+              <b:widget-setting name='content'><![CDATA[]]></b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'>
+              <b:if cond='data:content != ""'>
+                <h2 class='title'><data:title/></h2>
+                <div class='widget-content'><data:content/></div>
+              </b:if>
+            </b:includable>
+          </b:widget>
+        </b:section>
+      </aside>
+    </div>
+
+    <!-- 10. Bottom Banner / AdSense Slot -->
+    <b:section id='ad-bottom' maxwidgets='1' showaddelement='yes'>
+      <b:widget id='HTML11' locked='false' title='Bottom Leaderboard / Ad Slot' type='HTML' version='2'>
+        <b:widget-settings>
+          <b:widget-setting name='content'><![CDATA[]]></b:widget-setting>
+        </b:widget-settings>
+        <b:includable id='main'><b:if cond='data:content != ""'><div style='margin-top:20px;'><data:content/></div></b:if></b:includable>
+      </b:widget>
+    </b:section>
+
+    <!-- 11. 3-Column Fully Editable Footer -->
+    <footer class='footer-grid no-print'>
+      <b:section id='footer-1' maxwidgets='2' showaddelement='yes'>
+        <b:widget id='LinkList2' locked='false' title='BEU Resources' type='LinkList' version='2'/>
+      </b:section>
+      <b:section id='footer-2' maxwidgets='2' showaddelement='yes'>
+        <b:widget id='LinkList3' locked='false' title='Quick Tools &amp; Branches' type='LinkList' version='2'/>
+      </b:section>
+      <b:section id='footer-3' maxwidgets='2' showaddelement='yes'>
+        <b:widget id='LinkList4' locked='false' title='Legal Pages' type='LinkList' version='2'/>
+        <b:widget id='HTML12' locked='false' title='About, Community &amp; Copyright' type='HTML' version='2'>
+          <b:widget-settings>
+            <b:widget-setting name='content'><![CDATA[
+              <p style="font-size:12px;color:#cbd5e1;margin:0 0 10px;">BEU Bihar — High-speed student portal for 34-branch Syllabus PDFs, PYQs, Toppers Notes &amp; B.Tech Courses.</p>
+              <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+                <a class="pill js-tg-link" href="https://t.me/beubihar" target="_blank" rel="noopener" style="color:#38bdf8;font-size:11px;padding:4px 10px;"><i class="fab fa-telegram-plane"></i> Telegram</a>
+                <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener" style="color:#34d399;font-size:11px;padding:4px 10px;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-bottom:8px;">
+                <a href="/p/privacy-policy.html">Privacy</a>
+                <a href="/p/terms-conditions.html">Terms</a>
+                <a href="/p/about-us.html">About</a>
+                <a href="/p/contact-us.html">Contact</a>
+                <a href="/p/dmca.html">DMCA</a>
+                <a href="/p/sitemap.html">Sitemap</a>
+              </div>
+              <p style="font-size:11px;color:#94a3b8;margin:0;">&#169; 2026 BEU Bihar. All rights reserved.</p>
+            ]]></b:widget-setting>
+          </b:widget-settings>
+          <b:includable id='main'>
+            <h2><data:title/></h2>
+            <div class='widget-content'><data:content/></div>
+          </b:includable>
+        </b:widget>
+      </b:section>
+    </footer>
+  </div>
+
+  <!-- Mobile Bottom Glass Nav -->
+  <nav class='glass-strong bottom-bar no-print'>
+    <a expr:href='data:blog.homepageUrl'><i class='fas fa-home'/><span>Home</span></a>
+    <button onclick='openToolsModal("syllabus","CSE",1,"pdfs")' type='button'><i class='fas fa-book-open'/><span>Syllabus</span></button>
+    <button onclick='openToolsModal("calc")' type='button'><i class='fas fa-calculator'/><span>CGPA</span></button>
+    <button onclick='openToolsModal("notices")' type='button'><i class='fas fa-calendar-alt'/><span>Notices</span></button>
+    <a href='https://beu-bihar-app.onrender.com/course.php' id='bot_app_link' rel='noopener'><i class='fas fa-rocket'/><span>App</span></a>
+  </nav>
+
+  <!-- Tools Modal (34-Branch Syllabus + PDF Preview, 6 Calculators, Live Notices/Holidays, Live Results/Media, Saved Bookmarks) -->
+  <div class='modal-backdrop no-print' id='tools_modal' onclick='if(event.target===this) closeToolsModal()'>
+    <div class='glass-strong modal-card' id='tools_modal_body'></div>
+  </div>
+
+  <!-- First-Time Visitor App Redirect Popup (Shown ONCE per cooldown period, Editable via HTML10) -->
+  <div class='modal-backdrop no-print' id='welcome_popup' onclick='if(event.target===this) dismissWelcomePopup()'>
+    <div class='glass-strong modal-card' style='max-width:440px;text-align:center;'>
+      <div style='width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:linear-gradient(135deg,#06b6d4,#4f46e5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;'><i class='fas fa-rocket'/></div>
+      <h2 id='wp_title' style='margin:0 0 8px;font-size:19px;color:#fff;'>Unlock BEU Bihar Student App</h2>
+      <p id='wp_desc' style='margin:0 0 18px;font-size:13px;color:#cbd5e1;'>Watch chapter video lectures, read 34-branch official syllabus PDFs, solve quizzes &amp; earn certificates.</p>
+      <div style='display:flex;flex-direction:column;gap:9px;'>
+        <a class='btn-glow' href='https://beu-bihar-app.onrender.com/login.php?tab=signup' id='wp_cta' onclick='dismissWelcomePopup()' rel='noopener' style='width:100%;padding:12px;'>Open BEU App Free &#8594;</a>
+        <button class='pill' onclick='dismissWelcomePopup()' style='width:100%;padding:10px;' type='button'>Continue Reading on Blog</button>
+      </div>
+    </div>
+  </div>
+
+  <script>//<![CDATA[
+const BEU_BRANCHES = {"CSE":{"name":"Computer Science & Engineering","short":"CSE","icon":"fa-laptop-code","color":"from-cyan-500 to-indigo-600"},"CE":{"name":"Civil Engineering","short":"Civil","icon":"fa-building","color":"from-emerald-500 to-teal-600"},"ME":{"name":"Mechanical Engineering","short":"Mech","icon":"fa-cogs","color":"from-amber-500 to-orange-600"},"EE":{"name":"Electrical Engineering","short":"EE","icon":"fa-bolt","color":"from-yellow-500 to-amber-600"},"ECE":{"name":"Electronics & Communication","short":"ECE","icon":"fa-microchip","color":"from-violet-500 to-purple-600"},"AI\/ML":{"name":"CSE (AI & Machine Learning)","short":"AI\/ML","icon":"fa-brain","color":"from-pink-500 to-rose-600"}}; const BEU_SYLLABUS = {"CSE":{"1":[{"code":"100101","name":"Basic Electrical Engineering","credits":4,"type":"Theory","units":{"Unit 1: DC Circuits":"Kirchhoff laws, Superposition, Thevenin, Norton & Maximum Power Transfer theorems.","Unit 2: AC Circuits":"RMS & average values, phasor representation, RLC series\/parallel, resonance, power factor.","Unit 3: Transformers":"Magnetic circuits, BH curve, equivalent circuit, losses, voltage regulation & efficiency.","Unit 4: Electrical Machines":"3-phase & 1-phase induction motors, DC machines, synchronous generators.","Unit 5: Electrical Installations":"LT switchgear: SFU, MCB, ELCB, MCCB, earthing & energy calculation."}},{"code":"100102","name":"Engineering Mathematics - I","credits":4,"type":"Theory","units":{"Unit 1: Calculus":"Rolle & Mean Value theorems, Taylor\/Maclaurin series, indeterminate forms, L'Hospital rule.","Unit 2: Sequences & Series":"Convergence tests, power series, Fourier series basics.","Unit 3: Multivariable Calculus":"Partial derivatives, total derivative, Jacobian, maxima\/minima, Lagrange multipliers.","Unit 4: Matrices":"Rank, inverse, linear systems, eigenvalues, eigenvectors, Cayley-Hamilton theorem."}},{"code":"100103","name":"Engineering Physics","credits":4,"type":"Theory","units":{"Unit 1: Wave Optics":"Interference, Young double slit, Newton rings, Michelson interferometer, diffraction.","Unit 2: Lasers & Fiber Optics":"Einstein A & B coefficients, He-Ne & CO2 lasers, optical fiber numerical aperture.","Unit 3: Quantum Mechanics":"Black body radiation, Compton effect, de-Broglie waves, Schrodinger wave equation."}},{"code":"100104","name":"Communicative English","credits":3,"type":"Theory","units":{"Unit 1: Grammar & Vocabulary":"Word formation, voice, narration, common errors.","Unit 2: Technical Writing":"Precis, report writing, formal emails, resume & presentation skills."}}],"2":[{"code":"100201","name":"Programming for Problem Solving (C)","credits":4,"type":"Theory","units":{"Unit 1: Algorithms & Flowcharts":"Flowchart, pseudocode, compilation, variables, data types, operators.","Unit 2: Branching & Loops":"if-else, switch, while, for, do-while, break & continue.","Unit 3: Arrays & Strings":"1D\/2D arrays, matrix operations, string handling functions, searching & sorting.","Unit 4: Functions & Recursion":"Call by value\/reference, passing arrays, recursive factorial\/Fibonacci.","Unit 5: Pointers, Structures & Files":"Pointers, dynamic memory allocation, structures, unions, file I\/O."}},{"code":"100202","name":"Engineering Mathematics - II","credits":4,"type":"Theory","units":{"Unit 1: Multiple Integrals":"Double & triple integrals, change of order, polar\/cylindrical coordinates.","Unit 2: Ordinary Differential Equations":"Exact, linear, Bernoulli, higher-order linear ODEs with constant coefficients.","Unit 3: Vector Calculus":"Gradient, divergence, curl, Green, Gauss divergence & Stokes theorems."}},{"code":"100203","name":"Engineering Chemistry","credits":4,"type":"Theory","units":{"Unit 1: Atomic & Molecular Structure":"MO theory, crystal field theory, band theory of solids.","Unit 2: Electrochemistry & Corrosion":"Nernst equation, batteries, fuel cells, corrosion prevention.","Unit 3: Polymers & Water Technology":"Hardness of water, EDTA method, biodegradable polymers."}},{"code":"100204","name":"Engineering Graphics & Workshop","credits":3,"type":"Practical","units":{"Unit 1: Projections":"Orthographic & isometric projections of points, lines, planes and solids.","Unit 2: Workshop Practices":"Fitting, carpentry, welding, sheet metal & CNC basics."}}],"3":[{"code":"105301","name":"Data Structures & Algorithms","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Arrays, stacks, queues, circular queues, recursion & asymptotic complexity.","Unit 2: Analysis & Design":"Singly\/doubly\/circular linked lists, trees, BST, AVL rotations & heap sort.","Unit 3: Advanced Applications":"Graph representations, BFS, DFS, shortest paths & hashing."}},{"code":"105302","name":"Object Oriented Programming (C++)","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Classes, objects, constructors, destructors, friend functions & operator overloading.","Unit 2: Analysis & Design":"Single\/multiple\/hybrid inheritance, virtual base class, polymorphism & virtual functions.","Unit 3: Advanced Applications":"Templates, exception handling & STL containers."}},{"code":"105303","name":"Analog & Digital Electronics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Diode\/BJT biasing, op-amps, number systems, Boolean laws & K-Map simplification.","Unit 2: Analysis & Design":"Combinational circuits: MUX, DEMUX, adders, encoders\/decoders; sequential flip-flops, counters & registers."}},{"code":"105304","name":"Mathematics - III (PDE & Probability)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"First & second order PDEs, wave & heat equations.","Unit 2: Analysis & Design":"Probability axioms, Bayes theorem, Binomial, Poisson, Normal distributions & curve fitting."}}],"4":[{"code":"105401","name":"Computer Organization & Architecture","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Instruction cycle, addressing modes, ALU design, Booth multiplication & floating-point arithmetic.","Unit 2: Analysis & Design":"Hardwired vs microprogrammed control, pipelining, hazards, cache & virtual memory mapping."}},{"code":"105402","name":"Formal Language & Automata Theory","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"DFA, NFA, epsilon-NFA, regular expressions, Myhill-Nerode & pumping lemma.","Unit 2: Analysis & Design":"CFG, CNF, GNF, pushdown automata, Turing machines & decidability."}},{"code":"105403","name":"Design & Analysis of Algorithms","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Asymptotic notation, recurrence relations, Master theorem, divide & conquer.","Unit 2: Analysis & Design":"Greedy (Knapsack, Huffman, MST), Dynamic Programming (LCS, Matrix Chain, 0\/1 Knapsack).","Unit 3: Advanced Applications":"Backtracking, branch & bound, NP-completeness."}},{"code":"105404","name":"Database Management Systems (DBMS)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"ER diagrams, relational algebra, SQL DDL\/DML, joins, views & triggers.","Unit 2: Analysis & Design":"Functional dependencies, 1NF–BCNF normalization, ACID transactions, 2PL & deadlock recovery."}},{"code":"105405","name":"Operating Systems","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Process states, CPU scheduling (FCFS, SJF, RR, Priority), threads & IPC.","Unit 2: Analysis & Design":"Semaphores, critical section, Banker deadlock avoidance, paging, segmentation & disk scheduling."}}],"5":[{"code":"105501","name":"Computer Networks","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"OSI & TCP\/IP models, physical media, framing, CRC, sliding window & MAC protocols.","Unit 2: Analysis & Design":"IPv4\/IPv6 subnetting, routing (RIP, OSPF, BGP), TCP congestion control, DNS & HTTP."}},{"code":"105502","name":"Software Engineering","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"SDLC models (Waterfall, Agile, Spiral), SRS documentation & DFD.","Unit 2: Analysis & Design":"Software design, coupling\/cohesion, COCOMO estimation, black\/white-box testing."}},{"code":"105503","name":"Web Technology","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"HTML5, CSS3, responsive layouts, JavaScript DOM & asynchronous fetch.","Unit 2: Analysis & Design":"Server-side PHP\/Node.js, REST APIs, sessions, authentication & SQL security."}},{"code":"105504","name":"Discrete Mathematics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Sets, relations, posets, Hasse diagrams, propositional & predicate logic.","Unit 2: Analysis & Design":"Group theory, rings, recurrence relations, generating functions & graph coloring."}}],"6":[{"code":"105601","name":"Compiler Design","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Lexical analysis, finite automata, LL(1) & LR\/LALR bottom-up parsers.","Unit 2: Analysis & Design":"Syntax-directed translation, intermediate three-address code, DAG & code optimization."}},{"code":"105602","name":"Artificial Intelligence","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Intelligent agents, BFS\/DFS, A*, AO*, minimax & alpha-beta pruning.","Unit 2: Analysis & Design":"First-order logic, resolution, Bayesian networks & rule-based expert systems."}},{"code":"105603","name":"Cryptography & Network Security","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Classical ciphers, AES, DES, RSA, Diffie-Hellman key exchange.","Unit 2: Analysis & Design":"SHA hashing, digital signatures, X.509 certificates, TLS & firewalls."}}],"7":[{"code":"105701","name":"Cloud Computing","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"IaaS\/PaaS\/SaaS models, virtualization, hypervisors, containers & Kubernetes.","Unit 2: Analysis & Design":"Cloud storage, load balancing, serverless computing & cloud security."}},{"code":"105702","name":"Machine Learning","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Linear & logistic regression, gradient descent, bias-variance tradeoff.","Unit 2: Analysis & Design":"SVM, decision trees, random forests, k-means clustering & neural networks."}},{"code":"105703","name":"Industrial Training & Project - I","credits":4,"type":"Practical","units":{"Unit 1: Core Concepts":"Requirement analysis, system architecture & prototype development.","Unit 2: Analysis & Design":"Technical documentation & faculty panel evaluation."}}],"8":[{"code":"105801","name":"Big Data Analytics \/ Distributed Systems","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Hadoop HDFS, MapReduce, Spark RDDs & NoSQL architectures.","Unit 2: Analysis & Design":"Consensus algorithms, replication, CAP theorem & distributed transactions."}},{"code":"105802","name":"Major Project - II & Comprehensive Viva","credits":8,"type":"Practical","units":{"Unit 1: Core Concepts":"Full-stack implementation, testing, deployment & thesis submission.","Unit 2: Analysis & Design":"External university viva-voce examination."}}]},"CE":{"1":[{"code":"100102","name":"Engineering Mathematics - I","credits":4,"type":"Theory","units":{"Unit 1: Calculus":"Rolle & Mean Value theorems, Taylor\/Maclaurin series, indeterminate forms, L'Hospital rule.","Unit 2: Sequences & Series":"Convergence tests, power series, Fourier series basics.","Unit 3: Multivariable Calculus":"Partial derivatives, total derivative, Jacobian, maxima\/minima, Lagrange multipliers.","Unit 4: Matrices":"Rank, inverse, linear systems, eigenvalues, eigenvectors, Cayley-Hamilton theorem."}},{"code":"100203","name":"Engineering Chemistry","credits":4,"type":"Theory","units":{"Unit 1: Atomic & Molecular Structure":"MO theory, crystal field theory, band theory of solids.","Unit 2: Electrochemistry & Corrosion":"Nernst equation, batteries, fuel cells, corrosion prevention.","Unit 3: Polymers & Water Technology":"Hardness of water, EDTA method, biodegradable polymers."}},{"code":"100201","name":"Programming for Problem Solving (C)","credits":4,"type":"Theory","units":{"Unit 1: Algorithms & Flowcharts":"Flowchart, pseudocode, compilation, variables, data types, operators.","Unit 2: Branching & Loops":"if-else, switch, while, for, do-while, break & continue.","Unit 3: Arrays & Strings":"1D\/2D arrays, matrix operations, string handling functions, searching & sorting.","Unit 4: Functions & Recursion":"Call by value\/reference, passing arrays, recursive factorial\/Fibonacci.","Unit 5: Pointers, Structures & Files":"Pointers, dynamic memory allocation, structures, unions, file I\/O."}},{"code":"100105","name":"Engineering Mechanics","credits":4,"type":"Theory","units":{"Unit 1: Force Systems & Equilibrium":"Coplanar forces, Lami theorem, free body diagrams, support reactions.","Unit 2: Trusses & Friction":"Method of joints\/sections, belt & wedge friction, centroid & moment of inertia.","Unit 3: Kinematics & Kinetics":"Projectile motion, D'Alembert principle, work-energy & impulse-momentum."}}],"2":[{"code":"100202","name":"Engineering Mathematics - II","credits":4,"type":"Theory","units":{"Unit 1: Multiple Integrals":"Double & triple integrals, change of order, polar\/cylindrical coordinates.","Unit 2: Ordinary Differential Equations":"Exact, linear, Bernoulli, higher-order linear ODEs with constant coefficients.","Unit 3: Vector Calculus":"Gradient, divergence, curl, Green, Gauss divergence & Stokes theorems."}},{"code":"100103","name":"Engineering Physics","credits":4,"type":"Theory","units":{"Unit 1: Wave Optics":"Interference, Young double slit, Newton rings, Michelson interferometer, diffraction.","Unit 2: Lasers & Fiber Optics":"Einstein A & B coefficients, He-Ne & CO2 lasers, optical fiber numerical aperture.","Unit 3: Quantum Mechanics":"Black body radiation, Compton effect, de-Broglie waves, Schrodinger wave equation."}},{"code":"100101","name":"Basic Electrical Engineering","credits":4,"type":"Theory","units":{"Unit 1: DC Circuits":"Kirchhoff laws, Superposition, Thevenin, Norton & Maximum Power Transfer theorems.","Unit 2: AC Circuits":"RMS & average values, phasor representation, RLC series\/parallel, resonance, power factor.","Unit 3: Transformers":"Magnetic circuits, BH curve, equivalent circuit, losses, voltage regulation & efficiency.","Unit 4: Electrical Machines":"3-phase & 1-phase induction motors, DC machines, synchronous generators.","Unit 5: Electrical Installations":"LT switchgear: SFU, MCB, ELCB, MCCB, earthing & energy calculation."}},{"code":"100104","name":"Communicative English","credits":3,"type":"Theory","units":{"Unit 1: Grammar & Vocabulary":"Word formation, voice, narration, common errors.","Unit 2: Technical Writing":"Precis, report writing, formal emails, resume & presentation skills."}}],"3":[{"code":"101301","name":"Strength of Materials (Solid Mechanics)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Stress-strain curves, elastic constants, thermal stresses & Mohr circle.","Unit 2: Analysis & Design":"Shear force & bending moment diagrams, bending & shear stresses in beams, torsion & columns."}},{"code":"101302","name":"Surveying & Geomatics","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Chain, compass & plane table surveying, levelling & contouring.","Unit 2: Analysis & Design":"Theodolite traversing, tachometry, curves, total station & GIS basics."}},{"code":"101303","name":"Fluid Mechanics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Fluid properties, manometry, hydrostatic forces, buoyancy & metacentric height.","Unit 2: Analysis & Design":"Continuity, Euler & Bernoulli equations, Venturimeter, laminar\/turbulent flow & boundary layer."}},{"code":"101304","name":"Building Construction & Materials","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Bricks, stones, cement hydration, concrete grades & timber.","Unit 2: Analysis & Design":"Foundations, masonry bonds, arches, lintels, stairs & damp proofing."}}],"4":[{"code":"101401","name":"Structural Analysis - I","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Static & kinematic indeterminacy, strain energy, Castigliano theorems & three-hinged arches.","Unit 2: Analysis & Design":"Slope deflection, moment distribution & influence line diagrams."}},{"code":"101402","name":"Geotechnical Engineering - I","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Three-phase soil system, Atterberg limits, soil classification & compaction.","Unit 2: Analysis & Design":"Permeability, seepage flow nets, consolidation & Mohr-Coulomb shear strength."}},{"code":"101403","name":"Hydraulics & Open Channel Flow","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Uniform flow (Chezy & Manning), most economical channel sections, specific energy.","Unit 2: Analysis & Design":"Hydraulic jump, GVF profiles & impulse turbines\/centrifugal pumps."}},{"code":"101404","name":"Engineering Geology","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Mineralogy, igneous\/sedimentary\/metamorphic rocks, folds & faults.","Unit 2: Analysis & Design":"Geological investigations for dams, tunnels & earthquake zones of Bihar."}}],"5":[{"code":"101501","name":"Design of Concrete Structures (RCC)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"IS 456 limit state design, singly & doubly reinforced beams, T-beams.","Unit 2: Analysis & Design":"Shear, bond, one-way\/two-way slabs, axially\/eccentrically loaded columns & isolated footings."}},{"code":"101502","name":"Transportation Engineering","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Highway geometric design, sight distance, superelevation & horizontal\/vertical curves.","Unit 2: Analysis & Design":"Bituminous mix design, CBR flexible & rigid pavement design, traffic signal design."}},{"code":"101503","name":"Environmental Engineering - I","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Water demand forecasting, intake structures, coagulation, sedimentation & rapid sand filtration.","Unit 2: Analysis & Design":"Disinfection, distribution networks (Hardy-Cross) & wastewater characteristics."}}],"6":[{"code":"101601","name":"Design of Steel Structures","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"IS 800 limit state method, bolted & welded connections, tension members.","Unit 2: Analysis & Design":"Compression members, laced\/battened columns, plate girders & roof trusses."}},{"code":"101602","name":"Hydrology & Water Resources (Irrigation)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Precipitation, infiltration, unit hydrograph, flood routing & Lacey regime theory.","Unit 2: Analysis & Design":"Crop water requirements (duty-delta), weirs, barrages, canal headworks & earthen\/gravity dams."}},{"code":"101603","name":"Foundation Engineering","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Soil exploration, SPT, Terzaghi\/Meyerhof bearing capacity.","Unit 2: Analysis & Design":"Pile foundations, group efficiency, earth pressure (Rankine\/Coulomb) & retaining walls."}}],"7":[{"code":"101701","name":"Estimation, Costing & Valuation","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Long-wall\/short-wall & center-line quantity estimation, bar bending schedules.","Unit 2: Analysis & Design":"Rate analysis, tender contracts, PWD specifications & property valuation."}},{"code":"101702","name":"Construction Planning & Management","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"CPM & PERT network scheduling, crashing, resource leveling.","Unit 2: Analysis & Design":"Construction equipment, safety & quality control."}},{"code":"101703","name":"Internship & Project - I","credits":4,"type":"Practical","units":{"Unit 1: Core Concepts":"Field survey \/ structural CAD design & site internship.","Unit 2: Analysis & Design":"Interim review presentation."}}],"8":[{"code":"101801","name":"Prestressed Concrete & Earthquake Design","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Pre-tensioning, post-tensioning losses & IS 1893 seismic base shear.","Unit 2: Analysis & Design":"Ductile detailing of RC frames (IS 13920)."}},{"code":"101802","name":"Major Project - II & Viva","credits":8,"type":"Practical","units":{"Unit 1: Core Concepts":"Complete civil engineering design\/research thesis.","Unit 2: Analysis & Design":"External BEU viva-voce."}}]},"ME":{"1":[{"code":"100102","name":"Engineering Mathematics - I","credits":4,"type":"Theory","units":{"Unit 1: Calculus":"Rolle & Mean Value theorems, Taylor\/Maclaurin series, indeterminate forms, L'Hospital rule.","Unit 2: Sequences & Series":"Convergence tests, power series, Fourier series basics.","Unit 3: Multivariable Calculus":"Partial derivatives, total derivative, Jacobian, maxima\/minima, Lagrange multipliers.","Unit 4: Matrices":"Rank, inverse, linear systems, eigenvalues, eigenvectors, Cayley-Hamilton theorem."}},{"code":"100203","name":"Engineering Chemistry","credits":4,"type":"Theory","units":{"Unit 1: Atomic & Molecular Structure":"MO theory, crystal field theory, band theory of solids.","Unit 2: Electrochemistry & Corrosion":"Nernst equation, batteries, fuel cells, corrosion prevention.","Unit 3: Polymers & Water Technology":"Hardness of water, EDTA method, biodegradable polymers."}},{"code":"100201","name":"Programming for Problem Solving (C)","credits":4,"type":"Theory","units":{"Unit 1: Algorithms & Flowcharts":"Flowchart, pseudocode, compilation, variables, data types, operators.","Unit 2: Branching & Loops":"if-else, switch, while, for, do-while, break & continue.","Unit 3: Arrays & Strings":"1D\/2D arrays, matrix operations, string handling functions, searching & sorting.","Unit 4: Functions & Recursion":"Call by value\/reference, passing arrays, recursive factorial\/Fibonacci.","Unit 5: Pointers, Structures & Files":"Pointers, dynamic memory allocation, structures, unions, file I\/O."}},{"code":"100105","name":"Engineering Mechanics","credits":4,"type":"Theory","units":{"Unit 1: Force Systems & Equilibrium":"Coplanar forces, Lami theorem, free body diagrams, support reactions.","Unit 2: Trusses & Friction":"Method of joints\/sections, belt & wedge friction, centroid & moment of inertia.","Unit 3: Kinematics & Kinetics":"Projectile motion, D'Alembert principle, work-energy & impulse-momentum."}}],"2":[{"code":"100202","name":"Engineering Mathematics - II","credits":4,"type":"Theory","units":{"Unit 1: Multiple Integrals":"Double & triple integrals, change of order, polar\/cylindrical coordinates.","Unit 2: Ordinary Differential Equations":"Exact, linear, Bernoulli, higher-order linear ODEs with constant coefficients.","Unit 3: Vector Calculus":"Gradient, divergence, curl, Green, Gauss divergence & Stokes theorems."}},{"code":"100103","name":"Engineering Physics","credits":4,"type":"Theory","units":{"Unit 1: Wave Optics":"Interference, Young double slit, Newton rings, Michelson interferometer, diffraction.","Unit 2: Lasers & Fiber Optics":"Einstein A & B coefficients, He-Ne & CO2 lasers, optical fiber numerical aperture.","Unit 3: Quantum Mechanics":"Black body radiation, Compton effect, de-Broglie waves, Schrodinger wave equation."}},{"code":"100101","name":"Basic Electrical Engineering","credits":4,"type":"Theory","units":{"Unit 1: DC Circuits":"Kirchhoff laws, Superposition, Thevenin, Norton & Maximum Power Transfer theorems.","Unit 2: AC Circuits":"RMS & average values, phasor representation, RLC series\/parallel, resonance, power factor.","Unit 3: Transformers":"Magnetic circuits, BH curve, equivalent circuit, losses, voltage regulation & efficiency.","Unit 4: Electrical Machines":"3-phase & 1-phase induction motors, DC machines, synchronous generators.","Unit 5: Electrical Installations":"LT switchgear: SFU, MCB, ELCB, MCCB, earthing & energy calculation."}},{"code":"100104","name":"Communicative English","credits":3,"type":"Theory","units":{"Unit 1: Grammar & Vocabulary":"Word formation, voice, narration, common errors.","Unit 2: Technical Writing":"Precis, report writing, formal emails, resume & presentation skills."}}],"3":[{"code":"102301","name":"Engineering Thermodynamics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Zeroth & First laws, steady flow energy equation, Kelvin-Planck & Clausius statements.","Unit 2: Analysis & Design":"Entropy, Carnot cycle, exergy, pure substance steam tables & Rankine\/Brayton cycles."}},{"code":"102302","name":"Fluid Mechanics & Hydraulic Machines","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Fluid statics, kinematics, Bernoulli equation, Navier-Stokes & dimensional analysis.","Unit 2: Analysis & Design":"Pelton, Francis & Kaplan turbines; centrifugal & reciprocating pumps."}},{"code":"102303","name":"Materials Science & Metallurgy","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Crystal structures, imperfections, iron-carbon phase diagram & TTT curves.","Unit 2: Analysis & Design":"Heat treatment (annealing, normalizing, hardening), non-ferrous alloys & NDT."}},{"code":"102304","name":"Strength of Materials","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Axial\/shear stresses, bending moment diagrams, flexure formula & torsion.","Unit 2: Analysis & Design":"Deflection of beams, Euler buckling & thin\/thick pressure vessels."}}],"4":[{"code":"102401","name":"Kinematics of Machines","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Mechanisms, Grashof law, velocity\/acceleration polygons & Coriolis component.","Unit 2: Analysis & Design":"Cams, follower profiles, involute gear teeth & epicyclic gear trains."}},{"code":"102402","name":"Applied Thermodynamics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Otto, Diesel & Dual air-standard cycles; steam nozzles & impulse\/reaction turbines.","Unit 2: Analysis & Design":"Reciprocating air compressors & gas turbine cycles with regeneration."}},{"code":"102403","name":"Manufacturing Processes","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Sand\/die casting, gating design, welding (TIG, MIG, resistance) & defects.","Unit 2: Analysis & Design":"Rolling, forging, extrusion, sheet metal blanking & Merchant metal cutting circle."}},{"code":"102404","name":"Engineering Metrology & Instrumentation","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Limits, fits, tolerances (ISO), vernier, micrometer, sine bar & comparators.","Unit 2: Analysis & Design":"Surface roughness, optical flats, strain gauges & thermocouples."}}],"5":[{"code":"102501","name":"Dynamics of Machines","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Static\/dynamic force analysis, turning moment diagrams & flywheels.","Unit 2: Analysis & Design":"Governors (Watt, Porter, Hartnell), balancing of rotating\/reciprocating masses & gyroscopes."}},{"code":"102502","name":"Heat & Mass Transfer","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Conduction (1D steady, fins, lumped capacitance), convection & Nusselt correlations.","Unit 2: Analysis & Design":"LMTD\/NTU heat exchangers, blackbody radiation, shape factors & Fick diffusion."}},{"code":"102503","name":"Design of Machine Elements","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Theories of failure, Goodman\/Soderberg fatigue design, shafts, keys & couplings.","Unit 2: Analysis & Design":"Bolted\/welded joints, helical springs & sliding\/rolling contact bearings."}}],"6":[{"code":"102601","name":"Internal Combustion Engines & Gas Turbines","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"SI & CI engine combustion, knocking, octane\/cetane ratings & carburetion\/MPFI.","Unit 2: Analysis & Design":"Supercharging, turbocharging, emissions & performance testing."}},{"code":"102602","name":"CAD\/CAM & Automation","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"2D\/3D geometric transformations, Bezier\/B-spline curves, FEA basics.","Unit 2: Analysis & Design":"CNC G-codes\/M-codes, part programming, robotics & FMS."}},{"code":"102603","name":"Mechanical Vibrations","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Single-DOF free, damped & forced vibrations, resonance & vibration isolation.","Unit 2: Analysis & Design":"Two-DOF systems & Dunkerley\/Rayleigh natural frequency methods."}}],"7":[{"code":"102701","name":"Refrigeration & Air Conditioning","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Bell-Coleman, vapour compression & vapour absorption refrigeration cycles.","Unit 2: Analysis & Design":"Psychrometric chart, cooling load estimation & duct design."}},{"code":"102702","name":"Operations Research & Industrial Engg","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Linear programming (Simplex), transportation & assignment models.","Unit 2: Analysis & Design":"PERT\/CPM, inventory EOQ & queuing theory."}},{"code":"102703","name":"Industrial Training & Project - I","credits":4,"type":"Practical","units":{"Unit 1: Core Concepts":"CAD\/thermal design prototype & plant training.","Unit 2: Analysis & Design":"Departmental seminar."}}],"8":[{"code":"102801","name":"Power Plant Engineering \/ Mechatronics","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Thermal, hydro, nuclear & solar power plant economics & load curves.","Unit 2: Analysis & Design":"Sensors, actuators, PLC ladder logic & microcontrollers."}},{"code":"102802","name":"Major Project - II & Viva","credits":8,"type":"Practical","units":{"Unit 1: Core Concepts":"Fabrication\/simulation thesis & external viva.","Unit 2: Analysis & Design":"BEU final assessment."}}]},"EE":{"1":[{"code":"100101","name":"Basic Electrical Engineering","credits":4,"type":"Theory","units":{"Unit 1: DC Circuits":"Kirchhoff laws, Superposition, Thevenin, Norton & Maximum Power Transfer theorems.","Unit 2: AC Circuits":"RMS & average values, phasor representation, RLC series\/parallel, resonance, power factor.","Unit 3: Transformers":"Magnetic circuits, BH curve, equivalent circuit, losses, voltage regulation & efficiency.","Unit 4: Electrical Machines":"3-phase & 1-phase induction motors, DC machines, synchronous generators.","Unit 5: Electrical Installations":"LT switchgear: SFU, MCB, ELCB, MCCB, earthing & energy calculation."}},{"code":"100102","name":"Engineering Mathematics - I","credits":4,"type":"Theory","units":{"Unit 1: Calculus":"Rolle & Mean Value theorems, Taylor\/Maclaurin series, indeterminate forms, L'Hospital rule.","Unit 2: Sequences & Series":"Convergence tests, power series, Fourier series basics.","Unit 3: Multivariable Calculus":"Partial derivatives, total derivative, Jacobian, maxima\/minima, Lagrange multipliers.","Unit 4: Matrices":"Rank, inverse, linear systems, eigenvalues, eigenvectors, Cayley-Hamilton theorem."}},{"code":"100103","name":"Engineering Physics","credits":4,"type":"Theory","units":{"Unit 1: Wave Optics":"Interference, Young double slit, Newton rings, Michelson interferometer, diffraction.","Unit 2: Lasers & Fiber Optics":"Einstein A & B coefficients, He-Ne & CO2 lasers, optical fiber numerical aperture.","Unit 3: Quantum Mechanics":"Black body radiation, Compton effect, de-Broglie waves, Schrodinger wave equation."}},{"code":"100104","name":"Communicative English","credits":3,"type":"Theory","units":{"Unit 1: Grammar & Vocabulary":"Word formation, voice, narration, common errors.","Unit 2: Technical Writing":"Precis, report writing, formal emails, resume & presentation skills."}}],"2":[{"code":"100201","name":"Programming for Problem Solving (C)","credits":4,"type":"Theory","units":{"Unit 1: Algorithms & Flowcharts":"Flowchart, pseudocode, compilation, variables, data types, operators.","Unit 2: Branching & Loops":"if-else, switch, while, for, do-while, break & continue.","Unit 3: Arrays & Strings":"1D\/2D arrays, matrix operations, string handling functions, searching & sorting.","Unit 4: Functions & Recursion":"Call by value\/reference, passing arrays, recursive factorial\/Fibonacci.","Unit 5: Pointers, Structures & Files":"Pointers, dynamic memory allocation, structures, unions, file I\/O."}},{"code":"100202","name":"Engineering Mathematics - II","credits":4,"type":"Theory","units":{"Unit 1: Multiple Integrals":"Double & triple integrals, change of order, polar\/cylindrical coordinates.","Unit 2: Ordinary Differential Equations":"Exact, linear, Bernoulli, higher-order linear ODEs with constant coefficients.","Unit 3: Vector Calculus":"Gradient, divergence, curl, Green, Gauss divergence & Stokes theorems."}},{"code":"100203","name":"Engineering Chemistry","credits":4,"type":"Theory","units":{"Unit 1: Atomic & Molecular Structure":"MO theory, crystal field theory, band theory of solids.","Unit 2: Electrochemistry & Corrosion":"Nernst equation, batteries, fuel cells, corrosion prevention.","Unit 3: Polymers & Water Technology":"Hardness of water, EDTA method, biodegradable polymers."}},{"code":"100204","name":"Engineering Graphics & Workshop","credits":3,"type":"Practical","units":{"Unit 1: Projections":"Orthographic & isometric projections of points, lines, planes and solids.","Unit 2: Workshop Practices":"Fitting, carpentry, welding, sheet metal & CNC basics."}}],"3":[{"code":"103301","name":"Electrical Circuit Analysis","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Mesh\/nodal analysis, graph theory, Laplace transform transient analysis.","Unit 2: Analysis & Design":"Two-port parameters (Z, Y, ABCD, h), network synthesis & 3-phase unbalanced loads."}},{"code":"103302","name":"Electrical Machines - I","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Electromechanical energy conversion, DC generators & motors, speed control & braking.","Unit 2: Analysis & Design":"Single-phase & three-phase transformers, vector groups, Scott connection & parallel operation."}},{"code":"103303","name":"Analog Electronic Circuits","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Diode clippers\/clampers, BJT\/MOSFET small-signal amplifiers, feedback & oscillators.","Unit 2: Analysis & Design":"Op-amp applications: inverting, integrator, differentiator, active filters & 555 timer."}},{"code":"103304","name":"Engineering Electromagnetics","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Vector calculus, Gauss law, Laplace\/Poisson equations & Biot-Savart law.","Unit 2: Analysis & Design":"Faraday law, Maxwell equations, Poynting theorem & uniform plane waves."}}],"4":[{"code":"103401","name":"Electrical Machines - II","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Three-phase induction motors, circle diagram, starting & speed control.","Unit 2: Analysis & Design":"Synchronous generators (alternators), voltage regulation, V-curves & synchronous motors."}},{"code":"103402","name":"Power Systems - I (Apparatus)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Overhead line parameters (R, L, C), ABCD parameters of short\/medium\/long lines.","Unit 2: Analysis & Design":"Insulators, string efficiency, underground cables, corona & symmetrical fault analysis."}},{"code":"103403","name":"Digital Electronics & Logic Design","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Logic families, K-Map, combinational MSI circuits, flip-flops, counters & FSMs.","Unit 2: Analysis & Design":"ADC\/DAC converters & semiconductor memories."}},{"code":"103404","name":"Signals & Systems","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"LTI systems, convolution, Fourier series\/transform & Laplace transform.","Unit 2: Analysis & Design":"Z-transform, ROC, sampling theorem & discrete-time systems."}}],"5":[{"code":"103501","name":"Power Systems - II (Operation & Control)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Load flow analysis (Gauss-Seidel, Newton-Raphson), unsymmetrical faults & sequence networks.","Unit 2: Analysis & Design":"Economic load dispatch, AGC & equal-area transient stability criterion."}},{"code":"103502","name":"Power Electronics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"SCR, MOSFET, IGBT characteristics, controlled rectifiers (1-phase & 3-phase).","Unit 2: Analysis & Design":"DC-DC choppers (Buck, Boost, Buck-Boost) & PWM voltage source inverters."}},{"code":"103503","name":"Control Systems","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Transfer functions, block diagrams, signal flow graphs, time-domain & steady-state error.","Unit 2: Analysis & Design":"Routh-Hurwitz, root locus, Bode\/Nyquist plots, PID controllers & state-space analysis."}}],"6":[{"code":"103601","name":"Switchgear & Power System Protection","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Circuit breakers (SF6, vacuum), arc interruption, Buchholz & differential relays.","Unit 2: Analysis & Design":"Distance protection, overcurrent relays & lightning arresters."}},{"code":"103602","name":"Microprocessors & Microcontrollers","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"8085\/8086 architecture, instruction set, interrupts & assembly programming.","Unit 2: Analysis & Design":"8051 microcontroller timers, serial UART & peripheral interfacing."}},{"code":"103603","name":"Electrical Measurements & Instrumentation","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"PMMC, dynamometer wattmeters, energy meters & AC\/DC bridges.","Unit 2: Analysis & Design":"CT\/PT instrument transformers, CRO & transducers."}}],"7":[{"code":"103701","name":"Electric Drives","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Four-quadrant drive dynamics, chopper & converter fed DC drives.","Unit 2: Analysis & Design":"V\/f control & vector control of induction and synchronous motor drives."}},{"code":"103702","name":"High Voltage \/ Renewable Energy Systems","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Breakdown in gases\/liquids\/solids, Marx impulse generator & HV testing.","Unit 2: Analysis & Design":"Solar PV MPPT, wind energy conversion & smart microgrids."}},{"code":"103703","name":"Industrial Training & Project - I","credits":4,"type":"Practical","units":{"Unit 1: Core Concepts":"Substation\/plant training & hardware\/MATLAB Simulink modeling.","Unit 2: Analysis & Design":"Project proposal seminar."}}],"8":[{"code":"103801","name":"FACTS & Smart Grid Technologies","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"SVC, STATCOM, TCSC, UPFC & HVDC transmission links.","Unit 2: Analysis & Design":"PMU, SCADA & smart metering."}},{"code":"103802","name":"Major Project - II & Viva","credits":8,"type":"Practical","units":{"Unit 1: Core Concepts":"Hardware\/simulation prototype, thesis & external viva.","Unit 2: Analysis & Design":"Final BEU assessment."}}]},"ECE":{"1":[{"code":"100101","name":"Basic Electrical Engineering","credits":4,"type":"Theory","units":{"Unit 1: DC Circuits":"Kirchhoff laws, Superposition, Thevenin, Norton & Maximum Power Transfer theorems.","Unit 2: AC Circuits":"RMS & average values, phasor representation, RLC series\/parallel, resonance, power factor.","Unit 3: Transformers":"Magnetic circuits, BH curve, equivalent circuit, losses, voltage regulation & efficiency.","Unit 4: Electrical Machines":"3-phase & 1-phase induction motors, DC machines, synchronous generators.","Unit 5: Electrical Installations":"LT switchgear: SFU, MCB, ELCB, MCCB, earthing & energy calculation."}},{"code":"100102","name":"Engineering Mathematics - I","credits":4,"type":"Theory","units":{"Unit 1: Calculus":"Rolle & Mean Value theorems, Taylor\/Maclaurin series, indeterminate forms, L'Hospital rule.","Unit 2: Sequences & Series":"Convergence tests, power series, Fourier series basics.","Unit 3: Multivariable Calculus":"Partial derivatives, total derivative, Jacobian, maxima\/minima, Lagrange multipliers.","Unit 4: Matrices":"Rank, inverse, linear systems, eigenvalues, eigenvectors, Cayley-Hamilton theorem."}},{"code":"100103","name":"Engineering Physics","credits":4,"type":"Theory","units":{"Unit 1: Wave Optics":"Interference, Young double slit, Newton rings, Michelson interferometer, diffraction.","Unit 2: Lasers & Fiber Optics":"Einstein A & B coefficients, He-Ne & CO2 lasers, optical fiber numerical aperture.","Unit 3: Quantum Mechanics":"Black body radiation, Compton effect, de-Broglie waves, Schrodinger wave equation."}},{"code":"100104","name":"Communicative English","credits":3,"type":"Theory","units":{"Unit 1: Grammar & Vocabulary":"Word formation, voice, narration, common errors.","Unit 2: Technical Writing":"Precis, report writing, formal emails, resume & presentation skills."}}],"2":[{"code":"100201","name":"Programming for Problem Solving (C)","credits":4,"type":"Theory","units":{"Unit 1: Algorithms & Flowcharts":"Flowchart, pseudocode, compilation, variables, data types, operators.","Unit 2: Branching & Loops":"if-else, switch, while, for, do-while, break & continue.","Unit 3: Arrays & Strings":"1D\/2D arrays, matrix operations, string handling functions, searching & sorting.","Unit 4: Functions & Recursion":"Call by value\/reference, passing arrays, recursive factorial\/Fibonacci.","Unit 5: Pointers, Structures & Files":"Pointers, dynamic memory allocation, structures, unions, file I\/O."}},{"code":"100202","name":"Engineering Mathematics - II","credits":4,"type":"Theory","units":{"Unit 1: Multiple Integrals":"Double & triple integrals, change of order, polar\/cylindrical coordinates.","Unit 2: Ordinary Differential Equations":"Exact, linear, Bernoulli, higher-order linear ODEs with constant coefficients.","Unit 3: Vector Calculus":"Gradient, divergence, curl, Green, Gauss divergence & Stokes theorems."}},{"code":"100203","name":"Engineering Chemistry","credits":4,"type":"Theory","units":{"Unit 1: Atomic & Molecular Structure":"MO theory, crystal field theory, band theory of solids.","Unit 2: Electrochemistry & Corrosion":"Nernst equation, batteries, fuel cells, corrosion prevention.","Unit 3: Polymers & Water Technology":"Hardness of water, EDTA method, biodegradable polymers."}},{"code":"100204","name":"Engineering Graphics & Workshop","credits":3,"type":"Practical","units":{"Unit 1: Projections":"Orthographic & isometric projections of points, lines, planes and solids.","Unit 2: Workshop Practices":"Fitting, carpentry, welding, sheet metal & CNC basics."}}],"3":[{"code":"104301","name":"Electronic Devices & Semiconductor Physics","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Energy bands, carrier transport, PN junction diode, BJT & MOSFET physics.","Unit 2: Analysis & Design":"LED, solar cell, photodiode & fabrication processes."}},{"code":"104302","name":"Digital System Design","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Boolean minimization, Quine-McCluskey, combinational & synchronous sequential circuits.","Unit 2: Analysis & Design":"Verilog HDL modeling, FSMs & FPGA architecture."}},{"code":"104303","name":"Network Theory","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Node\/mesh, Laplace transients, two-port networks & Foster\/Cauer synthesis.","Unit 2: Analysis & Design":"Resonance & magnetically coupled circuits."}},{"code":"104304","name":"Signals & Systems","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Continuous\/discrete LTI systems, Fourier, Laplace & Z-transforms.","Unit 2: Analysis & Design":"Sampling theorem & spectral analysis."}}],"4":[{"code":"104401","name":"Analog Circuits","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"BJT\/MOSFET multistage amplifiers, frequency response, feedback & power amplifiers.","Unit 2: Analysis & Design":"Oscillators, op-amp precision circuits & active filters."}},{"code":"104402","name":"Microprocessors & Microcontrollers","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"8086 architecture, memory segmentation, interrupts & 8255\/8253 interfacing.","Unit 2: Analysis & Design":"8051 & ARM Cortex-M embedded programming."}},{"code":"104403","name":"Analog & Digital Communication","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"AM, DSB-SC, SSB, FM, superheterodyne receivers & noise performance.","Unit 2: Analysis & Design":"PCM, DPCM, ASK, FSK, PSK, QAM & Shannon channel capacity."}},{"code":"104404","name":"Electromagnetic Waves","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Maxwell equations, wave propagation in dielectrics\/conductors & Poynting vector.","Unit 2: Analysis & Design":"Transmission lines, Smith chart & rectangular waveguides."}}],"5":[{"code":"104501","name":"Digital Signal Processing (DSP)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"DFT, radix-2 FFT, circular convolution & IIR\/FIR digital filter design.","Unit 2: Analysis & Design":"Quantization effects & DSP processor architectures."}},{"code":"104502","name":"Linear Control Systems","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Time-response, stability, root locus, Bode\/Nyquist & state-variable models.","Unit 2: Analysis & Design":"Lag\/lead compensators & controllability\/observability."}},{"code":"104503","name":"Computer Communication Networks","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Data link framing, Ethernet, IP routing, TCP\/UDP & network security.","Unit 2: Analysis & Design":"Wireless LANs & IoT protocols (MQTT, CoAP)."}}],"6":[{"code":"104601","name":"VLSI Design","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"CMOS inverter VTC, static\/dynamic power, stick diagrams & layout design rules.","Unit 2: Analysis & Design":"Combinational\/sequential CMOS logic, SRAM\/DRAM & ASIC flow."}},{"code":"104602","name":"Antenna & Wave Propagation","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Dipole, array factor, Yagi-Uda, parabolic dish & microstrip patch antennas.","Unit 2: Analysis & Design":"Ground, sky & space wave propagation."}},{"code":"104603","name":"Embedded Systems & IoT","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"RTOS scheduling, I2C\/SPI\/UART buses & sensor interfacing.","Unit 2: Analysis & Design":"Cloud IoT telemetry & edge deployment."}}],"7":[{"code":"104701","name":"Wireless & Mobile Communication","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Cellular frequency reuse, fading channels, CDMA, OFDM & 4G\/5G NR.","Unit 2: Analysis & Design":"MIMO & beamforming basics."}},{"code":"104702","name":"Optical Fiber \/ Microwave Engineering","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Optical fiber attenuation, dispersion, WDM, klystrons, magnetrons & S-parameters.","Unit 2: Analysis & Design":"Microwave passive components & directional couplers."}},{"code":"104703","name":"Industrial Training & Project - I","credits":4,"type":"Practical","units":{"Unit 1: Core Concepts":"Embedded\/VLSI\/RF design & simulation.","Unit 2: Analysis & Design":"Interim review."}}],"8":[{"code":"104801","name":"Satellite & Radar Systems","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Orbital mechanics, link budget, radar range equation & Doppler radar.","Unit 2: Analysis & Design":"GPS & remote sensing."}},{"code":"104802","name":"Major Project - II & Viva","credits":8,"type":"Practical","units":{"Unit 1: Core Concepts":"Hardware\/VLSI\/Communication project & thesis.","Unit 2: Analysis & Design":"BEU external viva-voce."}}]},"AI\/ML":{"1":[{"code":"100101","name":"Basic Electrical Engineering","credits":4,"type":"Theory","units":{"Unit 1: DC Circuits":"Kirchhoff laws, Superposition, Thevenin, Norton & Maximum Power Transfer theorems.","Unit 2: AC Circuits":"RMS & average values, phasor representation, RLC series\/parallel, resonance, power factor.","Unit 3: Transformers":"Magnetic circuits, BH curve, equivalent circuit, losses, voltage regulation & efficiency.","Unit 4: Electrical Machines":"3-phase & 1-phase induction motors, DC machines, synchronous generators.","Unit 5: Electrical Installations":"LT switchgear: SFU, MCB, ELCB, MCCB, earthing & energy calculation."}},{"code":"100102","name":"Engineering Mathematics - I","credits":4,"type":"Theory","units":{"Unit 1: Calculus":"Rolle & Mean Value theorems, Taylor\/Maclaurin series, indeterminate forms, L'Hospital rule.","Unit 2: Sequences & Series":"Convergence tests, power series, Fourier series basics.","Unit 3: Multivariable Calculus":"Partial derivatives, total derivative, Jacobian, maxima\/minima, Lagrange multipliers.","Unit 4: Matrices":"Rank, inverse, linear systems, eigenvalues, eigenvectors, Cayley-Hamilton theorem."}},{"code":"100103","name":"Engineering Physics","credits":4,"type":"Theory","units":{"Unit 1: Wave Optics":"Interference, Young double slit, Newton rings, Michelson interferometer, diffraction.","Unit 2: Lasers & Fiber Optics":"Einstein A & B coefficients, He-Ne & CO2 lasers, optical fiber numerical aperture.","Unit 3: Quantum Mechanics":"Black body radiation, Compton effect, de-Broglie waves, Schrodinger wave equation."}},{"code":"100104","name":"Communicative English","credits":3,"type":"Theory","units":{"Unit 1: Grammar & Vocabulary":"Word formation, voice, narration, common errors.","Unit 2: Technical Writing":"Precis, report writing, formal emails, resume & presentation skills."}}],"2":[{"code":"100201","name":"Programming for Problem Solving (C)","credits":4,"type":"Theory","units":{"Unit 1: Algorithms & Flowcharts":"Flowchart, pseudocode, compilation, variables, data types, operators.","Unit 2: Branching & Loops":"if-else, switch, while, for, do-while, break & continue.","Unit 3: Arrays & Strings":"1D\/2D arrays, matrix operations, string handling functions, searching & sorting.","Unit 4: Functions & Recursion":"Call by value\/reference, passing arrays, recursive factorial\/Fibonacci.","Unit 5: Pointers, Structures & Files":"Pointers, dynamic memory allocation, structures, unions, file I\/O."}},{"code":"100202","name":"Engineering Mathematics - II","credits":4,"type":"Theory","units":{"Unit 1: Multiple Integrals":"Double & triple integrals, change of order, polar\/cylindrical coordinates.","Unit 2: Ordinary Differential Equations":"Exact, linear, Bernoulli, higher-order linear ODEs with constant coefficients.","Unit 3: Vector Calculus":"Gradient, divergence, curl, Green, Gauss divergence & Stokes theorems."}},{"code":"100203","name":"Engineering Chemistry","credits":4,"type":"Theory","units":{"Unit 1: Atomic & Molecular Structure":"MO theory, crystal field theory, band theory of solids.","Unit 2: Electrochemistry & Corrosion":"Nernst equation, batteries, fuel cells, corrosion prevention.","Unit 3: Polymers & Water Technology":"Hardness of water, EDTA method, biodegradable polymers."}},{"code":"100204","name":"Engineering Graphics & Workshop","credits":3,"type":"Practical","units":{"Unit 1: Projections":"Orthographic & isometric projections of points, lines, planes and solids.","Unit 2: Workshop Practices":"Fitting, carpentry, welding, sheet metal & CNC basics."}}],"3":[{"code":"151301","name":"Data Structures & Algorithms","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Linear\/non-linear data structures, trees, heaps & graph traversal.","Unit 2: Analysis & Design":"Complexity analysis, hashing & sorting."}},{"code":"151302","name":"Python Programming for Data Science","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Python data structures, OOP, NumPy vectorization & Pandas DataFrames.","Unit 2: Analysis & Design":"Data cleaning, Matplotlib\/Seaborn visualization & file handling."}},{"code":"151303","name":"Linear Algebra & Probability for AI","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Vector spaces, eigenvalues, SVD & matrix calculus.","Unit 2: Analysis & Design":"Conditional probability, Bayes rule, distributions & hypothesis testing."}},{"code":"151304","name":"Digital Logic & Computer Architecture","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Boolean logic, combinational\/sequential circuits & CPU\/GPU architecture.","Unit 2: Analysis & Design":"Memory hierarchy & SIMD parallelism."}}],"4":[{"code":"151401","name":"Artificial Intelligence Foundations","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Informed\/uninformed search, A*, CSPs & adversarial game search.","Unit 2: Analysis & Design":"Propositional\/first-order logic, planning & probabilistic reasoning."}},{"code":"151402","name":"Database Management & Warehousing","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Relational model, SQL, normalization, transactions & indexing.","Unit 2: Analysis & Design":"NoSQL document stores, OLAP cubes & ETL pipelines."}},{"code":"151403","name":"Design & Analysis of Algorithms","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Divide & conquer, greedy, dynamic programming & graph optimization.","Unit 2: Analysis & Design":"Approximation & randomized algorithms."}},{"code":"151404","name":"Operating Systems","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Process scheduling, deadlocks, memory paging & Linux shell.","Unit 2: Analysis & Design":"Concurrency & multi-threading."}}],"5":[{"code":"151501","name":"Machine Learning","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Supervised regression\/classification, SVM, decision trees & ensemble bagging\/boosting.","Unit 2: Analysis & Design":"Unsupervised clustering, PCA, k-means & evaluation metrics."}},{"code":"151502","name":"Computer Networks & Distributed AI","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"TCP\/IP, REST APIs, distributed inference & model serving.","Unit 2: Analysis & Design":"Network security & edge AI."}},{"code":"151503","name":"Optimization Techniques for ML","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Convex optimization, SGD, Momentum, RMSProp & Adam.","Unit 2: Analysis & Design":"Regularization & hyperparameter tuning."}}],"6":[{"code":"151601","name":"Deep Learning & Neural Networks","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Backpropagation, CNNs, ResNets, RNNs, LSTMs & Transformers.","Unit 2: Analysis & Design":"Attention mechanisms, PyTorch\/TensorFlow training & transfer learning."}},{"code":"151602","name":"Natural Language Processing (NLP)","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"Tokenization, TF-IDF, Word2Vec, BERT & sequence-to-sequence models.","Unit 2: Analysis & Design":"Large Language Models, RAG & prompt engineering."}},{"code":"151603","name":"Computer Vision","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Image filtering, edge detection, SIFT, YOLO object detection & U-Net segmentation.","Unit 2: Analysis & Design":"Vision Transformers & OpenCV."}}],"7":[{"code":"151701","name":"Reinforcement Learning & Generative AI","credits":4,"type":"Theory","units":{"Unit 1: Core Concepts":"MDPs, Q-learning, Deep Q-Networks & Policy Gradients.","Unit 2: Analysis & Design":"GANs, VAEs, Diffusion models & AI ethics."}},{"code":"151702","name":"MLOps & Cloud Deployment","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Docker, model versioning, CI\/CD for ML & FastAPI inference.","Unit 2: Analysis & Design":"Monitoring drift & scaling."}},{"code":"151703","name":"Internship & AI Project - I","credits":4,"type":"Practical","units":{"Unit 1: Core Concepts":"Real-world ML dataset pipeline & model evaluation.","Unit 2: Analysis & Design":"Seminar review."}}],"8":[{"code":"151801","name":"Big Data & Scalable AI Systems","credits":3,"type":"Theory","units":{"Unit 1: Core Concepts":"Apache Spark MLlib, vector databases & distributed training.","Unit 2: Analysis & Design":"AI safety & governance."}},{"code":"151802","name":"Major AI Project - II & Viva","credits":8,"type":"Practical","units":{"Unit 1: Core Concepts":"End-to-end deployed AI application & thesis.","Unit 2: Analysis & Design":"External BEU viva-voce."}}]}};
+const BEU_ALL_BRANCHES = {"CSE":"Computer Science Engineering (CSE)","AI":"Computer Science Engineering (AI)","CS":"Computer Science Engineering (Cyber Security)","DS":"Computer Science Engineering (Data Science)","AIML":"Computer Science Engineering (AI & ML)","IOT":"Computer Science Engineering (IoT)","IOTCS":"IoT & Cyber Security including Block Chain Technology","NET":"Computer Science Engineering (Networks)","IT":"Information Technology (IT)","3DAG":"3-D Animation & Graphics","MC":"Mathematics & Computing","EE":"Electrical Engineering (EE)","EEE":"Electrical & Electronics Engineering (EEE)","ECE":"Electronics & Communication Engineering (ECE)","ACT":"Electronics & Communication Engineering (Advance Communication Technology)","VLSI":"Electronics Engineering (VLSI Design & Technology)","EIE":"Electronics & Instrumentation Engineering","ME":"Mechanical Engineering (ME)","MSME":"Mechanical & Smart Manufacturing Engineering","RA":"Robotics & Automation","CE":"Civil Engineering (CE)","CECA":"Civil Engineering with Computer Applications","PE":"Petrochemical Engineering","CHLT":"Chemical Engineering (Leather Technology)","CHPP":"Chemical Engineering (Plastic & Polymer)","WM":"Waste Management","AE":"Aeronautical Engineering","BRE":"Biomedical & Robotics Engineering","MTE":"Mechatronics Engineering","MIN":"Mining Engineering","CHE":"Chemical Engineering","FTS":"Fire Technology & Safety","FPP":"Food Processing & Preservation","FTM":"Food Technology & Management"};
+const BEU_DRIVE_SYLLABUS = {"1st":{"2018-2023":{"CE":"https://drive.google.com/file/d/1iRWghHRyCP6WPZ3Xoc0DdScIytir3xRn/preview","CSE":"https://drive.google.com/file/d/1EHpLPUo0_7086gFmk2WRZv2fMw93Jcdb/preview","EE":"https://drive.google.com/file/d/1BtS61CEIOidszDe5FLBVQUake_8RQZlK/preview","ECE":"https://drive.google.com/file/d/1t57gqcXtYajz6p5q6FXtcBVPb-mUgX1m/preview","ME":"https://drive.google.com/file/d/1gyWaJKhhcZNmSF9WlWfqRXfnTeA87hvY/preview"},"2024-2028":{"CE":"https://drive.google.com/file/d/14NN8F3swGfjkbsOGurURSkiE-hsR2j-o/preview","CECA":"https://drive.google.com/file/d/1-Cfb84lO8dRtFGo1gt3cnQYL_TTBxAul/preview","CSE":"https://drive.google.com/file/d/1Zp-UAEgj72UstczPS_wSIBtlPU48USal/preview","IOT":"https://drive.google.com/file/d/1TldGBNBWl1hfn7faKNgBK12BjDjXV7hE/preview","EE":"https://drive.google.com/file/d/1dZCtmM7w3H9dRpsWMlDhhJZNvFOiA1up/preview","ECE":"https://drive.google.com/file/d/14cLD5aiYQp_2U3qKN16pa7U4fowBMg3J/preview","ME":"https://drive.google.com/file/d/1mjC8PqyEFIc1_27QQxtAb3V1i3ota7y_/preview","AI":"https://drive.google.com/file/d/10jbUuttq5qN0Tv7LTkk4dWCrZGgbUZ10/preview","EEE":"https://drive.google.com/file/d/1ln6j3gvoi1NlDzsIcNIJqX_j3Vntt6og/preview"},"2026-2030":{"CSE":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","AI":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","CS":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","DS":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","AIML":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","IOT":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","IOTCS":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","NET":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","IT":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","3DAG":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","MC":"https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview","EE":"https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview","EEE":"https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview","ECE":"https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview","ACT":"https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview","VLSI":"https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview","EIE":"https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview","ME":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","MSME":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","RA":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","CE":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","CECA":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","PE":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","CHLT":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","CHPP":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","WM":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","AE":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","BRE":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","MTE":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","MIN":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","CHE":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","FTS":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","FPP":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview","FTM":"https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview"}},"2nd":{"2018-2023":{"CE":"https://drive.google.com/file/d/1jW97lTtufHT26vkRP6KISUiKWSYe6F3o/preview","CSE":"https://drive.google.com/file/d/16JynS8hA5JtsSlIc3-HBUPqI9o1F2ziN/preview","EE":"https://drive.google.com/file/d/1CrAHd-0bwzESjiLtb-AQwOeKtopyiJm9/preview","ECE":"https://drive.google.com/file/d/1eJQJy3I853QoqfNzOT5XFUgncJKxbnv6/preview","ME":"https://drive.google.com/file/d/1xwhvlJIQJRCqKLCPTKeOOdjzkUgr8S5U/preview"},"2024-2028":{"CE":"https://drive.google.com/file/d/1ZkNFpkEOTMNInIv4ghkzbs2zbuzCzTqY/preview","CECA":"https://drive.google.com/file/d/1TATbnKe4bf4JEMDGC5BjJ_TG8TdMgsj8/preview","CSE":"https://drive.google.com/file/d/15Y2Vsq8xe3Cl2Sc4BcXtL4XQMsqwKIFh/preview","IOT":"https://drive.google.com/file/d/1iRpJ1SB_KyGgn84MqLZMutHnCHNTsYWk/preview","EE":"https://drive.google.com/file/d/1wgmEj8RSBWleYUZ1JjzD7tICuiQgJEDW/preview","ECE":"https://drive.google.com/file/d/1THqchJygHP7BVVQjj-kf4YmMHBrjfA_x/preview","ME":"https://drive.google.com/file/d/1m_OdT4lGAZxSXuQUwwk_xvxHagzdrZR7/preview","AI":"https://drive.google.com/file/d/10jbUuttq5qN0Tv7LTkk4dWCrZGgbUZ10/preview","EEE":"https://drive.google.com/file/d/1bITJj9vnRPaB3SZjvzzuT1RwWXxuQDoE/preview"}},"3rd":{"2018-2023":{"CE":"https://drive.google.com/file/d/1IS4EV9JvOfoLW3cYRW7U-qBkXyRAvFlD/preview","CSE":"https://drive.google.com/file/d/1ZlU22NFGirTuV01jKYiG9zdSU_IO29-t/preview","EE":"https://drive.google.com/file/d/1D2gAZlW299s9f60wcdicGSZK7DpZVXkc/preview","ECE":"https://drive.google.com/file/d/1auOpeh5UX4E23rnxIQo1K9TdFrqSXrm0/preview","ME":"https://drive.google.com/file/d/1XE_l1tfHGZHMDIxU6KNlcjlqiKxKN-ZW/preview"},"2024-2028":{"CE":"https://drive.google.com/file/d/1ZVvgt57PZxEjMz-9JG_d-98uOQ-wD0DK/preview","CECA":"https://drive.google.com/file/d/13y_SZNeQHPYssRGGGcblMfw0gKJH6VKi/preview","CSE":"https://drive.google.com/file/d/18tjQnI2qGtbSzRWEp08KqKY4gDvE25em/preview","IOT":"https://drive.google.com/file/d/1DyoqlnntdtG-RA0ET1wH4FrR-DOB3mtF/preview","EE":"https://drive.google.com/file/d/1nKpL1rXXa7EGJqbvDkmEem1uh74QWjOU/preview","ECE":"https://drive.google.com/file/d/1kWy1_zhggLM9U4jrkTzGWNdLcE-4QXMr/preview","ME":"https://drive.google.com/file/d/1UFZLtpjIdwiyE9b6BNWfvStfHQztmr1a/preview","AI":"https://drive.google.com/file/d/1FK1TstNUQxdTNUNr7Hf4pWq_rBuCg5wr/preview","EEE":"https://drive.google.com/file/d/18IodWCERPmSl0w1JvD38IuOBy0ec18sw/preview"}},"4th":{"2018-2023":{"CE":"https://drive.google.com/file/d/17w5zTFNaWUOg7S_vUrqW_AxtMyf7bPdU/preview","CSE":"https://drive.google.com/file/d/1ODCj6Omx6dUuHR-Cmwh4iu37TaMQyTLn/preview","EE":"https://drive.google.com/file/d/1G-cJOckwjZRoaDz0Nnw-CphpqBcZztA7/preview","ECE":"https://drive.google.com/file/d/1nkfp0xRno6_ybJSWqZ6_ryiwI4aNsjXh/preview","ME":"https://drive.google.com/file/d/1LoOVU0xZ9kkANCFNMmZbsWhgquoDbPgW/preview"},"2024-2028":{"CE":"https://drive.google.com/file/d/1AOACuILpQMndXZupNww7GZPwfQjBBRxO/preview","CECA":"https://drive.google.com/file/d/1YreInxuoPhNd29f3gBJeRKtO5_zAK-vB/preview","CSE":"","CS":"https://drive.google.com/file/d/1OuA5RGlT16CQRU-DEnDzIDYHoQY7lmFB/preview","EE":"https://drive.google.com/file/d/1BCJ8zrbXmVMS69iAWu7wncgcpxWsqZHy/preview","ECE":"","ME":"","EEE":"https://drive.google.com/file/d/1yu4YGubPYEGud6TL0wPyNaHKMz12BFzo/preview"}},"5th":{"2018-2023":{"CE":"https://drive.google.com/file/d/1tGXDItZ5g-AsnsXN0KmMifbA36vgxA0C/preview","CSE":"https://drive.google.com/file/d/1SZdAT8a1vrIfrMPYjl0Q-0cc3hBba3z3/preview","EE":"https://drive.google.com/file/d/1hvmVpLY3fwqfKPCBktk78Jdb1JJnfOL2/preview","ECE":"https://drive.google.com/file/d/1dJV_E7tPdhmmA7IutIDeaDMz3rxYb9XR/preview","ME":"https://drive.google.com/file/d/1FW1-YDLvthfdG52szzsLzTIU9DOI03bc/preview"},"2024-2028":{"CE":"https://drive.google.com/file/d/1zplxNkclO9vL0hqaR_VoeD2gpMrzzFHi/preview","CSE":"https://drive.google.com/file/d/1rHe9jjmyQnJTPiedYeQIGFTRHRBY9L5v/preview","IOT":"https://drive.google.com/file/d/1QHN-vWd0q6IG8FqYMU2-0t_PYmvjK7B5/preview","CECA":"https://drive.google.com/file/d/1MDutfNnAH4q--uWtvm9pAccqenLh1rib/preview","EE":"https://drive.google.com/file/d/1-xBDdIrwWc_wz71toL_zbGSnxKbXOfE0/preview","ECE":"https://drive.google.com/file/d/1MHmOfqd7MgTA6qw2qCFLUkBpau_iXk90/preview","ME":"https://drive.google.com/file/d/1aBKZP3P9Ttni0RPa-HWK6yi1vND1_KlL/preview","EEE":"https://drive.google.com/file/d/1gMpqxR1k5W9FxumGN94-yJ196XtXp3N1/preview"}},"6th":{"2018-2023":{"CE":"https://drive.google.com/file/d/1MxzSoTSdMgCvgCPiDFsDjVuu4QaJCQge/preview","CSE":"https://drive.google.com/file/d/1ckXxGY5kdHmxlAIGsq-NfDskA4Mj_xQj/preview","EE":"https://drive.google.com/file/d/1obhgEQmyRzDg1XPG7Gc6u5SyMugXN9bn/preview","ECE":"https://drive.google.com/file/d/1reUmWqura-4UnEx7tpjv6wANADxvW_lc/preview","ME":"https://drive.google.com/file/d/19UDBkvdYqgMqRzV_Fgre8vq8utOapy2q/preview"},"2024-2028":{"CE":"","CECA":"https://drive.google.com/file/d/1COtOYqc5lxyWkB_CHlBGa0HsqC318qb_/preview","CSE":"https://drive.google.com/file/d/1ckXxGY5kdHmxlAIGsq-NfDskA4Mj_xQj/preview","EE":"https://drive.google.com/file/d/1obhgEQmyRzDg1XPG7Gc6u5SyMugXN9bn/preview","ECE":"https://drive.google.com/file/d/1reUmWqura-4UnEx7tpjv6wANADxvW_lc/preview","ME":"https://drive.google.com/file/d/1QCpGOtY_LtwM8ZAnwQLStXTYc6q53tCc/preview","EEE":"https://drive.google.com/file/d/1JLMI0iZj1VmuLWGb8AeSEPH3WS-5w2cg/preview"}},"7th":{"2018-2023":{"CE":"https://drive.google.com/file/d/1Qy64E3CCdfhQvD8PaihwPDFVz2FwDqGr/preview","CSE":"https://drive.google.com/file/d/1uW4HVIaLErhWIyj36Lday4JMH1ZfuLEp/preview","EE":"https://drive.google.com/file/d/1ey1jhsveL-eO0gc0FgwlNs7U05qRQHp5/preview","ECE":"https://drive.google.com/file/d/1aDSSzOz8kWsmO0oJV7Z5CZ2lnCXReEqq/preview","ME":"https://drive.google.com/file/d/1kMv43ZFJMctH_iRYbI230GCNN4UkZYud/preview"},"2024-2028":{"CE":"","CECA":"https://drive.google.com/file/d/1tbG3IzwCMH4hPWRN94Wl8y2cT93IwN0n/preview","CSE":"https://drive.google.com/file/d/1uW4HVIaLErhWIyj36Lday4JMH1ZfuLEp/preview","EE":"https://drive.google.com/file/d/1ey1jhsveL-eO0gc0FgwlNs7U05qRQHp5/preview","ECE":"https://drive.google.com/file/d/1aDSSzOz8kWsmO0oJV7Z5CZ2lnCXReEqq/preview","ME":"https://drive.google.com/file/d/11YjrIW6xbq2fP4RMOIDfYjs6IWj5egYN/preview","EEE":"https://drive.google.com/file/d/1DRdr-0sIwWWGZrHpjvwX-RZnNkpwHqBY/preview"}},"8th":{"2018-2023":{"EE":"https://drive.google.com/file/d/1BwL_f3KCmWzuEulEth3G3hQw5sxLvBOy/preview","ME":"https://drive.google.com/file/d/1PPkfTohITDMkIFNuw836gSOSUjCFtt3n/preview","CE":"https://drive.google.com/file/d/1DV6rPVbPYfuPehfUlg6sKlaw-VkcwEuq/preview"},"2024-2028":{"EE":"https://drive.google.com/file/d/1BwL_f3KCmWzuEulEth3G3hQw5sxLvBOy/preview","CECA":"https://drive.google.com/file/d/1zab7wtuO15gQ0GOgxlI3pUp3k3qV1aLS/preview","ME":"https://drive.google.com/file/d/17kkis9xvs3GVZP9ZODKwTrwhC0c8ES56/preview","CE":"","EEE":"https://drive.google.com/file/d/1XgV-odcAmj6gy74t4w8O-6W6O8wNor5C/preview"}}};
+const BEU_HOLIDAYS_FALLBACK = [{"date":"2026-01-26","event":"Republic Day (University Closed)","type":"Holiday"},{"date":"2026-02-02","event":"Vasant Panchami / Saraswati Puja","type":"Holiday"},{"date":"2026-03-04","event":"Holi / Dol Yatra Vacation","type":"Holiday"},{"date":"2026-03-22","event":"Bihar Diwas (State Holiday)","type":"Holiday"},{"date":"2026-03-27","event":"Ram Navami","type":"Holiday"},{"date":"2026-04-14","event":"Dr. B.R. Ambedkar Jayanti","type":"Holiday"},{"date":"2026-05-01","event":"May Day / Labour Day","type":"Holiday"},{"date":"2026-06-01","event":"Summer Vacation & Industrial Internship Window","type":"Academic"},{"date":"2026-08-15","event":"Independence Day","type":"Holiday"},{"date":"2026-09-04","event":"Janmashtami","type":"Holiday"},{"date":"2026-10-02","event":"Gandhi Jayanti","type":"Holiday"},{"date":"2026-10-17","event":"Durga Puja / Dussehra Vacation","type":"Holiday"},{"date":"2026-11-08","event":"Diwali & Chhath Puja Mahaparv Vacation","type":"Holiday"},{"date":"2026-12-25","event":"Christmas Day & Winter Break","type":"Holiday"}];
+
+const BEU_CREDIT_MAP = [21, 21, 22, 22, 22, 22, 20, 20];
+const BEU_HUB_CACHE_KEY = 'beu_live_hub_cache_v1';
+let BEU_LIVE_HUB = {
+  synced_at: '',
+  notices: [
+    { title: 'BEU Patna Official Notice Board & Exam Schedules', category: 'Official', date: '2026', link: 'https://beu-bih.ac.in/notice-borad' }
+  ],
+  calendar_schedules: [],
+  holidays: BEU_HOLIDAYS_FALLBACK || [],
+  results: [
+    { exam_name: 'BEU Official Published Semester Results Portal', publish_date: 'Live', link: 'https://beu-bih.ac.in/result-one' }
+  ],
+  featured_courses: [
+    { id: 1, title: 'Basic Electrical Engineering (BEE)', category: 'BEU Sem 1/2', demo_youtube: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
+  ]
+};
+
+function getBeuCfg() {
+  const cfg = window.BEU_APP_CONFIG || {};
+  const baseApp = String(cfg.appUrl || 'https://beu-bihar-app.onrender.com').replace(/\/+$/, '');
+  return {
+    baseApp,
+    downloadUrl: cfg.downloadUrl || (baseApp + '/login.php?tab=signup'),
+    telegramUrl: cfg.telegramUrl || 'https://t.me/beubihar',
+    whatsappUrl: cfg.whatsappUrl || 'https://chat.whatsapp.com/',
+    popupEnabled: cfg.popupEnabled !== false,
+    popupDelayMs: Number(cfg.popupDelayMs || 4500),
+    popupCooldownDays: Number(cfg.popupCooldownDays || 7),
+    popupTitle: cfg.popupTitle || 'Unlock BEU Bihar Student App',
+    popupDesc: cfg.popupDesc || '',
+    popupCtaText: cfg.popupCtaText || 'Open BEU App Free'
+  };
+}
+
+function applyCommunityLinks() {
+  const c = getBeuCfg();
+  document.querySelectorAll('.js-tg-link').forEach(a => { a.href = c.telegramUrl; });
+  document.querySelectorAll('.js-wa-link').forEach(a => { a.href = c.whatsappUrl; });
+}
+
+function renderLiveHomeStrip() {
+  const nEl = document.getElementById('home_live_notices');
+  const hEl = document.getElementById('home_live_holidays');
+  const rEl = document.getElementById('home_live_results');
+  if (nEl) {
+    const items = (BEU_LIVE_HUB.notices || []).slice(0, 3);
+    nEl.innerHTML = items.map(n => `
+      <a class="live-item" href="${escHtml(n.source_url || n.link || 'https://beu-bih.ac.in/notice-borad')}" target="_blank" rel="noopener">
+        <span>${escHtml(n.title)}</span>
+        <small style="color:#38bdf8;flex-shrink:0;">${escHtml((n.date || '').slice(0, 10) || 'New')}</small>
+      </a>`).join('') || '<div class="live-item"><span>No notices yet</span></div>';
+  }
+  if (hEl) {
+    const hols = (BEU_LIVE_HUB.holidays || BEU_HOLIDAYS_FALLBACK || []).slice(0, 3);
+    hEl.innerHTML = hols.map(h => `
+      <div class="live-item">
+        <span>${escHtml(h.event || h.occasion || h.title || '')}</span>
+        <small style="color:#67e8f9;flex-shrink:0;">${escHtml(h.date || '')}</small>
+      </div>`).join('');
+  }
+  if (rEl) {
+    const res = (BEU_LIVE_HUB.results || []).slice(0, 3);
+    rEl.innerHTML = res.map(r => `
+      <a class="live-item" href="${escHtml(r.portal_url || r.link || 'https://beu-bih.ac.in/result-one')}" target="_blank" rel="noopener">
+        <span>${escHtml(r.exam_name || r.title || '')}</span>
+        <small style="color:#34d399;flex-shrink:0;">View</small>
+      </a>`).join('');
+  }
+}
+
+async function refreshBeuLiveHub(force) {
+  const c = getBeuCfg();
+  if (!force) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(BEU_HUB_CACHE_KEY) || 'null');
+      if (cached && cached.ts && (Date.now() - cached.ts) < 900000 && cached.data) {
+        BEU_LIVE_HUB = Object.assign({}, BEU_LIVE_HUB, cached.data);
+        renderLiveHomeStrip();
+        return BEU_LIVE_HUB;
+      }
+    } catch (e) {}
+  }
+  try {
+    const url = c.baseApp + '/api/public_beu_hub.php' + (force ? '?refresh=1' : '');
+    const res = await fetch(url, { mode: 'cors' });
+    if (res.ok) {
+      const json = await res.json();
+      if (json && json.ok) {
+        BEU_LIVE_HUB = Object.assign({}, BEU_LIVE_HUB, json);
+        if (json.community) {
+          document.querySelectorAll('.js-tg-link').forEach(a => { a.href = json.community.telegram_url || c.telegramUrl; });
+          document.querySelectorAll('.js-wa-link').forEach(a => { a.href = json.community.whatsapp_url || c.whatsappUrl; });
+        }
+        try { localStorage.setItem(BEU_HUB_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: json })); } catch (e) {}
+        renderLiveHomeStrip();
+      }
+    }
+  } catch (e) {
+    renderLiveHomeStrip();
+  }
+  return BEU_LIVE_HUB;
+}
+
+(function() {
+  const cfg = getBeuCfg();
+  const baseApp = cfg.baseApp;
+
+  if (localStorage.getItem('beu_blog_theme') === 'light') {
+    document.documentElement.classList.remove('dark');
+  }
+
+  // 1. Smart App Redirect Router (?app=... or ?go=...)
+  const qs = new URLSearchParams(window.location.search);
+  const appAction = qs.get('app') || qs.get('go');
+  if (appAction) {
+    const routes = {
+      courses: '/course.php',
+      login: '/login.php',
+      signup: '/login.php?tab=signup',
+      buy: '/buy.php?course_id=' + encodeURIComponent(qs.get('id') || '1'),
+      watch: '/watch.php?course_id=' + encodeURIComponent(qs.get('id') || '1'),
+      syllabus: '/syllabus.php',
+      results: '/results.php',
+      notices: '/notices.php',
+      app: '/index.php'
+    };
+    window.location.replace(baseApp + (routes[appAction] || '/index.php'));
+    return;
+  }
+
+  const hdrBtn = document.getElementById('hdr_app_btn');
+  const botBtn = document.getElementById('bot_app_link');
+  if (hdrBtn) hdrBtn.href = baseApp + '/';
+  if (botBtn) botBtn.href = baseApp + '/course.php';
+  applyCommunityLinks();
+  renderLiveHomeStrip();
+  refreshBeuLiveHub(false);
+
+  // 2. First-Time Visitor Popup (Strictly ONCE per cooldownDays)
+  if (cfg.popupEnabled) {
+    const key = 'beu_welcome_seen_ts';
+    const lastSeen = parseInt(localStorage.getItem(key) || '0', 10);
+    const cooldownMs = cfg.popupCooldownDays * 86400 * 1000;
+    if (!lastSeen || (Date.now() - lastSeen) > cooldownMs) {
+      setTimeout(() => {
+        const pop = document.getElementById('welcome_popup');
+        if (!pop) return;
+        document.getElementById('wp_title').textContent = cfg.popupTitle;
+        document.getElementById('wp_desc').textContent = cfg.popupDesc;
+        const cta = document.getElementById('wp_cta');
+        cta.href = cfg.downloadUrl;
+        cta.textContent = cfg.popupCtaText + ' \u2192';
+        pop.classList.add('open');
+        localStorage.setItem(key, String(Date.now()));
+      }, cfg.popupDelayMs);
+    }
+  }
+
+  // 3. Reading Progress Bar & Single Article Features
+  const articleBody = document.getElementById('article_body');
+  if (articleBody) {
+    const pb = document.getElementById('read_progress');
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      if (pb && max > 0) pb.style.width = Math.min(100, (h.scrollTop / max) * 100) + '%';
+    }, { passive: true });
+
+    const rawHtml = articleBody.innerHTML;
+    if (/\[BEU_COURSE\]/.test(rawHtml)) {
+      articleBody.innerHTML = rawHtml.replace(/\[BEU_COURSE\][\s\S]*?\[\/BEU_COURSE\]/g, '');
+    }
+
+    const words = (articleBody.textContent || '').trim().split(/\s+/).filter(Boolean).length;
+    const rtBadge = document.getElementById('read_time_badge');
+    if (rtBadge && words > 20) rtBadge.innerHTML = '<i class="far fa-clock"></i> ' + Math.max(1, Math.ceil(words / 200)) + ' min read';
+
+    const headings = articleBody.querySelectorAll('h2, h3');
+    const tocBox = document.getElementById('auto_toc');
+    const tocList = document.getElementById('auto_toc_list');
+    if (tocBox && tocList && headings.length >= 2) {
+      let liHtml = '';
+      headings.forEach((hd, i) => {
+        if (!hd.id) hd.id = 'sec_' + i;
+        liHtml += `<li><a href="#${hd.id}">${escHtml(hd.textContent)}</a></li>`;
+      });
+      tocList.innerHTML = liHtml;
+      tocBox.style.display = 'block';
+    }
+
+    const wa = document.getElementById('wa_share');
+    const tg = document.getElementById('tg_share');
+    const pageUrl = encodeURIComponent(window.location.href);
+    const pageTitle = encodeURIComponent(document.title);
+    if (wa) wa.href = 'https://api.whatsapp.com/send?text=' + pageTitle + '%20' + pageUrl;
+    if (tg) tg.href = 'https://t.me/share/url?url=' + pageUrl + '&text=' + pageTitle;
+
+    syncBookmarkButton();
+
+    const bridgeLink = document.getElementById('bridge_cta_link');
+    const labelLinks = document.querySelectorAll('#post_labels_wrap a');
+    if (bridgeLink && labelLinks.length) {
+      const firstLabel = labelLinks[0].textContent.trim();
+      bridgeLink.href = baseApp + '/course.php?search=' + encodeURIComponent(firstLabel);
+
+      fetch('/feeds/posts/summary/-/' + encodeURIComponent(firstLabel) + '?alt=json&max-results=5')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          const entries = (data && data.feed && data.feed.entry) || [];
+          const grid = document.getElementById('related_posts_grid');
+          const box = document.getElementById('related_posts_box');
+          if (!grid || !box) return;
+          const curUrl = window.location.href.split('?')[0].split('#')[0];
+          const items = entries.map(e => {
+            const alt = (e.link || []).find(l => l.rel === 'alternate');
+            return { title: (e.title && e.title.$t) || '', url: alt ? alt.href : '' };
+          }).filter(x => x.url && x.url !== curUrl).slice(0, 4);
+          if (items.length) {
+            grid.innerHTML = items.map(it => `<a class="glass" style="padding:12px 14px;font-size:13px;font-weight:700;color:#fff;display:block;" href="${escHtml(it.url)}">${escHtml(it.title)}</a>`).join('');
+            box.style.display = 'block';
+          }
+        }).catch(() => {});
+    }
+  }
+})();
+
+function toggleGlassTheme() {
+  document.documentElement.classList.toggle('dark');
+  localStorage.setItem('beu_blog_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+}
+
+function toggleMobileDrawer() {
+  document.getElementById('drawer_backdrop').classList.toggle('open');
+  document.getElementById('mobile_drawer').classList.toggle('open');
+}
+
+function dismissWelcomePopup() {
+  document.getElementById('welcome_popup').classList.remove('open');
+  localStorage.setItem('beu_welcome_seen_ts', String(Date.now()));
+}
+
+let curBodyFontPx = 15;
+function resizePostFont(delta) {
+  const b = document.getElementById('article_body');
+  if (!b) return;
+  curBodyFontPx = Math.max(13, Math.min(20, curBodyFontPx + delta));
+  b.style.fontSize = curBodyFontPx + 'px';
+}
+
+function getBookmarks() {
+  try { return JSON.parse(localStorage.getItem('beu_bookmarks') || '[]'); } catch { return []; }
+}
+function syncBookmarkButton() {
+  const btn = document.getElementById('bm_btn');
+  if (!btn) return;
+  const url = window.location.href.split('#')[0];
+  const saved = getBookmarks().some(x => x.url === url);
+  btn.innerHTML = saved
+    ? '<i class="fas fa-bookmark" style="color:#fbbf24"></i> Saved'
+    : '<i class="far fa-bookmark" style="color:#fbbf24"></i> Save Post';
+}
+function toggleBookmarkCurrentPost() {
+  const url = window.location.href.split('#')[0];
+  let list = getBookmarks();
+  if (list.some(x => x.url === url)) {
+    list = list.filter(x => x.url !== url);
+  } else {
+    const titleEl = document.querySelector('h1.post-title');
+    list.unshift({ title: titleEl ? titleEl.textContent.trim() : document.title, url });
+    list = list.slice(0, 30);
+  }
+  localStorage.setItem('beu_bookmarks', JSON.stringify(list));
+  syncBookmarkButton();
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function closeToolsModal() {
+  document.getElementById('tools_modal').classList.remove('open');
+}
+
+function previewSyllabusPdf(driveUrl, label) {
+  const frameBox = document.getElementById('blog_pdf_preview_box');
+  if (!frameBox) return;
+  frameBox.style.display = 'block';
+  frameBox.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+      <strong style="font-size:12px;color:#67e8f9;">${escHtml(label)}</strong>
+      <div style="display:flex;gap:6px;">
+        <a class="pill" href="${escHtml(driveUrl)}" target="_blank" rel="noopener">Open in Drive</a>
+        <button class="pill" type="button" onclick="document.getElementById('blog_pdf_preview_box').style.display='none';document.getElementById('blog_pdf_preview_box').innerHTML='';">Close PDF</button>
+      </div>
+    </div>
+    <iframe src="${escHtml(driveUrl)}" style="width:100%;height:420px;border:0;border-radius:12px;background:#0f172a;" allow="autoplay"></iframe>`;
+  frameBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function openToolsModal(mode, branch, sem, subTab) {
+  const modal = document.getElementById('tools_modal');
+  const body = document.getElementById('tools_modal_body');
+  const cfg = getBeuCfg();
+
+  if (mode === 'saved') {
+    const bms = getBookmarks();
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:10px;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:17px;color:#fff;">Saved PYQs &amp; Notes (${bms.length})</h2>
+        <button class="pill" onclick="closeToolsModal()">Close</button>
+      </div>
+      ${bms.length ? bms.map(b => `<div class="glass" style="padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;"><a href="${escHtml(b.url)}" style="font-size:13px;font-weight:700;color:#fff;">${escHtml(b.title)}</a><button class="pill" onclick="localStorage.setItem('beu_bookmarks', JSON.stringify(getBookmarks().filter(x=>x.url!=='${escHtml(b.url)}')));openToolsModal('saved')">Remove</button></div>`).join('') : '<p style="font-size:13px;color:#94a3b8;">No saved posts yet. Open any PYQ/Note and tap Save Post.</p>'}`;
+
+  } else if (mode === 'calc') {
+    const activeTab = subTab || 'cgpa';
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:16px;color:#fff;">BEU Calculators Suite (Beuzone + AICTE Formula)</h2>
+          <p style="margin:2px 0 0;font-size:11px;color:#67e8f9;">Official BEU % = (CGPA - 0.75) &times; 10 &bull; Sem 1-8 Credits: 21,21,22,22,22,22,20,20</p>
+        </div>
+        <button class="pill" onclick="closeToolsModal()">Close</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="${activeTab==='cgpa'?'btn-glow':'pill'}" style="padding:6px 11px;font-size:11px;" onclick="openToolsModal('calc',null,1,'cgpa')">CGPA &rarr; %</button>
+        <button class="${activeTab==='sem'?'btn-glow':'pill'}" style="padding:6px 11px;font-size:11px;" onclick="openToolsModal('calc',null,1,'sem')">Sem 1-8 CGPA</button>
+        <button class="${activeTab==='sgpa'?'btn-glow':'pill'}" style="padding:6px 11px;font-size:11px;" onclick="openToolsModal('calc',null,1,'sgpa')">Subject SGPA</button>
+        <button class="${activeTab==='target'?'btn-glow':'pill'}" style="padding:6px 11px;font-size:11px;" onclick="openToolsModal('calc',null,1,'target')">Target CGPA</button>
+        <button class="${activeTab==='att'?'btn-glow':'pill'}" style="padding:6px 11px;font-size:11px;" onclick="openToolsModal('calc',null,1,'att')">75% Attendance</button>
+        <button class="${activeTab==='drive'?'btn-glow':'pill'}" style="padding:6px 11px;font-size:11px;" onclick="openToolsModal('calc',null,1,'drive')">Drive Link Tool</button>
+      </div>
+      <div id="blog_calc_panel" class="glass" style="padding:14px;"></div>`;
+    renderBlogCalcPanel(activeTab);
+
+  } else if (mode === 'notices') {
+    const tab = subTab || 'all';
+    const notices = BEU_LIVE_HUB.notices || [];
+    const hols = BEU_LIVE_HUB.holidays || BEU_HOLIDAYS_FALLBACK || [];
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:16px;color:#fff;">BEU Notices &amp; 2026 Holiday Calendar</h2>
+          <p style="margin:2px 0 0;font-size:11px;color:#67e8f9;">Synced from beu-bih.ac.in ${BEU_LIVE_HUB.synced_at ? ('&bull; ' + escHtml(BEU_LIVE_HUB.synced_at)) : ''}</p>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-glow" style="padding:6px 11px;" onclick="refreshBeuLiveHub(true).then(()=>openToolsModal('notices','CSE',1,'${tab}'))">Refresh</button>
+          <button class="pill" onclick="closeToolsModal()">Close</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="${tab==='all'?'btn-glow':'pill'}" onclick="openToolsModal('notices','CSE',1,'all')">Official Notices (${notices.length})</button>
+        <button class="${tab==='holidays'?'btn-glow':'pill'}" onclick="openToolsModal('notices','CSE',1,'holidays')">2026 Holidays (${hols.length})</button>
+      </div>
+      ${tab === 'holidays'
+        ? `<div class="table-scroll"><table class="beu-tbl"><thead><tr><th>Date</th><th>Occasion</th><th>Type</th></tr></thead><tbody>${hols.map(h=>`<tr><td>${escHtml(h.date)}</td><td style="font-weight:700;color:#fff;">${escHtml(h.event || h.occasion || h.title)}</td><td><span class="pill" style="padding:2px 8px;font-size:10px;">${escHtml(h.type || 'Holiday')}</span></td></tr>`).join('')}</tbody></table></div>`
+        : `<div style="display:grid;gap:8px;">${notices.slice(0, 20).map(n => `<div class="glass" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><span style="font-size:10px;color:#38bdf8;font-weight:800;">${escHtml(n.category || 'BEU')} &bull; ${escHtml(n.date || '')}</span><div style="font-size:13px;font-weight:700;color:#fff;">${escHtml(n.title)}</div></div><a class="pill" href="${escHtml(n.source_url || n.link || 'https://beu-bih.ac.in/notice-borad')}" target="_blank" rel="noopener">Open</a></div>`).join('')}</div>`}`;
+
+  } else if (mode === 'results') {
+    const resList = BEU_LIVE_HUB.results || [];
+    const fcList = BEU_LIVE_HUB.featured_courses || [];
+    const sampleDrive = 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview';
+    const sampleYt = 'https://www.youtube-nocookie.com/embed/rfscVS0vtbw?rel=0&modestbranding=1';
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:16px;color:#fff;">Published BEU Results &amp; Sample Lecture/PDF Check</h2>
+          <p style="margin:2px 0 0;font-size:11px;color:#67e8f9;">Auto-fetched BEU Patna exam results &amp; verified working Video/PDF links</p>
+        </div>
+        <button class="pill" onclick="closeToolsModal()">Close</button>
+      </div>
+      <div class="modal-grid-2" style="margin-bottom:14px;">
+        <div class="glass" style="padding:12px;">
+          <strong style="font-size:12px;color:#38bdf8;display:block;margin-bottom:6px;"><i class="fas fa-play-circle"></i> Live Video Player Test (YouTube)</strong>
+          <iframe src="${sampleYt}" style="width:100%;height:190px;border:0;border-radius:10px;" allowfullscreen="allowfullscreen"></iframe>
+        </div>
+        <div class="glass" style="padding:12px;">
+          <strong style="font-size:12px;color:#34d399;display:block;margin-bottom:6px;"><i class="fas fa-file-pdf"></i> Live PDF Viewer Test (BEU 1st Sem)</strong>
+          <iframe src="${sampleDrive}" style="width:100%;height:190px;border:0;border-radius:10px;background:#0f172a;"></iframe>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+        <strong style="font-size:13px;color:#fbbf24;">Recent Published Results (beu-bih.ac.in)</strong>
+        <a class="btn-glow" href="https://beu-bih.ac.in/result-one" target="_blank" rel="noopener">Official Result Portal</a>
+      </div>
+      <div style="display:grid;gap:8px;margin-bottom:14px;">
+        ${resList.slice(0, 12).map(r => `<div class="glass" style="padding:11px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><strong style="font-size:12px;color:#fff;display:block;">${escHtml(r.exam_name || r.title)}</strong><span style="font-size:11px;color:#94a3b8;">Published: ${escHtml(r.publish_date || 'Official')}</span></div><a class="pill" href="${escHtml(r.portal_url || r.link || 'https://beu-bih.ac.in/result-one')}" target="_blank" rel="noopener">Check Result</a></div>`).join('')}
+      </div>
+      ${fcList.length ? `<strong style="font-size:13px;color:#67e8f9;display:block;margin-bottom:8px;">Interactive BEU App Courses</strong><div class="modal-grid-2">${fcList.slice(0,4).map(fc => `<a class="glass" style="padding:11px;display:block;" href="${cfg.baseApp}/watch.php?course_id=${encodeURIComponent(fc.id)}" rel="noopener"><strong style="font-size:12px;color:#fff;display:block;">${escHtml(fc.title)}</strong><span style="font-size:11px;color:#38bdf8;">Open Video &amp; Notes &rarr;</span></a>`).join('')}</div>` : ''}`;
+
+  } else {
+    const modeTab = subTab || 'pdfs';
+    const allBr = BEU_ALL_BRANCHES || {};
+    const semNames = ['1st','2nd','3rd','4th','5th','6th','7th','8th'];
+    const brKeys = Object.keys(allBr);
+    const curPdfBr = (branch && allBr[branch]) ? branch : 'CSE';
+    const curSmIdx = (sem >= 1 && sem <= 8) ? parseInt(sem, 10) : 1;
+    const smKey = semNames[curSmIdx - 1];
+    const sessLinks = (BEU_DRIVE_SYLLABUS && BEU_DRIVE_SYLLABUS[smKey]) || {};
+    const unitBr = (branch && BEU_BRANCHES[branch]) ? branch : 'CSE';
+    const subs = (BEU_SYLLABUS[unitBr] && BEU_SYLLABUS[unitBr][curSmIdx]) || [];
+
+    body.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:10px;margin-bottom:12px;gap:8px;">
+        <div>
+          <h2 style="margin:0;font-size:16px;color:#fff;">BEU Complete Syllabus Hub (34 Branches)</h2>
+          <p style="margin:2px 0 0;font-size:11px;color:#67e8f9;">Official 2018-2030 Google Drive PDFs + Detailed Unit-wise Topics</p>
+        </div>
+        <button class="pill" onclick="closeToolsModal()">Close</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="${modeTab==='pdfs'?'btn-glow':'pill'}" onclick="openToolsModal('syllabus','${curPdfBr}',${curSmIdx},'pdfs')">34-Branch Official PDFs</button>
+        <button class="${modeTab==='units'?'btn-glow':'pill'}" onclick="openToolsModal('syllabus','${unitBr}',${curSmIdx},'units')">Detailed Unit-Wise (6 Branches)</button>
+      </div>
+      ${modeTab === 'pdfs' ? `
+        <div class="modal-grid-2" style="margin-bottom:12px;">
+          <select class="input-glass" id="pdf_branch_sel" onchange="openToolsModal('syllabus', this.value, ${curSmIdx}, 'pdfs')">
+            ${brKeys.map(k => `<option value="${escHtml(k)}" ${k===curPdfBr?'selected="selected"':''}>${escHtml(k)} — ${escHtml(allBr[k])}</option>`).join('')}
+          </select>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            ${[1,2,3,4,5,6,7,8].map(s => `<button class="${s===curSmIdx?'btn-glow':'pill'}" style="padding:5px 9px;" onclick="openToolsModal('syllabus','${curPdfBr}',${s},'pdfs')">S${s}</button>`).join('')}
+          </div>
+        </div>
+        <div id="blog_pdf_preview_box" class="glass" style="display:none;padding:12px;margin-bottom:12px;"></div>
+        <div style="display:grid;gap:10px;">
+          ${['2026-2030','2024-2028','2018-2023'].map(sess => {
+            const url = (sessLinks[sess] && sessLinks[sess][curPdfBr]) || '';
+            return `<div class="glass" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div><strong style="font-size:13px;color:#fff;display:block;">Session ${sess} &bull; ${escHtml(curPdfBr)} Sem ${curSmIdx}</strong><span style="font-size:11px;color:#94a3b8;">${escHtml(allBr[curPdfBr] || '')}</span></div>
+              ${url ? `<div style="display:flex;gap:6px;"><button class="btn-glow" style="padding:6px 11px;" type="button" onclick="previewSyllabusPdf('${escHtml(url)}','${escHtml(curPdfBr)} Sem ${curSmIdx} (${sess})')">Preview PDF</button><a class="pill" href="${cfg.baseApp}/view_pdf.php?drive=${encodeURIComponent(url)}" rel="noopener">Open in App</a></div>` : `<span class="pill" style="opacity:0.6;">Same as Core / N/A</span>`}
+            </div>`;
+          }).join('')}
+        </div>
+      ` : `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          ${Object.keys(BEU_BRANCHES).map(k => `<button class="${k===unitBr?'btn-glow':'pill'}" style="padding:6px 11px;" onclick="openToolsModal('syllabus','${k}',${curSmIdx},'units')">${escHtml(BEU_BRANCHES[k].short)}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          ${[1,2,3,4,5,6,7,8].map(s => `<button class="${s===curSmIdx?'btn-glow':'pill'}" style="padding:5px 9px;" onclick="openToolsModal('syllabus','${unitBr}',${s},'units')">Sem ${s}</button>`).join('')}
+        </div>
+        <div style="display:grid;gap:10px;">
+          ${subs.map(sub => `
+            <div class="glass" style="padding:14px;">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+                <span style="font-size:11px;font-weight:800;color:#22d3ee;">${escHtml(sub.code)} &bull; ${sub.credits} Credits</span>
+                <a class="pill" style="font-size:10px;padding:4px 9px;" href="${cfg.baseApp}/course.php?search=${encodeURIComponent(sub.name)}" rel="noopener">Videos &amp; Notes</a>
+              </div>
+              <h3 style="margin:4px 0 8px;font-size:14px;color:#fff;">${escHtml(sub.name)}</h3>
+              <div style="display:grid;gap:4px;font-size:12px;color:#cbd5e1;">
+                ${Object.entries(sub.units || {}).map(([ut, ud]) => `<div><strong style="color:#67e8f9;">${escHtml(ut)}:</strong> ${escHtml(ud)}</div>`).join('')}
+              </div>
+            </div>`).join('')}
+        </div>
+      `}`;
+  }
+  modal.classList.add('open');
+}
+
+function renderBlogCalcPanel(tab) {
+  const el = document.getElementById('blog_calc_panel');
+  if (!el) return;
+  if (tab === 'cgpa') {
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:14px;color:#67e8f9;">CGPA to Percentage &amp; Division</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="input-glass" id="bc_cgpa" type="number" step="0.01" min="0" max="10" value="8.25" style="flex:1;min-width:140px;"/>
+        <button class="btn-glow" onclick="runBlogCgpaPct()">Convert</button>
+      </div>
+      <div id="bc_cgpa_res" style="margin-top:10px;font-weight:800;color:#34d399;font-size:14px;">75.00% &bull; First Class with Distinction</div>`;
+  } else if (tab === 'sem') {
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:14px;color:#67e8f9;">Sem 1-8 Credit-Weighted CGPA (Official BEU Credits)</h3>
+      <div class="modal-grid-2">
+        ${BEU_CREDIT_MAP.map((cr, idx) => `
+          <div class="glass" style="padding:8px;display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" class="b-sem-chk" checked="checked" data-idx="${idx}"/>
+            <span style="font-size:11px;min-width:44px;">Sem ${idx+1} (${cr})</span>
+            <input class="input-glass b-sem-val" type="number" step="0.01" min="0" max="10" value="8.0"/>
+          </div>`).join('')}
+      </div>
+      <button class="btn-glow" style="width:100%;margin-top:10px;" onclick="runBlogSemCgpa()">Calculate Overall CGPA</button>
+      <div id="bc_sem_res" style="margin-top:8px;font-weight:800;color:#34d399;text-align:center;"></div>`;
+  } else if (tab === 'sgpa') {
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:14px;color:#67e8f9;">Subject-Wise SGPA Calculator</h3>
+      <div style="display:grid;gap:8px;">
+        ${[1,2,3,4,5].map(() => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input class="input-glass b-cr" type="number" value="4" placeholder="Credits"/><select class="input-glass b-gr"><option value="10">A+ (10)</option><option value="9">A (9)</option><option value="8" selected="selected">B+ (8)</option><option value="7">B (7)</option><option value="6">C (6)</option><option value="5">P (5)</option><option value="0">F (0)</option></select></div>`).join('')}
+      </div>
+      <button class="btn-glow" style="width:100%;margin-top:10px;" onclick="runBlogSgpa()">Calculate SGPA</button>
+      <p id="blog_sgpa_res" style="margin:8px 0 0;font-weight:800;color:#34d399;text-align:center;"></p>`;
+  } else if (tab === 'target') {
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:14px;color:#67e8f9;">Target CGPA Planner</h3>
+      <div class="modal-grid-2">
+        <div><label style="font-size:11px;color:#94a3b8;">Completed Credits</label><input class="input-glass" id="bt_cc" type="number" value="86"/></div>
+        <div><label style="font-size:11px;color:#94a3b8;">Current CGPA</label><input class="input-glass" id="bt_cg" type="number" step="0.01" value="7.5"/></div>
+        <div><label style="font-size:11px;color:#94a3b8;">Next Sem Credits</label><input class="input-glass" id="bt_nc" type="number" value="22"/></div>
+        <div><label style="font-size:11px;color:#94a3b8;">Target CGPA</label><input class="input-glass" id="bt_tg" type="number" step="0.01" value="8.0"/></div>
+      </div>
+      <button class="btn-glow" style="width:100%;margin-top:10px;" onclick="runBlogTarget()">Calculate Required SGPA</button>
+      <p id="bt_res" style="margin:8px 0 0;font-weight:800;color:#34d399;text-align:center;"></p>`;
+  } else if (tab === 'att') {
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:14px;color:#fbbf24;">75% Attendance Tracker</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input class="input-glass" id="b_att_p" type="number" value="30" placeholder="Attended"/>
+        <input class="input-glass" id="b_att_t" type="number" value="40" placeholder="Total Held"/>
+      </div>
+      <button class="btn-glow" style="width:100%;margin-top:10px;" onclick="runBlogAtt()">Check Attendance</button>
+      <p id="blog_att_res" style="margin:8px 0 0;font-weight:700;color:#67e8f9;text-align:center;font-size:12px;"></p>`;
+  } else {
+    el.innerHTML = `
+      <h3 style="margin:0 0 8px;font-size:14px;color:#67e8f9;">Google Drive Direct Download Link Tool</h3>
+      <input class="input-glass" id="bd_in" type="url" placeholder="Paste https://drive.google.com/file/d/... link"/>
+      <button class="btn-glow" style="width:100%;margin-top:8px;" onclick="runBlogDriveGen()">Generate Direct Link</button>
+      <div id="bd_out" style="margin-top:8px;font-size:12px;color:#34d399;word-break:break-all;"></div>`;
+  }
+}
+
+function runBlogCgpaPct() {
+  const c = parseFloat(document.getElementById('bc_cgpa').value) || 0;
+  const pct = Math.max(0, (c - 0.75) * 10);
+  const div = c >= 7.5 ? 'First Class with Distinction' : (c >= 6.5 ? 'First Class' : (c >= 5.0 ? 'Second Class' : 'Needs Improvement'));
+  document.getElementById('bc_cgpa_res').textContent = pct.toFixed(2) + '% \u2022 ' + div;
+}
+
+function runBlogSemCgpa() {
+  const chks = [...document.querySelectorAll('.b-sem-chk')];
+  const vals = [...document.querySelectorAll('.b-sem-val')];
+  let tc = 0, tp = 0;
+  chks.forEach((chk, i) => {
+    if (chk.checked) {
+      const cr = BEU_CREDIT_MAP[i] || 20;
+      const sg = parseFloat(vals[i].value) || 0;
+      tc += cr; tp += cr * sg;
+    }
+  });
+  if (tc > 0) {
+    const cg = tp / tc;
+    const pct = Math.max(0, (cg - 0.75) * 10);
+    document.getElementById('bc_sem_res').textContent = `CGPA: ${cg.toFixed(2)} \u2022 ${pct.toFixed(2)}% (Credits: ${tc})`;
+  }
+}
+
+function runBlogSgpa() {
+  const crs = [...document.querySelectorAll('.b-cr')].map(e => parseFloat(e.value) || 0);
+  const grs = [...document.querySelectorAll('.b-gr')].map(e => parseFloat(e.value) || 0);
+  let tc = 0, tp = 0;
+  crs.forEach((c, i) => { tc += c; tp += c * grs[i]; });
+  document.getElementById('blog_sgpa_res').textContent = tc > 0 ? ('Estimated SGPA: ' + (tp / tc).toFixed(2) + ' / 10.00') : 'Enter credits.';
+}
+
+function runBlogTarget() {
+  const cc = parseFloat(document.getElementById('bt_cc').value) || 0;
+  const cg = parseFloat(document.getElementById('bt_cg').value) || 0;
+  const nc = parseFloat(document.getElementById('bt_nc').value) || 0;
+  const tg = parseFloat(document.getElementById('bt_tg').value) || 0;
+  if (nc <= 0) return;
+  const req = ((tg * (cc + nc)) - (cg * cc)) / nc;
+  document.getElementById('bt_res').textContent = req > 10 ? `Impossible in 1 sem (${req.toFixed(2)} needed > 10.0)` : `Required Next Sem SGPA: ${Math.max(0, req).toFixed(2)} / 10.00`;
+}
+
+function runBlogAtt() {
+  const p = parseFloat(document.getElementById('b_att_p').value) || 0;
+  const t = parseFloat(document.getElementById('b_att_t').value) || 0;
+  if (t <= 0) return;
+  const pct = (p / t) * 100;
+  document.getElementById('blog_att_res').textContent = pct >= 75
+    ? `Safe (${pct.toFixed(1)}%). Can miss ${Math.max(0, Math.floor(p / 0.75 - t))} classes.`
+    : `Short (${pct.toFixed(1)}%). Attend next ${Math.max(1, Math.ceil((0.75 * t - p) / 0.25))} classes.`;
+}
+
+function runBlogDriveGen() {
+  const raw = document.getElementById('bd_in').value || '';
+  const m = raw.match(/\/d\/([a-zA-Z0-9_-]+)/) || raw.match(/id=([a-zA-Z0-9_-]+)/);
+  const out = document.getElementById('bd_out');
+  if (!m) { out.textContent = 'Invalid Google Drive URL.'; return; }
+  const dl = 'https://drive.google.com/uc?export=download&id=' + m[1];
+  const pv = 'https://drive.google.com/file/d/' + m[1] + '/preview';
+  out.innerHTML = `Direct: <a href="${dl}" target="_blank">${dl}</a><br/>Preview: <a href="${pv}" target="_blank">${pv}</a>`;
+}
+//]]></script>
+</body>
+</html>

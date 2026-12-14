@@ -1,8 +1,65 @@
 %PDF-1.4
-%B.U. Bihar Academic Resource
-
-Subject: Basic Electrical Engineering (BEE) - Unit 1: DC Network Theorems
-Resource Type: Handwritten Lecture Handout
-Disclaimer: This is an official educational handout prepared according to Bihar Engineering University guidelines.
-
-Enjoy learning!
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 918 >>
+stream
+BT
+/F1 16 Tf
+50 770 Td
+(BEE Unit 1: DC Network Theorems \(100101\)) Tj
+/F1 10 Tf
+0 -22 Td
+(Bihar Engineering University - Official Study Resource) Tj
+0 -24 Td
+/F1 11 Tf
+(1. Kirchhoff Laws: KCL \(sum of currents at node = 0\) & KVL \(sum of voltages in) Tj
+0 -16 Td
+(closed loop = 0\).) Tj
+0 -16 Td
+(2. Superposition Theorem: For linear bilateral circuits, response equals sum) Tj
+0 -16 Td
+(of independent source responses.) Tj
+0 -16 Td
+(3. Thevenin Theorem: Any two-terminal linear network simplifies to Vth in) Tj
+0 -16 Td
+(series with Rth.) Tj
+0 -16 Td
+(4. Norton Theorem: Equivalent current source In = Vth / Rth in parallel with) Tj
+0 -16 Td
+(Rn = Rth.) Tj
+0 -16 Td
+(5. Maximum Power Transfer: Occurs when Load Resistance RL = Rth; max) Tj
+0 -16 Td
+(efficiency = 50 percent.) Tj
+0 -16 Td
+(BEU Exam Tip: Always draw neat circuit diagrams with loop current directions) Tj
+0 -16 Td
+(for full 14 marks.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001210 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1280
+%%EOF

@@ -1,8 +1,51 @@
 %PDF-1.4
-%B.U. Bihar Academic Resource
-
-Subject: Programming for Problem Solving (PPS) - Unit 2: Operators & Control Flow
-Resource Type: Handwritten Lecture Handout
-Disclaimer: This is an official educational handout prepared according to Bihar Engineering University guidelines.
-
-Enjoy learning!
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 508 >>
+stream
+BT
+/F1 16 Tf
+50 770 Td
+(PPS Unit 2: Decision & Loop Control in C) Tj
+/F1 10 Tf
+0 -22 Td
+(Bihar Engineering University - Official Study Resource) Tj
+0 -24 Td
+/F1 11 Tf
+(1. Decision Making: if, if-else, else-if ladder, switch-case \(works on) Tj
+0 -16 Td
+(int/char constants\).) Tj
+0 -16 Td
+(2. Loops: for \(known count\), while \(entry-controlled\), do-while \(executes at) Tj
+0 -16 Td
+(least once\).) Tj
+0 -16 Td
+(3. Jump Statements: break exits loop/switch; continue skips current iteration.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000800 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+870
+%%EOF

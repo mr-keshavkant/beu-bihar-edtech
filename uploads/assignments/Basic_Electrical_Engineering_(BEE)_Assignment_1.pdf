@@ -1,8 +1,51 @@
 %PDF-1.4
-%B.U. Bihar Academic Resource
-
-Subject: Basic Electrical Engineering (BEE)
-Resource Type: Assignment Homework Sheet #1
-Disclaimer: This is an official educational handout prepared according to Bihar Engineering University guidelines.
-
-Enjoy learning!
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 511 >>
+stream
+BT
+/F1 16 Tf
+50 770 Td
+(BEU Assignment 1: Basic Electrical Engineering) Tj
+/F1 10 Tf
+0 -22 Td
+(Bihar Engineering University - Official Study Resource) Tj
+0 -24 Td
+/F1 11 Tf
+(Q1. State and prove Thevenin Theorem with a neat DC bridge example \(7 Marks\).) Tj
+0 -16 Td
+(Q2. Derive condition for resonance in series RLC circuit and define Q-factor) Tj
+0 -16 Td
+(\(7 Marks\).) Tj
+0 -16 Td
+(Q3. A 3-phase star-connected load draws 15 A from 400 V supply at 0.8 pf lag.) Tj
+0 -16 Td
+(Find total power.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000803 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+873
+%%EOF

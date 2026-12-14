@@ -177,13 +177,13 @@ try {
                 </div>
             </a>
 
-            <a href="syllabus.php?branch=<?php echo urlencode($user_branch_hdr); ?>&sem=<?php echo $user_sem_hdr; ?>" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-cyan-400/40 transition">
+            <a href="syllabus.php?mode=official_pdfs" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-cyan-400/40 transition">
                 <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-book-open"></i>
                 </div>
-                <div>
-                    <h3 class="text-xs font-extrabold text-white">BEU Syllabus</h3>
-                    <p class="text-[10px] text-slate-400">Unit-wise PDF</p>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">34-Branch Syllabus</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Official Sem 1-8 PDFs</p>
                 </div>
             </a>
 
@@ -191,19 +191,19 @@ try {
                 <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-calculator"></i>
                 </div>
-                <div>
-                    <h3 class="text-xs font-extrabold text-white">SGPA &amp; 75%</h3>
-                    <p class="text-[10px] text-slate-400">Results &amp; Tools</p>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">CGPA &amp; Results</h3>
+                    <p class="text-[10px] text-slate-400 truncate">6 BEU Tools + Live</p>
                 </div>
             </a>
 
-            <a href="notices.php" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-rose-400/40 transition">
+            <a href="notices.php?tab=calendar" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-rose-400/40 transition">
                 <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-bullhorn"></i>
+                    <i class="fas fa-calendar-check"></i>
                 </div>
-                <div>
-                    <h3 class="text-xs font-extrabold text-white">BEU Notices</h3>
-                    <p class="text-[10px] text-slate-400">Official Alerts</p>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">Calendar &amp; Notices</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Holidays + Auto Sync</p>
                 </div>
             </a>
 
@@ -211,10 +211,35 @@ try {
                 <div class="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-award"></i>
                 </div>
-                <div>
-                    <h3 class="text-xs font-extrabold text-white">Certificates</h3>
-                    <p class="text-[10px] text-slate-400">QR Verified</p>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">Certificates</h3>
+                    <p class="text-[10px] text-slate-400 truncate">QR Verified</p>
                 </div>
+            </a>
+        </div>
+    </div>
+
+    <?php
+    $tg_home = trim($settings['telegram_url'] ?? '') ?: 'https://t.me/beubihar';
+    $wa_home = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/';
+    ?>
+    <!-- BEU Community Strip -->
+    <div class="glass-panel rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-cyan-400/25">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500/25 to-emerald-500/25 border border-white/15 flex items-center justify-center text-cyan-300 shrink-0">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="min-w-0">
+                <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Join BEU Bihar Student Community</h3>
+                <p class="text-[10px] sm:text-[11px] text-slate-400 truncate">Instant Exam Alerts, PYQ PDFs, 2026 Holidays &amp; Result Links</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <a href="<?php echo htmlspecialchars($tg_home); ?>" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 text-xs font-extrabold hover:bg-sky-500/30 transition">
+                <i class="fab fa-telegram-plane mr-1"></i> Telegram
+            </a>
+            <a href="<?php echo htmlspecialchars($wa_home); ?>" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold hover:bg-emerald-500/30 transition">
+                <i class="fab fa-whatsapp mr-1"></i> WhatsApp
             </a>
         </div>
     </div>

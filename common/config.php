@@ -67,7 +67,7 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
     if ($migrated && !$force) return;
 
-    $flag_file = sys_get_temp_dir() . '/beu_schema_v2_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    $flag_file = sys_get_temp_dir() . '/beu_schema_v3_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
     if (!$force && file_exists($flag_file)) {
         $migrated = true;
         return;
@@ -111,6 +111,8 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     $addColumn('settings', 'smtp_user', "VARCHAR(255) DEFAULT ''");
     $addColumn('settings', 'smtp_pass', "VARCHAR(255) DEFAULT ''");
     $addColumn('settings', 'smtp_from_name', "VARCHAR(255) DEFAULT 'BEU Bihar'");
+    $addColumn('settings', 'telegram_url', "VARCHAR(500) DEFAULT ''");
+    $addColumn('settings', 'whatsapp_url', "VARCHAR(500) DEFAULT ''");
 
     // Orders enhancements
     $addColumn('orders', 'payment_id', 'VARCHAR(255) DEFAULT NULL');
@@ -245,7 +247,9 @@ function get_settings($db) {
         'smtp_port' => 587,
         'smtp_user' => '',
         'smtp_pass' => '',
-        'smtp_from_name' => 'BEU Bihar'
+        'smtp_from_name' => 'BEU Bihar',
+        'telegram_url' => 'https://t.me/beubihar',
+        'whatsapp_url' => 'https://chat.whatsapp.com/'
     ];
     $applyEnvFallbacks = function(array $row): array {
         $env_map = [
@@ -254,7 +258,9 @@ function get_settings($db) {
             'brevo_api_key'        => 'BREVO_API_KEY',
             'razorpay_key'         => 'RAZORPAY_KEY',
             'razorpay_secret'      => 'RAZORPAY_SECRET',
-            'upi_id'               => 'UPI_ID'
+            'upi_id'               => 'UPI_ID',
+            'telegram_url'         => 'TELEGRAM_URL',
+            'whatsapp_url'         => 'WHATSAPP_URL'
         ];
         foreach ($env_map as $col => $env_name) {
             if (empty(trim((string)($row[$col] ?? '')))) {

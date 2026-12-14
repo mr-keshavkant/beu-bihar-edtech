@@ -1,8 +1,55 @@
 %PDF-1.4
-%B.U. Bihar Academic Resource
-
-Subject: Data Structures & Algorithms (DSA) - Unit 1: Stacks, Queues & Lists
-Resource Type: Handwritten Lecture Handout
-Disclaimer: This is an official educational handout prepared according to Bihar Engineering University guidelines.
-
-Enjoy learning!
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 645 >>
+stream
+BT
+/F1 16 Tf
+50 770 Td
+(DSA \(105301\) Unit 1: Stacks, Queues & Linked Lists) Tj
+/F1 10 Tf
+0 -22 Td
+(Bihar Engineering University - Official Study Resource) Tj
+0 -24 Td
+/F1 11 Tf
+(1. Complexity Notation: Big-O \(upper bound\), Omega \(lower bound\), Theta \(tight) Tj
+0 -16 Td
+(bound\).) Tj
+0 -16 Td
+(2. Stack \(LIFO\): push\(\), pop\(\), peek\(\) in O\(1\); applications:) Tj
+0 -16 Td
+(Infix-to-Postfix, Recursion.) Tj
+0 -16 Td
+(3. Queue \(FIFO\): Circular Queue avoids false overflow; Deque allows both-end) Tj
+0 -16 Td
+(operations.) Tj
+0 -16 Td
+(4. Linked List: Dynamic nodes \(data + next pointer\); O\(1\) insertion at head.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000937 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1007
+%%EOF

@@ -112,14 +112,16 @@ $csrf_meta = csrf_token();
             --glass-highlight: rgba(255, 255, 255, 0.08);
         }
 
-        body {
+        html, body {
             font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background-color: #06091A;
             color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
-            overflow-x: hidden;
+            max-width: 100%;
+            overflow-x: clip;
         }
+        .responsive-scroll { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 
         /* Animated Futuristic Ambient Mesh */
         .ambient-canvas {
@@ -337,35 +339,35 @@ $csrf_meta = csrf_token();
     </script>
 
     <!-- Frosted Top Glass Bar -->
-    <header class="sticky top-0 z-40 glass-panel-strong border-x-0 border-t-0 h-14 flex items-center justify-between px-4 sm:px-6 transition-colors">
-        <div class="flex items-center space-x-3">
-            <button onclick="toggleSidebar()" class="w-9 h-9 rounded-xl glass-pill flex items-center justify-center text-slate-200 hover:text-cyan-300 transition active:scale-95" aria-label="Menu">
+    <header class="sticky top-0 z-40 glass-panel-strong border-x-0 border-t-0 h-14 flex items-center justify-between gap-2 px-3 sm:px-6 transition-colors min-w-0">
+        <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+            <button onclick="toggleSidebar()" class="w-9 h-9 shrink-0 rounded-xl glass-pill flex items-center justify-center text-slate-200 hover:text-cyan-300 transition active:scale-95" aria-label="Menu">
                 <i class="fas fa-bars text-sm"></i>
             </button>
-            <a href="index.php" class="flex items-center space-x-2.5 group">
+            <a href="index.php" class="flex items-center space-x-2 sm:space-x-2.5 group min-w-0">
                 <?php if (!empty($settings['logo']) && file_exists(__DIR__ . '/../uploads/' . $settings['logo'])): ?>
-                    <img src="uploads/<?php echo htmlspecialchars($settings['logo']); ?>" alt="Logo" class="h-8 w-8 object-contain rounded-xl bg-white/10 p-0.5">
+                    <img src="uploads/<?php echo htmlspecialchars($settings['logo']); ?>" alt="Logo" class="h-8 w-8 shrink-0 object-contain rounded-xl bg-white/10 p-0.5">
                 <?php else: ?>
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-violet-600 text-white flex items-center justify-center font-black text-sm shadow-lg shadow-cyan-500/25">B</div>
+                    <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-violet-600 text-white flex items-center justify-center font-black text-sm shadow-lg shadow-cyan-500/25">B</div>
                 <?php endif; ?>
-                <div>
-                    <span class="font-extrabold text-sm tracking-tight text-white block leading-none">
+                <div class="min-w-0">
+                    <span class="font-extrabold text-xs sm:text-sm tracking-tight text-white block leading-none truncate max-w-[125px] sm:max-w-xs">
                         <?php echo htmlspecialchars($app_name); ?>
                     </span>
-                    <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-300 leading-none">
+                    <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-300 leading-none truncate block mt-0.5">
                         <?php echo htmlspecialchars($user_branch_hdr); ?> • Sem <?php echo $user_sem_hdr; ?>
                     </span>
                 </div>
             </a>
         </div>
 
-        <div class="flex items-center space-x-2">
+        <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
             <?php if ($user_id): ?>
-            <div class="flex items-center gap-1.5 glass-pill px-2.5 py-1 rounded-full text-[11px] font-extrabold text-amber-300" title="Daily Streak & XP">
+            <div class="flex items-center gap-1 sm:gap-1.5 glass-pill px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-amber-300" title="Daily Streak & XP">
                 <i class="fas fa-fire text-orange-400"></i>
                 <span><?php echo $user_streak; ?></span>
-                <span class="opacity-40">|</span>
-                <span class="text-cyan-300"><?php echo $user_xp; ?> XP</span>
+                <span class="hidden sm:inline opacity-40">|</span>
+                <span class="hidden sm:inline text-cyan-300"><?php echo $user_xp; ?> XP</span>
             </div>
             <?php endif; ?>
 

@@ -62,6 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $smtp_user_post = trim($_POST['smtp_user'] ?? '');
             $smtp_pass_post = trim($_POST['smtp_pass'] ?? '');
             $smtp_from_name_post = trim($_POST['smtp_from_name'] ?? $app_name_post);
+            $telegram_url_post = trim($_POST['telegram_url'] ?? '');
+            $whatsapp_url_post = trim($_POST['whatsapp_url'] ?? '');
 
             if (!in_array($payment_mode_post, ['sandbox', 'razorpay', 'upi_manual'], true)) {
                 $payment_mode_post = 'sandbox';
@@ -73,18 +75,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $min_sid = (int)$db->query("SELECT MIN(id) FROM settings")->fetchColumn();
                     if ($min_sid === 0) {
-                        $ins = $db->prepare("INSERT INTO settings (app_name, support_email, support_phone, razorpay_key, razorpay_secret, upi_id, payment_mode, google_client_id, google_client_secret, brevo_api_key, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                        $ins->execute([$app_name_post, $support_email_post, $support_phone_post, $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post, $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post]);
+                        $ins = $db->prepare("INSERT INTO settings (app_name, support_email, support_phone, razorpay_key, razorpay_secret, upi_id, payment_mode, google_client_id, google_client_secret, brevo_api_key, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, telegram_url, whatsapp_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                        $ins->execute([$app_name_post, $support_email_post, $support_phone_post, $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post, $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post]);
                     } else {
                         $stmt_upd = $db->prepare("
                             UPDATE settings
-                            SET app_name = ?, support_email = ?, support_phone = ?, razorpay_key = ?, razorpay_secret = ?, upi_id = ?, payment_mode = ?, google_client_id = ?, google_client_secret = ?, brevo_api_key = ?, smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass = ?, smtp_from_name = ?
+                            SET app_name = ?, support_email = ?, support_phone = ?, razorpay_key = ?, razorpay_secret = ?, upi_id = ?, payment_mode = ?, google_client_id = ?, google_client_secret = ?, brevo_api_key = ?, smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass = ?, smtp_from_name = ?, telegram_url = ?, whatsapp_url = ?
                             WHERE id = ?
                         ");
                         $stmt_upd->execute([
                             $app_name_post, $support_email_post, $support_phone_post,
                             $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post,
-                            $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $min_sid
+                            $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $min_sid
                         ]);
                     }
 
@@ -281,6 +283,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
                 <input type="hidden" name="smtp_from_name" value="<?php echo htmlspecialchars($settings['app_name'] ?? 'BEU Bihar'); ?>">
+
+                <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600 border-b border-slate-100 pb-2 pt-3">Student Community Links (Telegram &amp; WhatsApp)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Telegram Channel / Group URL</label>
+                        <input type="url" name="telegram_url" value="<?php echo htmlspecialchars($settings['telegram_url'] ?? ''); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs" placeholder="https://t.me/yourchannel">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">WhatsApp Community / Group URL</label>
+                        <input type="url" name="whatsapp_url" value="<?php echo htmlspecialchars($settings['whatsapp_url'] ?? ''); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs" placeholder="https://chat.whatsapp.com/...">
+                    </div>
+                </div>
 
                 <button type="submit" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition shadow-sm">
                     Save Settings <i class="fas fa-save ml-1"></i>

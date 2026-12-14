@@ -1,8 +1,57 @@
 %PDF-1.4
-%B.U. Bihar Academic Resource
-
-Subject: Data Structures & Algorithms (DSA) - Unit 2: Trees & Graphs
-Resource Type: Handwritten Lecture Handout
-Disclaimer: This is an official educational handout prepared according to Bihar Engineering University guidelines.
-
-Enjoy learning!
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 674 >>
+stream
+BT
+/F1 16 Tf
+50 770 Td
+(DSA Unit 2: Trees, BST, AVL & Graph Algorithms) Tj
+/F1 10 Tf
+0 -22 Td
+(Bihar Engineering University - Official Study Resource) Tj
+0 -24 Td
+/F1 11 Tf
+(1. Tree Traversals: Preorder \(NLR\), Inorder \(LNR - sorted for BST\), Postorder) Tj
+0 -16 Td
+(\(LRN\).) Tj
+0 -16 Td
+(2. AVL Tree: Self-balancing BST where Balance Factor = height\(L\) - height\(R\)) Tj
+0 -16 Td
+(is -1, 0, or +1.) Tj
+0 -16 Td
+(3. Graph Traversals: BFS uses Queue \(shortest unweighted path\); DFS uses) Tj
+0 -16 Td
+(Stack/Recursion.) Tj
+0 -16 Td
+(4. MST & Shortest Path: Kruskal/Prim for Minimum Spanning Tree; Dijkstra for) Tj
+0 -16 Td
+(single-source shortest path.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000966 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1036
+%%EOF

@@ -26,11 +26,12 @@
             ['href' => 'index.php', 'icon' => 'fa-home', 'color' => 'text-cyan-400', 'label' => 'Dashboard'],
             ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'color' => 'text-indigo-400', 'label' => 'All BEU Courses'],
             ['href' => 'mycourses.php', 'icon' => 'fa-play-circle', 'color' => 'text-emerald-400', 'label' => 'My Learning'],
-            ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'color' => 'text-violet-400', 'label' => 'BEU Syllabus (All 6 Branches)'],
+            ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'color' => 'text-violet-400', 'label' => 'BEU Syllabus (34 Branches)'],
             ['href' => 'organizers.php', 'icon' => 'fa-file-alt', 'color' => 'text-amber-400', 'label' => 'PYQ Organizers'],
             ['href' => 'notes.php', 'icon' => 'fa-sticky-note', 'color' => 'text-pink-400', 'label' => 'Toppers Notes'],
-            ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices'],
-            ['href' => 'results.php', 'icon' => 'fa-award', 'color' => 'text-yellow-400', 'label' => 'Results & SGPA Calculator'],
+            ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices (Live)'],
+            ['href' => 'notices.php?tab=calendar', 'icon' => 'fa-calendar-alt', 'color' => 'text-cyan-300', 'label' => 'Calendar & Holidays 2026'],
+            ['href' => 'results.php', 'icon' => 'fa-calculator', 'color' => 'text-yellow-400', 'label' => 'Results & CGPA Tools'],
             ['href' => 'profile.php', 'icon' => 'fa-user-cog', 'color' => 'text-sky-400', 'label' => 'My Profile'],
             ['href' => 'help.php', 'icon' => 'fa-headset', 'color' => 'text-teal-400', 'label' => 'Help & Support'],
         ];
@@ -43,7 +44,19 @@
             </a>
         <?php endforeach; ?>
 
-        <div class="pt-3 mt-3 border-t border-white/10 space-y-1">
+        <?php
+        $tg_sb = trim($settings['telegram_url'] ?? '') ?: 'https://t.me/beubihar';
+        $wa_sb = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/';
+        ?>
+        <div class="pt-3 mt-3 border-t border-white/10 space-y-2">
+            <div class="grid grid-cols-2 gap-2 px-1">
+                <a href="<?php echo htmlspecialchars($tg_sb); ?>" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold hover:bg-sky-500/30 transition">
+                    <i class="fab fa-telegram-plane"></i><span>Telegram</span>
+                </a>
+                <a href="<?php echo htmlspecialchars($wa_sb); ?>" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold hover:bg-emerald-500/30 transition">
+                    <i class="fab fa-whatsapp"></i><span>WhatsApp</span>
+                </a>
+            </div>
             <a href="privacy.php" class="flex items-center space-x-3 px-3.5 py-2 rounded-xl text-[11px] font-semibold text-slate-400 hover:text-white hover:bg-white/5 transition">
                 <i class="fas fa-shield-alt w-5 text-center"></i>
                 <span>Privacy Policy</span>

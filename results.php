@@ -1,165 +1,334 @@
 <?php
-// /results.php
+// /results.php - Live Official BEU Published Results Hub + Full Calculators Suite (CGPA, SGPA, %, Target, 75% Attendance)
+require_once __DIR__ . '/common/config.php';
+require_once __DIR__ . '/common/beu_scraper.php';
+
+$page_title = 'BEU Results & Calculators';
 require_once __DIR__ . '/common/header.php';
+
+$force_sync = !empty($_GET['refresh']);
+$live_bundle = fetch_beu_live_bundle($db, $force_sync);
+$published_results = $live_bundle['results'] ?? [];
+$live_alerts = $live_bundle['alerts'] ?? [];
+$active_tool = trim($_GET['tool'] ?? 'all');
 ?>
 
-<div id="results_checker_container" class="pb-24">
-    <!-- Header Banner -->
-    <div class="bg-gradient-to-r from-[#0284C7] to-indigo-700 p-5 text-white">
-        <h1 class="text-base font-black uppercase tracking-wider flex items-center">
-            <i class="fas fa-poll mr-2 text-yellow-300"></i> BEU Results &amp; Academic Tools
-        </h1>
-        <p class="text-[10px] text-sky-100 uppercase tracking-widest mt-1">Official Bihar Engineering University Portal, SGPA &amp; 75% Attendance</p>
+<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
+
+    <!-- Header Hero -->
+    <div class="glass-panel-strong rounded-3xl p-5 sm:p-6 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-40 h-40 bg-emerald-500/20 blur-3xl rounded-full pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <span class="px-3 py-1 rounded-full glass-pill text-[10px] font-extrabold uppercase tracking-widest text-emerald-300 inline-block">
+                    <i class="fas fa-sync-alt mr-1"></i> Live Synced: <?php echo htmlspecialchars($live_bundle['synced_at'] ?? date('Y-m-d H:i')); ?>
+                </span>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-white">BEU Results, CGPA &amp; Engineering Tools</h1>
+                <p class="text-xs text-slate-300">Official BEU Patna result alerts, credit-weighted SGPA/CGPA converters, AICTE percentage &amp; 75% tracker.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                <a href="https://beu-bih.ac.in/result-one" target="_blank" rel="noopener" class="btn-glow px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase flex items-center gap-1.5">
+                    <i class="fas fa-external-link-alt"></i> Check Marks on BEU
+                </a>
+                <a href="?refresh=1" class="glass-pill hover:bg-white/15 px-3.5 py-2.5 rounded-xl text-xs font-bold text-cyan-300 flex items-center gap-1.5">
+                    <i class="fas fa-sync"></i> Refresh Live
+                </a>
+            </div>
+        </div>
     </div>
 
-    <div class="p-4 space-y-5">
-        <!-- Official BEU Portals -->
-        <div class="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+    <!-- Tool Quick Tabs -->
+    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <?php
+        $tabs = [
+            'cgpa_pct' => ['label' => 'CGPA → Percentage', 'icon' => 'fa-percent'],
+            'sgpa_cgpa' => ['label' => 'SGPA → CGPA (1–8)', 'icon' => 'fa-layer-group'],
+            'subject_sgpa' => ['label' => 'Subject SGPA', 'icon' => 'fa-calculator'],
+            'target' => ['label' => 'Target CGPA Planner', 'icon' => 'fa-bullseye'],
+            'attendance' => ['label' => '75% Attendance', 'icon' => 'fa-user-check'],
+            'drive_tool' => ['label' => 'Drive Direct Link', 'icon' => 'fa-link']
+        ];
+        foreach ($tabs as $tid => $tmeta):
+        ?>
+            <button type="button" onclick="switchCalcTab('<?php echo $tid; ?>')" id="ctab_<?php echo $tid; ?>"
+                    class="calc-tab shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition <?php echo $tid === 'cgpa_pct' ? 'btn-glow' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
+                <i class="fas <?php echo $tmeta['icon']; ?>"></i>
+                <span><?php echo $tmeta['label']; ?></span>
+            </button>
+        <?php endforeach; ?>
+    </div>
+
+    <!-- Calculator Panels -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 space-y-5 min-w-0">
+
+            <!-- 1. BEU CGPA to Percentage (Official AICTE Formula) -->
+            <div id="panel_cgpa_pct" class="calc-panel glass-panel-strong rounded-3xl p-5 space-y-4">
                 <div>
-                    <span class="text-[9px] font-black uppercase tracking-widest text-indigo-600">Official University Links</span>
-                    <h2 class="text-sm font-black text-slate-900">Check Official BEU Patna Result</h2>
+                    <h2 class="text-sm font-extrabold text-cyan-300 uppercase tracking-wider">BEU CGPA to Percentage Converter</h2>
+                    <p class="text-[11px] text-slate-400">Official AICTE / BEU Formula: <code class="text-cyan-200">(CGPA - 0.75) × 10</code></p>
                 </div>
-                <i class="fas fa-university text-indigo-500 text-lg"></i>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Enter CGPA (0 – 10)</label>
+                        <input type="number" step="0.01" min="0" max="10" id="in_cgpa" value="8.20" oninput="calcCgpaPct()" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Formula Mode</label>
+                        <select id="in_formula" onchange="calcCgpaPct()" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                            <option value="aicte" selected>Official BEU / AICTE: (CGPA - 0.75) × 10</option>
+                            <option value="std">Standard 10-Point: CGPA × 10</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 grid grid-cols-2 gap-4 text-center">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase text-slate-400 block">Equivalent Percentage</span>
+                        <span id="out_pct" class="text-2xl font-black text-emerald-300">74.50%</span>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase text-slate-400 block">BEU Division</span>
+                        <span id="out_div" class="text-xs sm:text-sm font-extrabold text-amber-300 block mt-1.5">First Class with Distinction</span>
+                    </div>
+                </div>
             </div>
 
-            <p class="text-xs text-slate-500 leading-relaxed">
-                Enter your 11-digit Registration Number directly on the official Bihar Engineering University examination portal:
-            </p>
+            <!-- 2. SGPA to CGPA (Sem 1–8 Credit Weighted) -->
+            <div id="panel_sgpa_cgpa" class="calc-panel hidden glass-panel-strong rounded-3xl p-5 space-y-4">
+                <div>
+                    <h2 class="text-sm font-extrabold text-cyan-300 uppercase tracking-wider">SGPA to CGPA (Sem 1–8 BEU Credits)</h2>
+                    <p class="text-[11px] text-slate-400">Enter SGPA for completed semesters (leave others blank).</p>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <?php
+                    $def_credits = [1=>21, 2=>21, 3=>22, 4=>22, 5=>22, 6=>22, 7=>20, 8=>20];
+                    foreach ($def_credits as $sem => $cr):
+                    ?>
+                        <div class="p-2.5 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+                            <span class="text-[10px] font-extrabold text-cyan-300 block">Sem <?php echo $sem; ?></span>
+                            <input type="number" step="0.01" min="0" max="10" placeholder="SGPA" data-sem="<?php echo $sem; ?>" oninput="calcSemCgpa()" class="sem-sgpa w-full glass-input rounded-lg px-2 py-1.5 text-xs font-bold">
+                            <input type="number" min="1" max="40" value="<?php echo $cr; ?>" oninput="calcSemCgpa()" class="sem-cr w-full glass-input rounded-lg px-2 py-1 text-[10px] text-slate-300" title="Credits">
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-wrap justify-around gap-4 text-center">
+                    <div><span class="text-[10px] text-slate-400 uppercase block">Cumulative CGPA</span><strong id="out_cum_cgpa" class="text-2xl font-black text-cyan-300">0.00</strong></div>
+                    <div><span class="text-[10px] text-slate-400 uppercase block">Equivalent % (AICTE)</span><strong id="out_cum_pct" class="text-2xl font-black text-emerald-300">0.00%</strong></div>
+                    <div><span class="text-[10px] text-slate-400 uppercase block">Total Credits</span><strong id="out_cum_cr" class="text-xl font-extrabold text-white">0</strong></div>
+                </div>
+            </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <a href="https://results.beup.ac.in/" target="_blank" rel="noopener" class="flex items-center justify-between p-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm transition">
-                    <span><i class="fas fa-external-link-alt mr-1.5"></i> BEU Result Portal</span>
-                    <i class="fas fa-arrow-right"></i>
-                </a>
-                <a href="https://beu-bih.ac.in/" target="_blank" rel="noopener" class="flex items-center justify-between p-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm transition">
-                    <span><i class="fas fa-globe mr-1.5"></i> BEU Official Website</span>
-                    <i class="fas fa-arrow-right"></i>
-                </a>
+            <!-- 3. Subject-Wise SGPA Calculator -->
+            <div id="panel_subject_sgpa" class="calc-panel hidden glass-panel-strong rounded-3xl p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-cyan-300 uppercase tracking-wider">Subject-Wise SGPA Calculator</h2>
+                    <button type="button" onclick="addSubjRow()" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold text-cyan-300">+ Add Subject</button>
+                </div>
+                <div id="subj_rows" class="space-y-2">
+                    <?php for ($i = 1; $i <= 5; $i++): ?>
+                        <div class="grid grid-cols-12 gap-2 items-center">
+                            <input type="text" value="Subject <?php echo $i; ?>" class="col-span-5 glass-input rounded-xl px-3 py-2 text-xs">
+                            <input type="number" min="1" max="10" value="4" oninput="calcSubjSgpa()" class="subj-cr col-span-3 glass-input rounded-xl px-2.5 py-2 text-xs font-bold" placeholder="Cr">
+                            <select onchange="calcSubjSgpa()" class="subj-gr col-span-4 glass-input rounded-xl px-2.5 py-2 text-xs font-bold">
+                                <option value="10">A+ (10)</option>
+                                <option value="9">A (9)</option>
+                                <option value="8" selected>B+ (8)</option>
+                                <option value="7">B (7)</option>
+                                <option value="6">C (6)</option>
+                                <option value="5">P (5)</option>
+                                <option value="0">F (0)</option>
+                            </select>
+                        </div>
+                    <?php endfor; ?>
+                </div>
+                <div class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center">
+                    <span class="text-[10px] uppercase text-slate-400 block">Calculated Semester SGPA</span>
+                    <strong id="out_subj_sgpa" class="text-2xl font-black text-emerald-300">8.00 / 10.00</strong>
+                </div>
+            </div>
+
+            <!-- 4. Target CGPA Planner -->
+            <div id="panel_target" class="calc-panel hidden glass-panel-strong rounded-3xl p-5 space-y-4">
+                <h2 class="text-sm font-extrabold text-cyan-300 uppercase tracking-wider">Target CGPA → Required SGPA Planner</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Current CGPA</label><input type="number" step="0.01" id="tg_cur" value="7.40" oninput="calcTargetSgpa()" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-bold"></div>
+                    <div><label class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Credits Completed</label><input type="number" id="tg_done_cr" value="86" oninput="calcTargetSgpa()" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-bold"></div>
+                    <div><label class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Goal CGPA</label><input type="number" step="0.01" id="tg_goal" value="8.00" oninput="calcTargetSgpa()" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-bold"></div>
+                    <div><label class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Upcoming Sem Credits</label><input type="number" id="tg_next_cr" value="22" oninput="calcTargetSgpa()" class="w-full glass-input rounded-xl px-3 py-2 text-xs font-bold"></div>
+                </div>
+                <div id="out_target" class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-xs font-bold text-cyan-300"></div>
+            </div>
+
+            <!-- 5. 75% Attendance Tracker -->
+            <div id="panel_attendance" class="calc-panel hidden glass-panel-strong rounded-3xl p-5 space-y-4">
+                <h2 class="text-sm font-extrabold text-amber-300 uppercase tracking-wider">BEU 75% Mandatory Attendance Tracker</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Classes Attended</label><input type="number" id="att_p" value="34" oninput="calcAttendance()" class="w-full glass-input rounded-xl px-3 py-2.5 text-sm font-bold"></div>
+                    <div><label class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Total Classes Held</label><input type="number" id="att_t" value="44" oninput="calcAttendance()" class="w-full glass-input rounded-xl px-3 py-2.5 text-sm font-bold"></div>
+                </div>
+                <div id="out_att" class="p-4 rounded-2xl bg-white/5 border border-white/10 text-center text-xs font-bold text-emerald-300"></div>
+            </div>
+
+            <!-- 6. Google Drive Direct PDF/Download Link Generator -->
+            <div id="panel_drive_tool" class="calc-panel hidden glass-panel-strong rounded-3xl p-5 space-y-4">
+                <h2 class="text-sm font-extrabold text-cyan-300 uppercase tracking-wider">Google Drive Direct PDF / Embed Generator</h2>
+                <input type="url" id="gd_in" placeholder="Paste Google Drive share link: https://drive.google.com/file/d/FILE_ID/view..." oninput="genDriveLinks()" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs">
+                <div id="gd_out" class="space-y-2 text-xs hidden">
+                    <div class="p-3 rounded-xl bg-white/5"><span class="text-[10px] text-slate-400 block">Direct Download URL:</span><code id="gd_dl" class="text-emerald-300 break-all"></code></div>
+                    <div class="p-3 rounded-xl bg-white/5"><span class="text-[10px] text-slate-400 block">In-App Embed URL:</span><code id="gd_pv" class="text-cyan-300 break-all"></code></div>
+                </div>
+            </div>
+
+            <!-- BEU Grading Scale Reference -->
+            <div class="glass-panel rounded-3xl p-5 space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">BEU Grading &amp; Credit Reference</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-[11px] border-collapse">
+                        <thead><tr class="text-cyan-300 border-b border-white/10"><th class="py-2 pr-3">Grade</th><th class="py-2 pr-3">Points</th><th class="py-2">Marks / Range</th></tr></thead>
+                        <tbody class="text-slate-300 divide-y divide-white/5">
+                            <tr><td class="py-1.5 font-bold text-white">A+ / O</td><td>10</td><td>90 – 100% (Outstanding)</td></tr>
+                            <tr><td class="py-1.5 font-bold text-white">A / E</td><td>9</td><td>80 – 89% (Excellent)</td></tr>
+                            <tr><td class="py-1.5 font-bold text-white">B+</td><td>8</td><td>70 – 79% (Very Good)</td></tr>
+                            <tr><td class="py-1.5 font-bold text-white">B</td><td>7</td><td>60 – 69% (Good)</td></tr>
+                            <tr><td class="py-1.5 font-bold text-white">C</td><td>6</td><td>50 – 59% (Average)</td></tr>
+                            <tr><td class="py-1.5 font-bold text-white">P / D</td><td>5</td><td>35 – 49% (Pass)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
-        <!-- BEU SGPA / CGPA Calculator -->
-        <div id="sgpa_calculator" class="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                <div>
-                    <span class="text-[9px] font-black uppercase tracking-widest text-emerald-600">BEU 10-Point Grading</span>
-                    <h2 class="text-sm font-black text-slate-900">SGPA &amp; Percentage Calculator</h2>
+        <!-- Right Column: Live Scraped Published BEU Results & Alerts -->
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+            <div class="glass-panel-strong rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-xs font-extrabold uppercase tracking-widest text-emerald-300">
+                        <i class="fas fa-award mr-1"></i> Official Published BEU Results
+                    </h2>
+                    <span class="text-[10px] font-bold text-slate-400">Live from beu-bih.ac.in</span>
                 </div>
-                <button type="button" onclick="addSubjectRow()" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg text-[10px] font-black uppercase hover:bg-indigo-100">
-                    + Add Subject
-                </button>
-            </div>
 
-            <div id="sgpa_rows" class="space-y-2.5"></div>
+                <?php if (!empty($live_alerts)): ?>
+                    <?php foreach ($live_alerts as $al): ?>
+                        <a href="<?php echo htmlspecialchars($al['url']); ?>" target="_blank" rel="noopener" class="block p-3 rounded-2xl bg-amber-500/15 border border-amber-400/30 hover:bg-amber-500/20 transition">
+                            <span class="text-[9px] font-black uppercase text-amber-300">Latest Alert</span>
+                            <p class="text-xs font-bold text-white mt-0.5"><?php echo htmlspecialchars($al['title']); ?></p>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endif; ?>
 
-            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3.5">
-                <div>
-                    <span class="block text-[9px] font-black uppercase tracking-widest text-slate-400">Calculated SGPA</span>
-                    <span id="sgpa_value" class="text-2xl font-black text-indigo-600">0.00</span>
-                </div>
-                <div class="text-right">
-                    <span class="block text-[9px] font-black uppercase tracking-widest text-slate-400">BEU Eq. Percentage</span>
-                    <span id="sgpa_percent" class="text-sm font-black text-slate-800">0.0%</span>
-                </div>
-            </div>
-            <p class="text-[10px] text-slate-400">Formula: SGPA = &Sigma;(Credits &times; Grade Point) / &Sigma;Credits &bull; Approx % = (SGPA - 0.75) &times; 10</p>
-        </div>
-
-        <!-- BEU 75% Mandatory Attendance Calculator -->
-        <div class="bg-white border border-slate-100 shadow-sm rounded-2xl p-4 space-y-3.5">
-            <div class="border-b border-slate-100 pb-2.5">
-                <span class="text-[9px] font-black uppercase tracking-widest text-amber-600">BEU Exam Eligibility</span>
-                <h2 class="text-sm font-black text-slate-900">75% Attendance Tracker</h2>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Classes Attended</label>
-                    <input type="number" id="att_present" value="30" min="0" oninput="calcAttendance()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">
-                </div>
-                <div>
-                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Total Classes Held</label>
-                    <input type="number" id="att_total" value="45" min="1" oninput="calcAttendance()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">
+                <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                    <?php if (!empty($published_results)): ?>
+                        <?php foreach ($published_results as $res): ?>
+                            <a href="<?php echo htmlspecialchars($res['portal_url']); ?>" target="_blank" rel="noopener"
+                               class="block p-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[9px] font-black uppercase"><?php echo htmlspecialchars($res['course']); ?></span>
+                                    <span class="text-[10px] text-slate-400"><?php echo htmlspecialchars($res['publish_date']); ?></span>
+                                </div>
+                                <h3 class="text-xs font-extrabold text-white"><?php echo htmlspecialchars($res['exam_name']); ?></h3>
+                                <p class="text-[10px] text-slate-400">Batch: <?php echo htmlspecialchars($res['session']); ?> • Held: <?php echo htmlspecialchars($res['exam_held']); ?></p>
+                            </a>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <p class="text-xs text-slate-400">Official portal results list could not load right now. Use the Official Check button above.</p>
+                    <?php endif; ?>
                 </div>
             </div>
 
-            <div id="att_result" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700"></div>
+            <!-- Community Join Strip -->
+            <div class="glass-panel rounded-3xl p-5 space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-cyan-300">Get Instant Result Alerts on Phone</h3>
+                <p class="text-[11px] text-slate-300">Join our official BEU student community for result notifications, PYQs &amp; syllabus PDFs.</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <a href="<?php echo htmlspecialchars(trim((string)($settings['telegram_url'] ?? '')) ?: 'https://t.me/beubihar'); ?>" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-extrabold text-center hover:bg-sky-500/30">
+                        <i class="fab fa-telegram mr-1"></i> Telegram
+                    </a>
+                    <a href="<?php echo htmlspecialchars(trim((string)($settings['whatsapp_url'] ?? '')) ?: 'https://chat.whatsapp.com/'); ?>" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-200 text-xs font-extrabold text-center hover:bg-emerald-500/30">
+                        <i class="fab fa-whatsapp mr-1"></i> WhatsApp
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-const gradeMap = [
-    { label: 'O / A+ (10)', val: 10 },
-    { label: 'A (9)', val: 9 },
-    { label: 'B (8)', val: 8 },
-    { label: 'C (7)', val: 7 },
-    { label: 'D (6)', val: 6 },
-    { label: 'P (5)', val: 5 },
-    { label: 'F (0)', val: 0 }
-];
-
-function addSubjectRow(defaultCredit = 4, defaultGrade = 9) {
-    const container = document.getElementById('sgpa_rows');
-    const idx = container.children.length + 1;
+function switchCalcTab(id) {
+    document.querySelectorAll('.calc-panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('panel_' + id)?.classList.remove('hidden');
+    document.querySelectorAll('.calc-tab').forEach(b => {
+        b.className = 'calc-tab shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 transition ' +
+            (b.id === 'ctab_' + id ? 'btn-glow' : 'glass-panel text-slate-300 hover:bg-white/10');
+    });
+}
+function calcCgpaPct() {
+    const cg = Math.max(0, Math.min(10, parseFloat(document.getElementById('in_cgpa').value) || 0));
+    const mode = document.getElementById('in_formula').value;
+    const pct = mode === 'aicte' ? Math.max(0, (cg - 0.75) * 10) : (cg * 10);
+    const div = cg >= 7.5 ? 'First Class with Distinction' : (cg >= 6.5 ? 'First Class' : (cg >= 5.0 ? 'Second Class' : 'Pass Class'));
+    document.getElementById('out_pct').textContent = pct.toFixed(2) + '%';
+    document.getElementById('out_div').textContent = div;
+}
+function calcSemCgpa() {
+    const s = document.querySelectorAll('.sem-sgpa'), c = document.querySelectorAll('.sem-cr');
+    let tc = 0, tp = 0;
+    s.forEach((el, i) => {
+        const v = parseFloat(el.value), cr = parseFloat(c[i].value) || 0;
+        if (!isNaN(v) && v >= 0 && v <= 10 && cr > 0) { tc += cr; tp += v * cr; }
+    });
+    const cg = tc > 0 ? (tp / tc) : 0;
+    document.getElementById('out_cum_cgpa').textContent = cg.toFixed(2);
+    document.getElementById('out_cum_pct').textContent = Math.max(0, (cg - 0.75) * 10).toFixed(2) + '%';
+    document.getElementById('out_cum_cr').textContent = tc;
+}
+function addSubjRow() {
     const row = document.createElement('div');
     row.className = 'grid grid-cols-12 gap-2 items-center';
-    row.innerHTML = `
-        <input type="text" value="Subject ${idx}" class="col-span-5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-bold" aria-label="Subject name">
-        <select onchange="calcSGPA()" class="sgpa-credit col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">
-            ${[1,2,3,4,5,6].map(c => `<option value="${c}" ${c===defaultCredit?'selected':''}>${c} Cr</option>`).join('')}
-        </select>
-        <select onchange="calcSGPA()" class="sgpa-grade col-span-3 bg-slate-50 border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">
-            ${gradeMap.map(g => `<option value="${g.val}" ${g.val===defaultGrade?'selected':''}>${g.label}</option>`).join('')}
-        </select>
-        <button type="button" onclick="this.parentElement.remove(); calcSGPA();" class="col-span-1 text-red-500 hover:text-red-700 text-xs"><i class="fas fa-trash"></i></button>
-    `;
-    container.appendChild(row);
-    calcSGPA();
+    row.innerHTML = `<input type="text" value="Extra Subject" class="col-span-5 glass-input rounded-xl px-3 py-2 text-xs">
+        <input type="number" min="1" max="10" value="3" oninput="calcSubjSgpa()" class="subj-cr col-span-3 glass-input rounded-xl px-2.5 py-2 text-xs font-bold">
+        <select onchange="calcSubjSgpa()" class="subj-gr col-span-4 glass-input rounded-xl px-2.5 py-2 text-xs font-bold">
+            <option value="10">A+ (10)</option><option value="9">A (9)</option><option value="8" selected>B+ (8)</option><option value="7">B (7)</option><option value="6">C (6)</option><option value="5">P (5)</option><option value="0">F (0)</option>
+        </select>`;
+    document.getElementById('subj_rows').appendChild(row);
+    calcSubjSgpa();
 }
-
-function calcSGPA() {
-    const credits = document.querySelectorAll('.sgpa-credit');
-    const grades = document.querySelectorAll('.sgpa-grade');
-    let totCr = 0, totPts = 0;
-    for (let i = 0; i < credits.length; i++) {
-        const cr = parseFloat(credits[i].value) || 0;
-        const gr = parseFloat(grades[i].value) || 0;
-        totCr += cr;
-        totPts += cr * gr;
-    }
-    const sgpa = totCr > 0 ? (totPts / totCr) : 0;
-    const pct = sgpa > 0.75 ? ((sgpa - 0.75) * 10) : (sgpa * 9.5);
-    document.getElementById('sgpa_value').textContent = sgpa.toFixed(2);
-    document.getElementById('sgpa_percent').textContent = Math.max(0, pct).toFixed(1) + '%';
+function calcSubjSgpa() {
+    const crs = document.querySelectorAll('.subj-cr'), grs = document.querySelectorAll('.subj-gr');
+    let tc = 0, tp = 0;
+    crs.forEach((el, i) => { const cr = parseFloat(el.value) || 0; const gr = parseFloat(grs[i].value) || 0; tc += cr; tp += cr * gr; });
+    document.getElementById('out_subj_sgpa').textContent = (tc > 0 ? (tp / tc).toFixed(2) : '0.00') + ' / 10.00';
 }
-
+function calcTargetSgpa() {
+    const cur = parseFloat(document.getElementById('tg_cur').value) || 0;
+    const dc = parseFloat(document.getElementById('tg_done_cr').value) || 0;
+    const goal = parseFloat(document.getElementById('tg_goal').value) || 0;
+    const nc = parseFloat(document.getElementById('tg_next_cr').value) || 0;
+    const req = nc > 0 ? ((goal * (dc + nc) - cur * dc) / nc) : 0;
+    const out = document.getElementById('out_target');
+    if (req > 10) out.textContent = `Required SGPA (${req.toFixed(2)}) exceeds 10.0 in one semester; split over 2+ semesters.`;
+    else if (req <= 0) out.textContent = 'Target already achieved cleanly!';
+    else out.textContent = `You need ${req.toFixed(2)} SGPA in the next ${nc} credits to hit ${goal.toFixed(2)} CGPA.`;
+}
 function calcAttendance() {
-    const p = parseInt(document.getElementById('att_present').value) || 0;
-    const t = parseInt(document.getElementById('att_total').value) || 0;
-    const box = document.getElementById('att_result');
-    if (t <= 0 || p > t) {
-        box.className = 'p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700';
-        box.textContent = 'Enter valid attendance numbers (Attended <= Total).';
-        return;
-    }
+    const p = parseFloat(document.getElementById('att_p').value) || 0, t = parseFloat(document.getElementById('att_t').value) || 0;
+    if (t <= 0) return;
     const pct = (p / t) * 100;
-    if (pct >= 75) {
-        const bunkable = Math.floor((p - 0.75 * t) / 0.75);
-        box.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800';
-        box.textContent = `Current: ${pct.toFixed(1)}% (Eligible). You can miss up to ${bunkable} more class(es) and still stay at 75%.`;
-    } else {
-        const needed = Math.ceil((0.75 * t - p) / 0.25);
-        box.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900';
-        box.textContent = `Current: ${pct.toFixed(1)}% (Short). Attend ${needed} consecutive class(es) to reach 75%.`;
-    }
+    const out = document.getElementById('out_att');
+    out.textContent = pct >= 75
+        ? `Safe: ${pct.toFixed(1)}%. You can bunk up to ${Math.max(0, Math.floor(p / 0.75 - t))} classes.`
+        : `Short: ${pct.toFixed(1)}%. Attend next ${Math.max(1, Math.ceil((0.75 * t - p) / 0.25))} classes continuously for 75%.`;
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-    for (let i = 0; i < 5; i++) addSubjectRow(4, 9);
-    calcAttendance();
-});
+function genDriveLinks() {
+    const v = document.getElementById('gd_in').value.trim();
+    const m = v.match(/\/d\/([a-zA-Z0-9_-]+)/) || v.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    const out = document.getElementById('gd_out');
+    if (!m) { out.classList.add('hidden'); return; }
+    document.getElementById('gd_dl').textContent = 'https://drive.google.com/uc?export=download&id=' + m[1];
+    document.getElementById('gd_pv').textContent = 'https://drive.google.com/file/d/' + m[1] + '/preview';
+    out.classList.remove('hidden');
+}
+calcCgpaPct(); calcTargetSgpa(); calcAttendance();
 </script>
 
 <?php require_once __DIR__ . '/common/bottom.php'; ?>

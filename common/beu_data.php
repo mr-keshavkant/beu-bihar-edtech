@@ -307,7 +307,7 @@ function get_beu_syllabus_catalog(): array {
 function seed_beu_full_ecosystem(PDO $db): array {
     $branches = get_beu_branches();
     $catalog = get_beu_syllabus_catalog();
-    $stats = ['courses' => 0, 'organizers' => 0, 'notices' => 0];
+    $stats = ['courses' => 0, 'organizers' => 0, 'notices' => 0, 'pdfs_fixed' => ensure_real_sample_pdfs()];
 
     // 1. Seed flagship BEU courses across branches using available assets
     $course_defs = [
@@ -317,7 +317,7 @@ function seed_beu_full_ecosystem(PDO $db): array {
             'description' => 'Complete BEU Bihar 1st Year BEE course: DC Network Theorems, AC Phasors, Transformers, Induction Motors & Switchgear with unit-wise PDFs & MCQs.',
             'chapters' => [
                 ['Unit 1: DC Network Theorems', 'BEE_Unit_1_DC_Network_Theorems.pdf', 'BEE Unit 1 - DC Network Theorems Notes', 'https://www.youtube.com/watch?v=MC5_O96Q20M'],
-                ['Unit 2: AC Circuits & Phasors', 'BEE_Unit_2_AC_Circuits.pdf', 'BEE Unit 2 - AC Circuits Complete Notes', '']
+                ['Unit 2: AC Circuits & Phasors', 'BEE_Unit_2_AC_Circuits.pdf', 'BEE Unit 2 - AC Circuits Complete Notes', 'https://www.youtube.com/watch?v=vN9aR2wKv0U']
             ]
         ],
         [
@@ -325,7 +325,7 @@ function seed_beu_full_ecosystem(PDO $db): array {
             'mrp' => 799, 'price' => 199, 'category' => 'BEU Sem 1 & 2 (Common)', 'image' => 'pps_cover.jpg',
             'description' => 'Master C Programming for BEU Semester exams: Flowcharts, Loops, Arrays, Strings, Pointers, Structures & File I/O with solved PYQs.',
             'chapters' => [
-                ['Unit 1: Algorithms & Flowcharts', 'PPS_Unit_1_Algorithms_Flowcharts.pdf', 'PPS Unit 1 - Algorithms & Flowcharts', ''],
+                ['Unit 1: Algorithms & Flowcharts', 'PPS_Unit_1_Algorithms_Flowcharts.pdf', 'PPS Unit 1 - Algorithms & Flowcharts', 'https://www.youtube.com/watch?v=KJgsSFOSQv0'],
                 ['Unit 2: Control Statements & Loops', 'PPS_Unit_2_Control_Statements.pdf', 'PPS Unit 2 - Control Statements', ''],
                 ['Unit 3: Arrays & Strings', 'PPS_Unit_3_Arrays_and_Strings.pdf', 'PPS Unit 3 - Arrays & Strings', '']
             ]
@@ -335,7 +335,7 @@ function seed_beu_full_ecosystem(PDO $db): array {
             'mrp' => 1199, 'price' => 0, 'category' => 'BEU CSE / IT', 'image' => 'dsa_cover.jpg',
             'description' => 'Free BEU 3rd Sem DSA Starter Batch covering Arrays, Linked Lists, Stacks, Queues, Trees & Graphs + Placement Practice.',
             'chapters' => [
-                ['Unit 1: Linear Data Structures', 'DSA_Unit_1_Linear_Data_Structures.pdf', 'DSA Unit 1 - Linear Data Structures', ''],
+                ['Unit 1: Linear Data Structures', 'DSA_Unit_1_Linear_Data_Structures.pdf', 'DSA Unit 1 - Linear Data Structures', 'https://www.youtube.com/watch?v=RBSGKlAvoiM'],
                 ['Unit 2: Trees and Graphs', 'DSA_Unit_2_Trees_and_Graphs.pdf', 'DSA Unit 2 - Trees & Graphs', '']
             ]
         ],
@@ -344,7 +344,7 @@ function seed_beu_full_ecosystem(PDO $db): array {
             'mrp' => 1299, 'price' => 349, 'category' => 'BEU Civil', 'image' => 'bee_cover.jpg',
             'description' => 'Tailored for BEU Civil Engineering 3rd & 4th Sem: Strength of Materials, Fluid Mechanics, Surveying & Structural Analysis solved numericals.',
             'chapters' => [
-                ['Unit 1: Stress, Strain & SFD/BMD', 'BEE_Unit_1_DC_Network_Theorems.pdf', 'SOM Quick Formula & Theorem Sheet', ''],
+                ['Unit 1: Stress, Strain & SFD/BMD', 'BEE_Unit_1_DC_Network_Theorems.pdf', 'SOM Quick Formula & Theorem Sheet', 'https://www.youtube.com/watch?v=nQ9N04o7Q4g'],
                 ['Unit 2: Fluid Statics & Bernoulli', 'BEE_Unit_2_AC_Circuits.pdf', 'Fluid Mechanics Revision Notes', '']
             ]
         ],
@@ -353,7 +353,7 @@ function seed_beu_full_ecosystem(PDO $db): array {
             'mrp' => 1199, 'price' => 299, 'category' => 'BEU Mechanical', 'image' => 'pps_cover.jpg',
             'description' => 'BEU Mechanical Engineering core batch covering Laws of Thermodynamics, Entropy, Cycles, Kinematics & Manufacturing.',
             'chapters' => [
-                ['Unit 1: Zeroth & First Law of Thermodynamics', 'PPS_Unit_1_Algorithms_Flowcharts.pdf', 'Thermodynamics Formula Handbook', '']
+                ['Unit 1: Zeroth & First Law of Thermodynamics', 'PPS_Unit_1_Algorithms_Flowcharts.pdf', 'Thermodynamics Formula Handbook', 'https://www.youtube.com/watch?v=8N1BxHgso_Q']
             ]
         ],
         [
@@ -361,7 +361,7 @@ function seed_beu_full_ecosystem(PDO $db): array {
             'mrp' => 1199, 'price' => 299, 'category' => 'BEU Electrical / ECE', 'image' => 'dsa_cover.jpg',
             'description' => 'Circuit Analysis, Electrical Machines, Analog Electronics & Signals Systems for BEU EE & ECE Sem 3–5.',
             'chapters' => [
-                ['Unit 1: DC & AC Machine Fundamentals', 'BEE_Unit_1_DC_Network_Theorems.pdf', 'Machines & Networks Core Notes', '']
+                ['Unit 1: DC & AC Machine Fundamentals', 'BEE_Unit_1_DC_Network_Theorems.pdf', 'Machines & Networks Core Notes', 'https://www.youtube.com/watch?v=LAtPHANEfQo']
             ]
         ]
     ];
@@ -428,6 +428,374 @@ function seed_beu_full_ecosystem(PDO $db): array {
         }
     }
 
+    // Backfill at least 1 demo YouTube video on any course that currently has 0 videos
+    try {
+        $no_vid_chaps = $db->query("SELECT c.id AS cid, ch.id AS chid, c.title FROM courses c JOIN chapters ch ON ch.course_id = c.id WHERE NOT EXISTS (SELECT 1 FROM videos v JOIN chapters ch2 ON ch2.id = v.chapter_id WHERE ch2.course_id = c.id) GROUP BY c.id")->fetchAll();
+        $fallback_vids = ['https://www.youtube.com/watch?v=MC5_O96Q20M', 'https://www.youtube.com/watch?v=KJgsSFOSQv0', 'https://www.youtube.com/watch?v=RBSGKlAvoiM'];
+        $vins = $db->prepare("INSERT INTO videos (chapter_id, title, filename, video_url, is_free_preview) VALUES (?, ?, 'LINKED', ?, 1)");
+        foreach ($no_vid_chaps as $idx => $nv) {
+            $vins->execute([$nv['chid'], $nv['title'] . ' - Demo Lecture', $fallback_vids[$idx % count($fallback_vids)]]);
+        }
+    } catch (Exception $e) {}
+
     return $stats;
+}
+
+
+function get_beu_all_branches_directory(): array {
+    return array (
+  'CSE' => 'Computer Science Engineering (CSE)',
+  'AI' => 'Computer Science Engineering (AI)',
+  'CS' => 'Computer Science Engineering (Cyber Security)',
+  'DS' => 'Computer Science Engineering (Data Science)',
+  'AIML' => 'Computer Science Engineering (AI & ML)',
+  'IOT' => 'Computer Science Engineering (IoT)',
+  'IOTCS' => 'IoT & Cyber Security including Block Chain Technology',
+  'NET' => 'Computer Science Engineering (Networks)',
+  'IT' => 'Information Technology (IT)',
+  '3DAG' => '3-D Animation & Graphics',
+  'MC' => 'Mathematics & Computing',
+  'EE' => 'Electrical Engineering (EE)',
+  'EEE' => 'Electrical & Electronics Engineering (EEE)',
+  'ECE' => 'Electronics & Communication Engineering (ECE)',
+  'ACT' => 'Electronics & Communication Engineering (Advance Communication Technology)',
+  'VLSI' => 'Electronics Engineering (VLSI Design & Technology)',
+  'EIE' => 'Electronics & Instrumentation Engineering',
+  'ME' => 'Mechanical Engineering (ME)',
+  'MSME' => 'Mechanical & Smart Manufacturing Engineering',
+  'RA' => 'Robotics & Automation',
+  'CE' => 'Civil Engineering (CE)',
+  'CECA' => 'Civil Engineering with Computer Applications',
+  'PE' => 'Petrochemical Engineering',
+  'CHLT' => 'Chemical Engineering (Leather Technology)',
+  'CHPP' => 'Chemical Engineering (Plastic & Polymer)',
+  'WM' => 'Waste Management',
+  'AE' => 'Aeronautical Engineering',
+  'BRE' => 'Biomedical & Robotics Engineering',
+  'MTE' => 'Mechatronics Engineering',
+  'MIN' => 'Mining Engineering',
+  'CHE' => 'Chemical Engineering',
+  'FTS' => 'Fire Technology & Safety',
+  'FPP' => 'Food Processing & Preservation',
+  'FTM' => 'Food Technology & Management',
+);
+}
+
+function get_beu_drive_syllabus_links(): array {
+    return array (
+  '1st' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1iRWghHRyCP6WPZ3Xoc0DdScIytir3xRn/preview',
+      'CSE' => 'https://drive.google.com/file/d/1EHpLPUo0_7086gFmk2WRZv2fMw93Jcdb/preview',
+      'EE' => 'https://drive.google.com/file/d/1BtS61CEIOidszDe5FLBVQUake_8RQZlK/preview',
+      'ECE' => 'https://drive.google.com/file/d/1t57gqcXtYajz6p5q6FXtcBVPb-mUgX1m/preview',
+      'ME' => 'https://drive.google.com/file/d/1gyWaJKhhcZNmSF9WlWfqRXfnTeA87hvY/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/14NN8F3swGfjkbsOGurURSkiE-hsR2j-o/preview',
+      'CECA' => 'https://drive.google.com/file/d/1-Cfb84lO8dRtFGo1gt3cnQYL_TTBxAul/preview',
+      'CSE' => 'https://drive.google.com/file/d/1Zp-UAEgj72UstczPS_wSIBtlPU48USal/preview',
+      'IOT' => 'https://drive.google.com/file/d/1TldGBNBWl1hfn7faKNgBK12BjDjXV7hE/preview',
+      'EE' => 'https://drive.google.com/file/d/1dZCtmM7w3H9dRpsWMlDhhJZNvFOiA1up/preview',
+      'ECE' => 'https://drive.google.com/file/d/14cLD5aiYQp_2U3qKN16pa7U4fowBMg3J/preview',
+      'ME' => 'https://drive.google.com/file/d/1mjC8PqyEFIc1_27QQxtAb3V1i3ota7y_/preview',
+      'AI' => 'https://drive.google.com/file/d/10jbUuttq5qN0Tv7LTkk4dWCrZGgbUZ10/preview',
+      'EEE' => 'https://drive.google.com/file/d/1ln6j3gvoi1NlDzsIcNIJqX_j3Vntt6og/preview',
+    ),
+    '2026-2030' => 
+    array (
+      'CSE' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'AI' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'CS' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'DS' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'AIML' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'IOT' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'IOTCS' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'NET' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'IT' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      '3DAG' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'MC' => 'https://drive.google.com/file/d/1v18YYmZ5bTUaYQgzIb_tEwlzVQjKLL11/preview',
+      'EE' => 'https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview',
+      'EEE' => 'https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview',
+      'ECE' => 'https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview',
+      'ACT' => 'https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview',
+      'VLSI' => 'https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview',
+      'EIE' => 'https://drive.google.com/file/d/1LBQiy0HuJj6ZEEtx82uZXz5tUKRAe2Pp/preview',
+      'ME' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'MSME' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'RA' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'CE' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'CECA' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'PE' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'CHLT' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'CHPP' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'WM' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'AE' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'BRE' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'MTE' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'MIN' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'CHE' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'FTS' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'FPP' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+      'FTM' => 'https://drive.google.com/file/d/1_i3PFbBhv4meQ_fjhIVbrr_RGxJpIUtX/preview',
+    ),
+  ),
+  '2nd' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1jW97lTtufHT26vkRP6KISUiKWSYe6F3o/preview',
+      'CSE' => 'https://drive.google.com/file/d/16JynS8hA5JtsSlIc3-HBUPqI9o1F2ziN/preview',
+      'EE' => 'https://drive.google.com/file/d/1CrAHd-0bwzESjiLtb-AQwOeKtopyiJm9/preview',
+      'ECE' => 'https://drive.google.com/file/d/1eJQJy3I853QoqfNzOT5XFUgncJKxbnv6/preview',
+      'ME' => 'https://drive.google.com/file/d/1xwhvlJIQJRCqKLCPTKeOOdjzkUgr8S5U/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1ZkNFpkEOTMNInIv4ghkzbs2zbuzCzTqY/preview',
+      'CECA' => 'https://drive.google.com/file/d/1TATbnKe4bf4JEMDGC5BjJ_TG8TdMgsj8/preview',
+      'CSE' => 'https://drive.google.com/file/d/15Y2Vsq8xe3Cl2Sc4BcXtL4XQMsqwKIFh/preview',
+      'IOT' => 'https://drive.google.com/file/d/1iRpJ1SB_KyGgn84MqLZMutHnCHNTsYWk/preview',
+      'EE' => 'https://drive.google.com/file/d/1wgmEj8RSBWleYUZ1JjzD7tICuiQgJEDW/preview',
+      'ECE' => 'https://drive.google.com/file/d/1THqchJygHP7BVVQjj-kf4YmMHBrjfA_x/preview',
+      'ME' => 'https://drive.google.com/file/d/1m_OdT4lGAZxSXuQUwwk_xvxHagzdrZR7/preview',
+      'AI' => 'https://drive.google.com/file/d/10jbUuttq5qN0Tv7LTkk4dWCrZGgbUZ10/preview',
+      'EEE' => 'https://drive.google.com/file/d/1bITJj9vnRPaB3SZjvzzuT1RwWXxuQDoE/preview',
+    ),
+  ),
+  '3rd' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1IS4EV9JvOfoLW3cYRW7U-qBkXyRAvFlD/preview',
+      'CSE' => 'https://drive.google.com/file/d/1ZlU22NFGirTuV01jKYiG9zdSU_IO29-t/preview',
+      'EE' => 'https://drive.google.com/file/d/1D2gAZlW299s9f60wcdicGSZK7DpZVXkc/preview',
+      'ECE' => 'https://drive.google.com/file/d/1auOpeh5UX4E23rnxIQo1K9TdFrqSXrm0/preview',
+      'ME' => 'https://drive.google.com/file/d/1XE_l1tfHGZHMDIxU6KNlcjlqiKxKN-ZW/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1ZVvgt57PZxEjMz-9JG_d-98uOQ-wD0DK/preview',
+      'CECA' => 'https://drive.google.com/file/d/13y_SZNeQHPYssRGGGcblMfw0gKJH6VKi/preview',
+      'CSE' => 'https://drive.google.com/file/d/18tjQnI2qGtbSzRWEp08KqKY4gDvE25em/preview',
+      'IOT' => 'https://drive.google.com/file/d/1DyoqlnntdtG-RA0ET1wH4FrR-DOB3mtF/preview',
+      'EE' => 'https://drive.google.com/file/d/1nKpL1rXXa7EGJqbvDkmEem1uh74QWjOU/preview',
+      'ECE' => 'https://drive.google.com/file/d/1kWy1_zhggLM9U4jrkTzGWNdLcE-4QXMr/preview',
+      'ME' => 'https://drive.google.com/file/d/1UFZLtpjIdwiyE9b6BNWfvStfHQztmr1a/preview',
+      'AI' => 'https://drive.google.com/file/d/1FK1TstNUQxdTNUNr7Hf4pWq_rBuCg5wr/preview',
+      'EEE' => 'https://drive.google.com/file/d/18IodWCERPmSl0w1JvD38IuOBy0ec18sw/preview',
+    ),
+  ),
+  '4th' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/17w5zTFNaWUOg7S_vUrqW_AxtMyf7bPdU/preview',
+      'CSE' => 'https://drive.google.com/file/d/1ODCj6Omx6dUuHR-Cmwh4iu37TaMQyTLn/preview',
+      'EE' => 'https://drive.google.com/file/d/1G-cJOckwjZRoaDz0Nnw-CphpqBcZztA7/preview',
+      'ECE' => 'https://drive.google.com/file/d/1nkfp0xRno6_ybJSWqZ6_ryiwI4aNsjXh/preview',
+      'ME' => 'https://drive.google.com/file/d/1LoOVU0xZ9kkANCFNMmZbsWhgquoDbPgW/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1AOACuILpQMndXZupNww7GZPwfQjBBRxO/preview',
+      'CECA' => 'https://drive.google.com/file/d/1YreInxuoPhNd29f3gBJeRKtO5_zAK-vB/preview',
+      'CSE' => '',
+      'CS' => 'https://drive.google.com/file/d/1OuA5RGlT16CQRU-DEnDzIDYHoQY7lmFB/preview',
+      'EE' => 'https://drive.google.com/file/d/1BCJ8zrbXmVMS69iAWu7wncgcpxWsqZHy/preview',
+      'ECE' => '',
+      'ME' => '',
+      'EEE' => 'https://drive.google.com/file/d/1yu4YGubPYEGud6TL0wPyNaHKMz12BFzo/preview',
+    ),
+  ),
+  '5th' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1tGXDItZ5g-AsnsXN0KmMifbA36vgxA0C/preview',
+      'CSE' => 'https://drive.google.com/file/d/1SZdAT8a1vrIfrMPYjl0Q-0cc3hBba3z3/preview',
+      'EE' => 'https://drive.google.com/file/d/1hvmVpLY3fwqfKPCBktk78Jdb1JJnfOL2/preview',
+      'ECE' => 'https://drive.google.com/file/d/1dJV_E7tPdhmmA7IutIDeaDMz3rxYb9XR/preview',
+      'ME' => 'https://drive.google.com/file/d/1FW1-YDLvthfdG52szzsLzTIU9DOI03bc/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1zplxNkclO9vL0hqaR_VoeD2gpMrzzFHi/preview',
+      'CSE' => 'https://drive.google.com/file/d/1rHe9jjmyQnJTPiedYeQIGFTRHRBY9L5v/preview',
+      'IOT' => 'https://drive.google.com/file/d/1QHN-vWd0q6IG8FqYMU2-0t_PYmvjK7B5/preview',
+      'CECA' => 'https://drive.google.com/file/d/1MDutfNnAH4q--uWtvm9pAccqenLh1rib/preview',
+      'EE' => 'https://drive.google.com/file/d/1-xBDdIrwWc_wz71toL_zbGSnxKbXOfE0/preview',
+      'ECE' => 'https://drive.google.com/file/d/1MHmOfqd7MgTA6qw2qCFLUkBpau_iXk90/preview',
+      'ME' => 'https://drive.google.com/file/d/1aBKZP3P9Ttni0RPa-HWK6yi1vND1_KlL/preview',
+      'EEE' => 'https://drive.google.com/file/d/1gMpqxR1k5W9FxumGN94-yJ196XtXp3N1/preview',
+    ),
+  ),
+  '6th' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1MxzSoTSdMgCvgCPiDFsDjVuu4QaJCQge/preview',
+      'CSE' => 'https://drive.google.com/file/d/1ckXxGY5kdHmxlAIGsq-NfDskA4Mj_xQj/preview',
+      'EE' => 'https://drive.google.com/file/d/1obhgEQmyRzDg1XPG7Gc6u5SyMugXN9bn/preview',
+      'ECE' => 'https://drive.google.com/file/d/1reUmWqura-4UnEx7tpjv6wANADxvW_lc/preview',
+      'ME' => 'https://drive.google.com/file/d/19UDBkvdYqgMqRzV_Fgre8vq8utOapy2q/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => '',
+      'CECA' => 'https://drive.google.com/file/d/1COtOYqc5lxyWkB_CHlBGa0HsqC318qb_/preview',
+      'CSE' => 'https://drive.google.com/file/d/1ckXxGY5kdHmxlAIGsq-NfDskA4Mj_xQj/preview',
+      'EE' => 'https://drive.google.com/file/d/1obhgEQmyRzDg1XPG7Gc6u5SyMugXN9bn/preview',
+      'ECE' => 'https://drive.google.com/file/d/1reUmWqura-4UnEx7tpjv6wANADxvW_lc/preview',
+      'ME' => 'https://drive.google.com/file/d/1QCpGOtY_LtwM8ZAnwQLStXTYc6q53tCc/preview',
+      'EEE' => 'https://drive.google.com/file/d/1JLMI0iZj1VmuLWGb8AeSEPH3WS-5w2cg/preview',
+    ),
+  ),
+  '7th' => 
+  array (
+    '2018-2023' => 
+    array (
+      'CE' => 'https://drive.google.com/file/d/1Qy64E3CCdfhQvD8PaihwPDFVz2FwDqGr/preview',
+      'CSE' => 'https://drive.google.com/file/d/1uW4HVIaLErhWIyj36Lday4JMH1ZfuLEp/preview',
+      'EE' => 'https://drive.google.com/file/d/1ey1jhsveL-eO0gc0FgwlNs7U05qRQHp5/preview',
+      'ECE' => 'https://drive.google.com/file/d/1aDSSzOz8kWsmO0oJV7Z5CZ2lnCXReEqq/preview',
+      'ME' => 'https://drive.google.com/file/d/1kMv43ZFJMctH_iRYbI230GCNN4UkZYud/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'CE' => '',
+      'CECA' => 'https://drive.google.com/file/d/1tbG3IzwCMH4hPWRN94Wl8y2cT93IwN0n/preview',
+      'CSE' => 'https://drive.google.com/file/d/1uW4HVIaLErhWIyj36Lday4JMH1ZfuLEp/preview',
+      'EE' => 'https://drive.google.com/file/d/1ey1jhsveL-eO0gc0FgwlNs7U05qRQHp5/preview',
+      'ECE' => 'https://drive.google.com/file/d/1aDSSzOz8kWsmO0oJV7Z5CZ2lnCXReEqq/preview',
+      'ME' => 'https://drive.google.com/file/d/11YjrIW6xbq2fP4RMOIDfYjs6IWj5egYN/preview',
+      'EEE' => 'https://drive.google.com/file/d/1DRdr-0sIwWWGZrHpjvwX-RZnNkpwHqBY/preview',
+    ),
+  ),
+  '8th' => 
+  array (
+    '2018-2023' => 
+    array (
+      'EE' => 'https://drive.google.com/file/d/1BwL_f3KCmWzuEulEth3G3hQw5sxLvBOy/preview',
+      'ME' => 'https://drive.google.com/file/d/1PPkfTohITDMkIFNuw836gSOSUjCFtt3n/preview',
+      'CE' => 'https://drive.google.com/file/d/1DV6rPVbPYfuPehfUlg6sKlaw-VkcwEuq/preview',
+    ),
+    '2024-2028' => 
+    array (
+      'EE' => 'https://drive.google.com/file/d/1BwL_f3KCmWzuEulEth3G3hQw5sxLvBOy/preview',
+      'CECA' => 'https://drive.google.com/file/d/1zab7wtuO15gQ0GOgxlI3pUp3k3qV1aLS/preview',
+      'ME' => 'https://drive.google.com/file/d/17kkis9xvs3GVZP9ZODKwTrwhC0c8ES56/preview',
+      'CE' => '',
+      'EEE' => 'https://drive.google.com/file/d/1XgV-odcAmj6gy74t4w8O-6W6O8wNor5C/preview',
+    ),
+  ),
+);
+}
+
+function generate_valid_pdf_bytes(string $title, array $lines): string {
+    $clean = fn(string $s): string => str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], preg_replace('/[^\x20-\x7E]/', ' ', $s));
+    $stream_lines = ["BT", "/F1 16 Tf", "50 770 Td", "(" . $clean($title) . ") Tj", "/F1 10 Tf", "0 -22 Td", "(Bihar Engineering University - Official Study Resource) Tj", "0 -24 Td", "/F1 11 Tf"];
+    foreach (array_slice($lines, 0, 28) as $line) {
+        $wrapped = explode("\n", wordwrap((string)$line, 78, "\n", true));
+        foreach ($wrapped as $wl) {
+            $stream_lines[] = "(" . $clean($wl) . ") Tj";
+            $stream_lines[] = "0 -16 Td";
+        }
+    }
+    $stream_lines[] = "ET";
+    $stream = implode("\n", $stream_lines);
+
+    $objs = [
+        1 => "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        2 => "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        3 => "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+        4 => "4 0 obj\n<< /Length " . strlen($stream) . " >>\nstream\n" . $stream . "\nendstream\nendobj\n",
+        5 => "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+    ];
+
+    $pdf = "%PDF-1.4\n";
+    $offsets = [0];
+    foreach ($objs as $i => $obj) {
+        $offsets[$i] = strlen($pdf);
+        $pdf .= $obj;
+    }
+    $xref_pos = strlen($pdf);
+    $pdf .= "xref\n0 " . (count($objs) + 1) . "\n0000000000 65535 f \n";
+    for ($i = 1; $i <= count($objs); $i++) {
+        $pdf .= sprintf("%010d 00000 n \n", $offsets[$i]);
+    }
+    $pdf .= "trailer\n<< /Size " . (count($objs) + 1) . " /Root 1 0 R >>\nstartxref\n" . $xref_pos . "\n%%EOF\n";
+    return $pdf;
+}
+
+function ensure_real_sample_pdfs(): int {
+    $updated = 0;
+    $root = __DIR__ . '/../uploads';
+    $docs = [
+        $root . '/notes/BEE_Unit_1_DC_Network_Theorems.pdf' => ['BEE Unit 1: DC Network Theorems (100101)', [
+            '1. Kirchhoff Laws: KCL (sum of currents at node = 0) & KVL (sum of voltages in closed loop = 0).',
+            '2. Superposition Theorem: For linear bilateral circuits, response equals sum of independent source responses.',
+            '3. Thevenin Theorem: Any two-terminal linear network simplifies to Vth in series with Rth.',
+            '4. Norton Theorem: Equivalent current source In = Vth / Rth in parallel with Rn = Rth.',
+            '5. Maximum Power Transfer: Occurs when Load Resistance RL = Rth; max efficiency = 50 percent.',
+            'BEU Exam Tip: Always draw neat circuit diagrams with loop current directions for full 14 marks.'
+        ]],
+        $root . '/notes/BEE_Unit_2_AC_Circuits.pdf' => ['BEE Unit 2: Single-Phase & 3-Phase AC Circuits', [
+            '1. Sinusoidal Waveform: Vrms = Vm / sqrt(2) = 0.707 Vm, Form Factor = 1.11.',
+            '2. Series RLC Impedance: Z = R + j(XL - Xc), Resonance at XL = Xc, fr = 1 / (2*pi*sqrt(LC)).',
+            '3. Power Triangle: Active P = VI cos(phi), Reactive Q = VI sin(phi), Apparent S = VI.',
+            '4. 3-Phase Star Connection: VL = sqrt(3) Vph, IL = Iph; Delta Connection: VL = Vph, IL = sqrt(3) Iph.'
+        ]],
+        $root . '/notes/PPS_Unit_1_Algorithms_Flowcharts.pdf' => ['PPS (100201) Unit 1: Algorithms & Flowcharts', [
+            '1. Algorithm: Finite step-by-step well-defined procedure to solve a computational problem.',
+            '2. Flowchart Symbols: Oval (Start/Stop), Parallelogram (Input/Output), Rectangle (Process), Diamond (Decision).',
+            '3. C Compilation Pipeline: Preprocessing -> Compilation -> Assembly -> Linking.',
+            '4. Primitive Data Types: int (4B), float (4B), double (8B), char (1B).'
+        ]],
+        $root . '/notes/PPS_Unit_2_Control_Statements.pdf' => ['PPS Unit 2: Decision & Loop Control in C', [
+            '1. Decision Making: if, if-else, else-if ladder, switch-case (works on int/char constants).',
+            '2. Loops: for (known count), while (entry-controlled), do-while (executes at least once).',
+            '3. Jump Statements: break exits loop/switch; continue skips current iteration.'
+        ]],
+        $root . '/notes/PPS_Unit_3_Arrays_and_Strings.pdf' => ['PPS Unit 3: Arrays, Strings & Sorting in C', [
+            '1. 1D & 2D Arrays: Contiguous zero-indexed memory storage; arr[i] equals *(arr + i).',
+            '2. Linear vs Binary Search: Binary search requires sorted array and runs in O(log n) time.',
+            '3. Strings: Null-terminated char arrays; standard string.h functions strlen, strcpy, strcmp.'
+        ]],
+        $root . '/notes/DSA_Unit_1_Linear_Data_Structures.pdf' => ['DSA (105301) Unit 1: Stacks, Queues & Linked Lists', [
+            '1. Complexity Notation: Big-O (upper bound), Omega (lower bound), Theta (tight bound).',
+            '2. Stack (LIFO): push(), pop(), peek() in O(1); applications: Infix-to-Postfix, Recursion.',
+            '3. Queue (FIFO): Circular Queue avoids false overflow; Deque allows both-end operations.',
+            '4. Linked List: Dynamic nodes (data + next pointer); O(1) insertion at head.'
+        ]],
+        $root . '/notes/DSA_Unit_2_Trees_and_Graphs.pdf' => ['DSA Unit 2: Trees, BST, AVL & Graph Algorithms', [
+            '1. Tree Traversals: Preorder (NLR), Inorder (LNR - sorted for BST), Postorder (LRN).',
+            '2. AVL Tree: Self-balancing BST where Balance Factor = height(L) - height(R) is -1, 0, or +1.',
+            '3. Graph Traversals: BFS uses Queue (shortest unweighted path); DFS uses Stack/Recursion.',
+            '4. MST & Shortest Path: Kruskal/Prim for Minimum Spanning Tree; Dijkstra for single-source shortest path.'
+        ]],
+        $root . '/assignments/Basic_Electrical_Engineering_(BEE)_Assignment_1.pdf' => ['BEU Assignment 1: Basic Electrical Engineering', [
+            'Q1. State and prove Thevenin Theorem with a neat DC bridge example (7 Marks).',
+            'Q2. Derive condition for resonance in series RLC circuit and define Q-factor (7 Marks).',
+            'Q3. A 3-phase star-connected load draws 15 A from 400 V supply at 0.8 pf lag. Find total power.'
+        ]],
+        $root . '/assignments/Programming_for_Problem_Solving_(PPS)_Assignment_1.pdf' => ['BEU Assignment 1: C Programming (PPS)', [
+            'Q1. Draw a flowchart and write a C program to check Armstrong and Prime numbers (7 Marks).',
+            'Q2. Write a recursive C function for Fibonacci series and Tower of Hanoi (7 Marks).'
+        ]]
+    ];
+
+    foreach ($docs as $path => [$title, $lines]) {
+        @mkdir(dirname($path), 0775, true);
+        $raw = file_exists($path) ? file_get_contents($path) : '';
+        if (strlen($raw) < 450 || strpos($raw, '%%EOF') === false) {
+            file_put_contents($path, generate_valid_pdf_bytes($title, $lines));
+            $updated++;
+        }
+    }
+    return $updated;
 }
 ?>
