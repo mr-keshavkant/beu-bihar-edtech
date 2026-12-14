@@ -51,7 +51,7 @@ try {
 } catch (Exception $e) {}
 ?>
 
-<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-6 min-w-0">
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-6 min-w-0">
 <?php
 $disp_br = (!empty($user_branch_hdr) && isset($branches[$user_branch_hdr])) ? $user_branch_hdr : 'CSE';
 $disp_sem = ($user_sem_hdr >= 1 && $user_sem_hdr <= 8) ? $user_sem_hdr : 1;
@@ -116,7 +116,7 @@ $br_banner_label = !empty($user_branch_hdr)
 
     <!-- Hero Banners Carousel -->
     <?php if (!empty($banners)): ?>
-    <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
+    <div class="w-full max-w-full min-w-0 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
         <?php foreach ($banners as $bn):
             $bnImg = trim($bn['image'] ?? '');
             $bnLink = !empty($bn['link']) ? $bn['link'] : 'course.php';
@@ -277,7 +277,7 @@ $br_banner_label = !empty($user_branch_hdr)
             <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">Latest BEU Batches</h2>
             <a href="course.php" class="text-[11px] font-bold text-cyan-300 hover:underline">View All <i class="fas fa-chevron-right text-[9px]"></i></a>
         </div>
-        <div class="flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
+        <div class="w-full max-w-full min-w-0 flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
             <?php foreach ($latest_courses as $c):
                 $cid = (int)$c['id'];
                 $price = (float)($c['price'] ?? 0);

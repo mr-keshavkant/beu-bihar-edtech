@@ -169,7 +169,7 @@ $upi_intent_url = $upi_id !== '' ? ('upi://pay?' . http_build_query([
 ])) : '';
 ?>
 
-<div class="max-w-xl mx-auto px-4 pt-5 pb-24 space-y-5">
+<div class="w-full max-w-xl mx-auto px-3 sm:px-4 pt-5 pb-24 space-y-5 min-w-0">
 
     <a href="course_detail.php?id=<?php echo $course_id; ?>" class="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-cyan-300">
         <i class="fas fa-arrow-left"></i> Back to Course Details

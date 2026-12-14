@@ -41,7 +41,7 @@ $discount_pct = ($mrp > $price && $mrp > 0) ? round((($mrp - $price) / $mrp) * 1
 $img = trim($course['image'] ?? '');
 ?>
 
-<div class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 pb-44 space-y-5 min-w-0">
+<div class="w-full max-w-3xl mx-auto px-3 sm:px-5 pt-4 pb-44 space-y-5 min-w-0">
 
     <!-- Hero Thumbnail Card -->
     <div class="glass-panel-strong rounded-3xl overflow-hidden shadow-2xl">

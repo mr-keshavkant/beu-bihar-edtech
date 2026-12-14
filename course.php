@@ -47,7 +47,7 @@ $stmt->execute($params);
 $courses = $stmt->fetchAll();
 ?>
 
-<div class="max-w-5xl mx-auto px-4 pt-5 pb-24 space-y-5">
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
 
     <div class="glass-panel-strong rounded-3xl p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">

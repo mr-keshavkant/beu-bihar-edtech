@@ -57,7 +57,7 @@ try {
 } catch (Exception $e) {}
 ?>
 
-<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-4 min-w-0">
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-4 min-w-0">
 
     <!-- Header Card -->
     <div class="glass-panel-strong rounded-3xl p-4 sm:p-6 relative overflow-hidden">

@@ -68,7 +68,7 @@ if ($user_logged_in && !empty($_SESSION['user_id'])) {
 }
 ?>
 
-<div id="profile_container" class="max-w-2xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
+<div id="profile_container" class="w-full max-w-2xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
     <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
             <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 text-white keep-white font-black text-lg flex items-center justify-center shadow-lg shrink-0">

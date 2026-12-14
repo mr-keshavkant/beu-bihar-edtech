@@ -136,7 +136,7 @@ function classify_beu_resource(
     } elseif ($type === '' || $type === 'auto') {
         $has_book = (bool)preg_match('/\b(books?|textbooks?|reference\s*books?|handbooks?|editions?|volumes?|authors?|grewal|cormen|galvin|korth|tanenbaum|pressman|rajput|khurmi)\b/i', $haystack);
         $has_notes = (bool)preg_match('/\b(handwritten|notes?|units?\s*\d+|modules?\s*\d+|lecture\s*(?:pdfs?|notes?)|cheat\s*sheets?|formulas?|revision|assignments?|lab\s*manuals?)\b/i', $haystack);
-        $has_solved = (bool)preg_match('/\b(solutions?|solved|organizers?|answers?|ans\b|question\s*bank)\b/i', $haystack);
+        $has_solved = (bool)preg_match('/\b(solutions?|solved|o?raganizers?|organizers?|answers?|ans\b|question\s*bank)\b/i', $haystack);
         $has_pyq_paper = (bool)preg_match('/\b(pyqs?|question\s*papers?|previous\s*years?|mid\s*sem|end\s*sem|exam\s*papers?|backlogs?)\b/i', $haystack);
 
         if ($has_book && !$has_pyq_paper && !$has_solved) {

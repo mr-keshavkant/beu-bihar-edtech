@@ -89,7 +89,7 @@ if (!$has_access && !$has_any_preview && !$has_free_notes) {
 require_once __DIR__ . '/common/header.php';
 ?>
 
-<div id="classroom_container" class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 pb-24 min-w-0">
+<div id="classroom_container" class="w-full max-w-6xl mx-auto px-3 sm:px-5 pt-4 pb-24 min-w-0">
     <!-- Top Back & Course Progress Breadcrumb -->
     <div class="flex items-center justify-between gap-2 mb-3">
         <a href="course_detail.php?id=<?php echo $course_id; ?>" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
@@ -218,23 +218,23 @@ require_once __DIR__ . '/common/header.php';
         </div><!-- end theater card -->
 
         <!-- Segmented Modern EdTech Workspace Pills -->
-        <div class="glass-panel rounded-2xl p-1.5 flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-extrabold uppercase tracking-wider">
-            <button type="button" onclick="switchClassroomTab('lessons')" id="tab_btn_lessons" class="lg:hidden shrink-0 px-3.5 py-2 rounded-xl transition glass-pill">
+        <div class="glass-panel rounded-2xl p-1.5 flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-extrabold uppercase tracking-wider whitespace-nowrap">
+            <button type="button" onclick="switchClassroomTab('lessons')" id="tab_btn_lessons" class="lg:hidden shrink-0 px-3.5 py-2 rounded-xl transition glass-pill whitespace-nowrap">
                 <i class="fas fa-play-circle mr-1"></i> Playlist
             </button>
-            <button type="button" onclick="switchClassroomTab('notes')" id="tab_btn_notes" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition btn-glow">
+            <button type="button" onclick="switchClassroomTab('notes')" id="tab_btn_notes" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition btn-glow whitespace-nowrap">
                 <i class="fas fa-book-reader mr-1"></i> Library (<?php echo $total_notes_count; ?>)
             </button>
-            <button type="button" onclick="switchClassroomTab('quiz')" id="tab_btn_quiz" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
+            <button type="button" onclick="switchClassroomTab('quiz')" id="tab_btn_quiz" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400 whitespace-nowrap">
                 <i class="fas fa-question-circle mr-1"></i> Quiz
             </button>
-            <button type="button" onclick="switchClassroomTab('assignments')" id="tab_btn_assignments" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
+            <button type="button" onclick="switchClassroomTab('assignments')" id="tab_btn_assignments" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400 whitespace-nowrap">
                 <i class="fas fa-tasks mr-1"></i> Tasks
             </button>
-            <button type="button" onclick="switchClassroomTab('forum')" id="tab_btn_forum" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
+            <button type="button" onclick="switchClassroomTab('forum')" id="tab_btn_forum" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400 whitespace-nowrap">
                 <i class="fas fa-comments mr-1"></i> Doubts
             </button>
-            <button type="button" onclick="switchClassroomTab('certificate')" id="tab_btn_certificate" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
+            <button type="button" onclick="switchClassroomTab('certificate')" id="tab_btn_certificate" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400 whitespace-nowrap">
                 <i class="fas fa-award mr-1"></i> Cert
             </button>
         </div>

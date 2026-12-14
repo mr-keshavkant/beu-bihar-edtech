@@ -52,7 +52,7 @@ $session_pdfs = $drive_syllabus_links[$pdf_sem_key][$pdf_session] ?? [];
 $pdf_branch_filter = strtoupper(trim($_GET['pdf_branch'] ?? 'ALL'));
 ?>
 
-<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
 
     <!-- Top Mode Switcher + Header -->
     <div class="glass-panel-strong rounded-3xl p-4 sm:p-6 relative overflow-hidden">

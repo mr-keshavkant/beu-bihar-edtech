@@ -131,9 +131,17 @@ $csrf_meta = csrf_token();
             color: #f8fafc;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
+            width: 100%;
             max-width: 100%;
             overflow-x: clip;
         }
+        body > div:not(#toast_container):not(.ambient-canvas):not(#sidebar_overlay):not(#beu_onboarding_modal),
+        body > main {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+        }
+        .overflow-x-auto { max-width: 100%; }
         .responsive-scroll { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
 
         /* Animated Futuristic Ambient Mesh */

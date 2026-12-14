@@ -13,7 +13,7 @@ $live_alerts = $live_bundle['alerts'] ?? [];
 $active_tool = trim($_GET['tool'] ?? 'all');
 ?>
 
-<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
 
     <!-- Header Hero -->
     <div class="glass-panel-strong rounded-3xl p-5 sm:p-6 relative overflow-hidden">
