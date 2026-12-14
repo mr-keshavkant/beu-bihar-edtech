@@ -22,7 +22,7 @@ RUN rm -rf /var/www/html/bin /var/www/html/android-wrapper /var/www/html/deploy-
     && echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
     && a2enconf servername
 
-EXPOSE 10000
+EXPOSE 8080
 
-# Auto-initialize DB schema + seed BEU courses/organizers on container start, then bind IPv4 0.0.0.0:$PORT explicitly for Render
-CMD ["sh", "-c", "php /var/www/html/install.php || true; P=${PORT:-10000}; printf \"Listen 0.0.0.0:%s\\n\" \"$P\" > /etc/apache2/ports.conf && sed -i \"s/:80/:$P/g\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]
+# Auto-initialize DB schema + seed BEU courses/organizers on container start, then bind IPv4 0.0.0.0:$PORT cleanly for ClawCloud Run / Cloud Containers
+CMD ["sh", "-c", "php /var/www/html/install.php || true; P=${PORT:-8080}; printf \"Listen 0.0.0.0:%s\\n\" \"$P\" > /etc/apache2/ports.conf && sed -i \"s/:80/:$P/g\" /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"]

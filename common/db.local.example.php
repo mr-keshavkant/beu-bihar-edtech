@@ -1,6 +1,6 @@
 <?php
 // Rename this file to db.local.php inside /common/ if you want to connect external MySQL (e.g. TiDB Cloud / Aiven / cPanel).
-// Leave it as db.local.example.php if you use Docker/Render env vars or local SQLite (beubihar.db).
+// Leave it as db.local.example.php if you use ClawCloud Run / Docker env vars or local SQLite (beubihar.db).
 
 define('DB_TYPE', 'mysql');
 define('DB_HOST', 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com');

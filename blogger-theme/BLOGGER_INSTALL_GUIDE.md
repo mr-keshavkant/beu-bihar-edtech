@@ -19,7 +19,7 @@
 
 ## 3. Built-In EdTech & SEO Features
 * **Mobile & Tablet Responsive:** Clean hamburger slide-out drawer on `<768px`, single-column card layout on phones, 2-column grid on tablets/desktops, overflowing tables/images/iframes inside old posts clamped cleanly (`max-width: 100%`).
-* **One-Time First-Visit App Popup + Smart Redirects (`?app=courses|login|signup|buy|watch|syllabus`):** Invites new visitors once (cooldown stored in `localStorage`) and redirects cleanly to `https://beu-bihar-app.onrender.com`.
+* **One-Time First-Visit App Popup + Smart Redirects (`?app=courses|login|signup|buy|watch|syllabus`):** Invites new visitors once (cooldown stored in `localStorage`) and redirects cleanly to your configured `appUrl` in `HTML10` (e.g., your ClawCloud Run URL or `https://app.beubihar.org.in`).
 * **EdTech Study Toolbar & Live BEU Tools Hub:**
   * **34-Branch Official Syllabus PDFs (2018-2030):** Inline Google Drive PDF viewer + 6-branch unit-wise syllabus.
   * **6 BEU/Beuzone Calculators:** CGPA→% `(CGPA - 0.75) × 10`, Sem 1-8 weighted CGPA, Subject SGPA, Target CGPA planner, 75% Attendance tracker, and Google Drive Direct Link tool.

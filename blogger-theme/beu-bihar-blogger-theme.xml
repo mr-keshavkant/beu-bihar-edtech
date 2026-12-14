@@ -533,8 +533,8 @@
         <b:widget-setting name='content'><![CDATA[
           <script>
             window.BEU_APP_CONFIG = {
-              appUrl: 'https://beu-bihar-app.onrender.com',
-              downloadUrl: 'https://beu-bihar-app.onrender.com/login.php?tab=signup',
+              appUrl: 'https://app.beubihar.org.in',
+              downloadUrl: 'https://app.beubihar.org.in/login.php?tab=signup',
               telegramUrl: 'https://t.me/beubihar',
               whatsappUrl: 'https://chat.whatsapp.com/',
               upiId: 'beubihar@upi',
@@ -559,7 +559,7 @@
         <b:widget-settings>
           <b:widget-setting name='content'><![CDATA[
             BEU Patna 34-Branch Syllabus PDFs, Live Notices, 2026 Holidays &amp; CGPA Tools Live! &nbsp;
-            <a href="https://beu-bihar-app.onrender.com/login.php?tab=signup" style="color:#38bdf8;text-decoration:underline;">Open Student App &rarr;</a>
+            <a href="https://app.beubihar.org.in/login.php?tab=signup" style="color:#38bdf8;text-decoration:underline;">Open Student App &rarr;</a>
           ]]></b:widget-setting>
         </b:widget-settings>
         <b:includable id='main'><data:content/></b:includable>
@@ -584,7 +584,7 @@
         <button class='pill hide-mobile' onclick='openToolsModal("results")' type='button'><i class='fas fa-award' style='color:#fbbf24'/> Results</button>
         <button aria-label='Saved Posts' class='icon-btn' onclick='openToolsModal("saved")' title='Saved PYQs' type='button'><i class='fas fa-bookmark'/></button>
         <button aria-label='Toggle Theme' class='icon-btn' onclick='toggleGlassTheme()' title='Switch Theme' type='button'><i class='fas fa-adjust'/></button>
-        <a class='btn-glow' href='https://beu-bihar-app.onrender.com/' id='hdr_app_btn' rel='noopener'><i class='fas fa-rocket'/> <span>App</span></a>
+        <a class='btn-glow' href='https://app.beubihar.org.in/' id='hdr_app_btn' rel='noopener'><i class='fas fa-rocket'/> <span>App</span></a>
       </div>
     </div>
 
@@ -647,7 +647,7 @@
           <b:widget-setting name='content'><![CDATA[
             <div class="glass" style="padding:14px;margin-top:6px;">
               <strong style="font-size:12px;color:#67e8f9;display:block;margin-bottom:6px;">Interactive BEU Student Portal</strong>
-              <a class="btn-glow" style="width:100%;" href="https://beu-bihar-app.onrender.com/login.php?tab=signup" rel="noopener">Open BEU Bihar App</a>
+              <a class="btn-glow" style="width:100%;" href="https://app.beubihar.org.in/login.php?tab=signup" rel="noopener">Open BEU Bihar App</a>
             </div>
           ]]></b:widget-setting>
         </b:widget-settings>
@@ -668,7 +668,7 @@
               <h2>BEU 34-Branch Syllabus PDFs, Live Notices, CGPA Tools &amp; Video Courses</h2>
               <p>Access official Sem 1-8 PDFs for all 34 B.Tech branches, Beuzone-formula CGPA calculators, live BEU Patna notices, 2026 holidays, PYQs &amp; interactive video courses.</p>
               <div class="cta-row">
-                <a class="btn-glow" href="https://beu-bihar-app.onrender.com/course.php" rel="noopener"><i class="fas fa-graduation-cap"></i> Explore App Courses</a>
+                <a class="btn-glow" href="https://app.beubihar.org.in/course.php" rel="noopener"><i class="fas fa-graduation-cap"></i> Explore App Courses</a>
                 <button class="pill" type="button" onclick="openToolsModal('syllabus','CSE',1,'pdfs')"><i class="fas fa-book-open" style="color:#22d3ee"></i> 34-Branch Syllabus PDFs</button>
                 <button class="pill" type="button" onclick="openToolsModal('calc')"><i class="fas fa-calculator" style="color:#34d399"></i> 6 CGPA &amp; 75% Tools</button>
                 <button class="pill" type="button" onclick="openToolsModal('notices')"><i class="fas fa-calendar-alt" style="color:#fb7185"></i> Calendar &amp; Notices</button>
@@ -830,7 +830,7 @@
                       <data:post.body/>
                     </div>
 
-                    <!-- Context-Aware Redirect CTA into BEU Bihar Render App -->
+                    <!-- Context-Aware Redirect CTA into BEU Bihar Student App -->
                     <b:if cond='data:view.isPost'>
                       <div class='app-bridge-card no-print'>
                         <div style='flex:1;min-width:200px;'>
@@ -839,7 +839,7 @@
                           <p style='margin:0;font-size:12px;color:#cbd5e1;'>Launch our interactive portal directly or join our Telegram/WhatsApp student group.</p>
                         </div>
                         <div style='display:flex;gap:8px;flex-wrap:wrap;'>
-                          <a class='btn-glow' href='https://beu-bihar-app.onrender.com/course.php' id='bridge_cta_link' rel='noopener'>Open in BEU App &#8594;</a>
+                          <a class='btn-glow' href='https://app.beubihar.org.in/course.php' id='bridge_cta_link' rel='noopener'>Open in BEU App &#8594;</a>
                           <a class='pill js-tg-link' href='https://t.me/beubihar' rel='noopener' target='_blank'><i class='fab fa-telegram-plane' style='color:#38bdf8'/> Telegram</a>
                         </div>
                       </div>
@@ -958,7 +958,7 @@
                     <span style="font-size:12px;color:#94a3b8;">Get Video Courses, Verified PDFs, Live Notices &amp; Practice Tests.</span>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <a class="btn-glow" href="https://beu-bihar-app.onrender.com/login.php?tab=signup" rel="noopener">Launch App &#8594;</a>
+                    <a class="btn-glow" href="https://app.beubihar.org.in/login.php?tab=signup" rel="noopener">Launch App &#8594;</a>
                     <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener"><i class="fab fa-whatsapp" style="color:#34d399"></i> Join WhatsApp</a>
                   </div>
                 </div>
@@ -979,8 +979,8 @@
               <b:widget-setting name='content'><![CDATA[
                 <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">Watch chapter videos, solve MCQs, read 34-branch PDFs &amp; get live BEU alerts.</p>
                 <div style="display:flex;flex-direction:column;gap:8px;">
-                  <a class="btn-glow" href="https://beu-bihar-app.onrender.com/course.php" rel="noopener">Browse Premium Courses</a>
-                  <a class="pill" style="justify-content:center;" href="https://beu-bihar-app.onrender.com/login.php" rel="noopener">Student Login / Sign Up</a>
+                  <a class="btn-glow" href="https://app.beubihar.org.in/course.php" rel="noopener">Browse Premium Courses</a>
+                  <a class="pill" style="justify-content:center;" href="https://app.beubihar.org.in/login.php" rel="noopener">Student Login / Sign Up</a>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <a class="pill js-tg-link" href="https://t.me/beubihar" target="_blank" rel="noopener" style="color:#38bdf8;"><i class="fab fa-telegram-plane"></i> Telegram</a>
                     <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener" style="color:#34d399;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
@@ -1066,7 +1066,7 @@
     <button onclick='openToolsModal("syllabus","CSE",1,"pdfs")' type='button'><i class='fas fa-book-open'/><span>Syllabus</span></button>
     <button onclick='openToolsModal("calc")' type='button'><i class='fas fa-calculator'/><span>CGPA</span></button>
     <button onclick='openToolsModal("notices")' type='button'><i class='fas fa-calendar-alt'/><span>Notices</span></button>
-    <a href='https://beu-bihar-app.onrender.com/course.php' id='bot_app_link' rel='noopener'><i class='fas fa-rocket'/><span>App</span></a>
+    <a href='https://app.beubihar.org.in/course.php' id='bot_app_link' rel='noopener'><i class='fas fa-rocket'/><span>App</span></a>
   </nav>
 
   <!-- Tools Modal (34-Branch Syllabus + PDF Preview, 6 Calculators, Live Notices/Holidays, Live Results/Media, Saved Bookmarks) -->
@@ -1081,7 +1081,7 @@
       <h2 id='wp_title' style='margin:0 0 8px;font-size:19px;color:#fff;'>Unlock BEU Bihar Student App</h2>
       <p id='wp_desc' style='margin:0 0 18px;font-size:13px;color:#cbd5e1;'>Watch chapter video lectures, read 34-branch official syllabus PDFs, solve quizzes &amp; earn certificates.</p>
       <div style='display:flex;flex-direction:column;gap:9px;'>
-        <a class='btn-glow' href='https://beu-bihar-app.onrender.com/login.php?tab=signup' id='wp_cta' onclick='dismissWelcomePopup()' rel='noopener' style='width:100%;padding:12px;'>Open BEU App Free &#8594;</a>
+        <a class='btn-glow' href='https://app.beubihar.org.in/login.php?tab=signup' id='wp_cta' onclick='dismissWelcomePopup()' rel='noopener' style='width:100%;padding:12px;'>Open BEU App Free &#8594;</a>
         <button class='pill' onclick='dismissWelcomePopup()' style='width:100%;padding:10px;' type='button'>Continue Reading on Blog</button>
       </div>
     </div>
@@ -1112,7 +1112,7 @@ let BEU_LIVE_HUB = {
 
 function getBeuCfg() {
   const cfg = window.BEU_APP_CONFIG || {};
-  const baseApp = String(cfg.appUrl || 'https://beu-bihar-app.onrender.com').replace(/\/+$/, '');
+  const baseApp = String(cfg.appUrl || 'https://app.beubihar.org.in').replace(/\/+$/, '');
   return {
     baseApp,
     downloadUrl: cfg.downloadUrl || (baseApp + '/login.php?tab=signup'),
@@ -1131,6 +1131,10 @@ function applyCommunityLinks() {
   const c = getBeuCfg();
   document.querySelectorAll('.js-tg-link').forEach(a => { a.href = c.telegramUrl; });
   document.querySelectorAll('.js-wa-link').forEach(a => { a.href = c.whatsappUrl; });
+  document.querySelectorAll('a[href^="https://app.beubihar.org.in"]').forEach(a => {
+    const path = a.getAttribute('href').replace('https://app.beubihar.org.in', '');
+    a.href = c.baseApp + (path || '/');
+  });
 }
 
 function renderLiveHomeStrip() {

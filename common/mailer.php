@@ -1,7 +1,7 @@
 <?php
 // /common/mailer.php
 // Real-time Free Email OTP Mailer:
-//   1. Brevo HTTP v3 API (Free 300 emails/day, HTTPS port 443 - works on Render, Koyeb & all hosts!)
+//   1. Brevo HTTP v3 API (Free 300 emails/day, HTTPS port 443 - works on ClawCloud Run & all cloud hosts!)
 //   2. Zero-dependency SMTP TLS/STARTTLS (Free Gmail App Password / Custom SMTP)
 //   3. Demo OTP fallback only when neither provider is configured yet
 

@@ -6,7 +6,7 @@
 
 ## 2. Hosting Your PHP Backend (Required Before Play Store Build)
 An Android app on the Play Store cannot use `localhost`—your PHP backend must run on a live **HTTPS** server:
-- **Shared PHP Hosting (Hostinger / Bluehost / cPanel)** or **VPS / Railway / Render**:
+- **ClawCloud Run / Cloud Containers / VPS / Shared PHP Hosting**:
   - Upload all files (except `beubihar.db.malformed.bak`, `beubihar.db.corrupt`, `bin/`, `android-wrapper/`).
   - For higher scale on MySQL, set `DB_TYPE=mysql`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`, then visit `https://yourdomain.com/install.php` and `https://yourdomain.com/db_update.php` once.
   - **Important**: Delete or password-protect `install.php` after initial setup in production, and change the default admin password in **Admin Studio -> App & Payment Settings**!
