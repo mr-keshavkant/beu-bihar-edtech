@@ -73,7 +73,6 @@ curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 $token_resp = curl_exec($ch);
 $token_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
 
 $token_data = json_decode((string)$token_resp, true);
 if ($token_code !== 200 || !is_array($token_data) || empty($token_data['access_token'])) {
@@ -90,7 +89,6 @@ curl_setopt($ch2, CURLOPT_SSL_VERIFYPEER, true);
 curl_setopt($ch2, CURLOPT_SSL_VERIFYHOST, 2);
 $user_resp = curl_exec($ch2);
 $user_code = curl_getinfo($ch2, CURLINFO_HTTP_CODE);
-curl_close($ch2);
 
 $info = json_decode((string)$user_resp, true);
 if ($user_code !== 200 || !is_array($info) || empty($info['email']) || empty($info['email_verified'])) {
