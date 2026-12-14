@@ -65,17 +65,17 @@ try {
     if ($user) {
         $db->prepare("UPDATE users SET google_sub = ?, email_verified = 1 WHERE id = ?")->execute([$google_sub, $user['id']]);
         $user_id = $user['id'];
-        $branch = $user['branch'] ?? 'CSE';
-        $semester = (int)($user['semester'] ?? 1);
+        $branch = trim((string)($user['branch'] ?? ''));
+        $semester = (int)($user['semester'] ?? 0);
         $phone = $user['phone'] ?? '';
         $name = $user['name'] ?: $name;
     } else {
         $random_pw = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
-        $ins = $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, xp_points, google_sub, email_verified) VALUES (?, '', ?, ?, 'CSE', 1, 50, ?, 1)");
+        $ins = $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, xp_points, google_sub, email_verified) VALUES (?, '', ?, ?, '', 0, 50, ?, 1)");
         $ins->execute([$name, $email, $random_pw, $google_sub]);
         $user_id = $db->lastInsertId();
-        $branch = 'CSE';
-        $semester = 1;
+        $branch = '';
+        $semester = 0;
         $phone = '';
     }
 

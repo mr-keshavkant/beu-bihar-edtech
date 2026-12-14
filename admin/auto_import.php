@@ -18,7 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $mark_free = !empty($_POST['mark_free']);
 
         try {
-            if ($action === 'run_web_scraper') {
+            if ($action === 'reclassify_library') {
+                $active_tab = 'scraper';
+                $db->beginTransaction();
+                $rc = reclassify_existing_library_items($db);
+                $db->commit();
+                $success_msg = "Separated & Re-Classified Library: {$rc['reclassified_organizers']} PYQs/Organizers updated, {$rc['reclassified_notes']} Notes/Books categorized, {$rc['synced_to_paid_courses']} matched resources linked to Paid Courses!";
+            } elseif ($action === 'run_web_scraper') {
                 $active_tab = 'scraper';
                 $inc_beubihar = !empty($_POST['src_beubihar']);
                 $inc_github = !empty($_POST['src_github']);
@@ -39,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $db->beginTransaction();
                     $last_stats = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
                     $db->commit();
-                    $success_msg = "Auto-Scraper Imported: {$last_stats['imported_organizers']} PYQ Organizers, {$last_stats['imported_notes']} Course PDFs, {$last_stats['courses_created']} Auto-Courses ({$last_stats['skipped_duplicates']} already synced).";
+                    $success_msg = "Auto-Scraper Imported: {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books across {$last_stats['courses_created']} Auto-Courses ({$last_stats['paid_course_links']} attached to Paid Courses, {$last_stats['skipped_duplicates']} already synced).";
                 }
             } elseif ($action === 'import_drive_folder') {
                 $active_tab = 'drive';
@@ -228,6 +234,15 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
             </button>
         </div>
     </form>
+    <form method="POST" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <?php echo csrf_field(); ?>
+        <input type="hidden" name="action" value="reclassify_library">
+        <div class="text-xs">
+            <strong class="text-amber-900 font-black uppercase">Separate &amp; Re-Organize Existing Database</strong>
+            <p class="text-amber-800 mt-0.5">Cleanly splits existing entries into <strong>PYQs</strong>, <strong>Organizers</strong>, <strong>Handwritten Notes</strong> &amp; <strong>Books</strong> and auto-attaches matches into Paid Courses.</p>
+        </div>
+        <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Re-Classify Library</button>
+    </form>
 
     <!-- TAB 2: Google Drive Folder Auto-Importer -->
     <form method="POST" id="pane_drive" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4 <?php echo $active_tab==='drive' ? '' : 'hidden'; ?>">
@@ -264,9 +279,11 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
             <div>
                 <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Destination Target</label>
                 <select name="folder_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="auto">AUTO (PYQs &rarr; Organizers + Course, Else Notes)</option>
-                    <option value="note">Course Notes PDFs only</option>
-                    <option value="organizer">PYQ Organizers Bank</option>
+                    <option value="auto">AUTO-SEPARATE (PYQ / Organizer / Notes / Book)</option>
+                    <option value="notes">Handwritten Notes PDFs</option>
+                    <option value="pyq">PYQ Question Papers</option>
+                    <option value="organizer">Solved Organizers</option>
+                    <option value="book">Engineering Books</option>
                 </select>
             </div>
         </div>
@@ -318,9 +335,11 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
             <div>
                 <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Resource Type</label>
                 <select name="bulk_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="auto">AUTO-CLASSIFY (PYQ / Notes / Video)</option>
-                    <option value="organizer">PYQ Organizers Bank</option>
-                    <option value="note">Course Notes PDF</option>
+                    <option value="auto">AUTO-CLASSIFY (PYQ / Organizer / Notes / Book / Video)</option>
+                    <option value="pyq">PYQ Question Paper</option>
+                    <option value="organizer">Solved Organizer</option>
+                    <option value="notes">Handwritten Notes PDF</option>
+                    <option value="book">Engineering Book</option>
                     <option value="video">Course Video Lecture</option>
                 </select>
             </div>

@@ -801,4 +801,19 @@ function ensure_real_sample_pdfs(): int {
     }
     return $updated;
 }
+
+function ensure_beu_library_schema(PDO $db): void {
+    static $checked = false;
+    if ($checked) return;
+    $checked = true;
+    $flag = sys_get_temp_dir() . '/beu_lib_schema_v5_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if (file_exists($flag)) return;
+    try {
+        $db->exec("ALTER TABLE organizers_db ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'organizer'");
+    } catch (Throwable $e) {}
+    try {
+        $db->exec("ALTER TABLE notes ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'notes'");
+    } catch (Throwable $e) {}
+    @file_put_contents($flag, 'ok');
+}
 ?>

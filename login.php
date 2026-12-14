@@ -154,8 +154,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name = trim($_POST['name'] ?? '');
             $phone = trim($_POST['phone'] ?? '');
             $password = $_POST['password'] ?? '';
-            $branch = trim($_POST['branch'] ?? 'CSE');
-            $semester = max(1, min(8, intval($_POST['semester'] ?? 1)));
+            $branch = trim($_POST['branch'] ?? '');
+            $semester = intval($_POST['semester'] ?? 0);
 
             if (empty($name) || strlen(preg_replace('/\D+/', '', $phone)) < 10) {
                 echo json_encode(['status' => 'error', 'message' => 'Please enter your Full Name and 10-digit Mobile Number.']);
@@ -166,8 +166,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
 
+            $flow = trim($_POST['flow'] ?? 'signup');
             $allowed_branches = ['CSE', 'CE', 'ME', 'EE', 'ECE', 'AI/ML', 'Other'];
-            if (!in_array($branch, $allowed_branches, true)) $branch = 'CSE';
+            if ($flow === 'signup') {
+                if (!in_array($branch, $allowed_branches, true) || $semester < 1 || $semester > 8) {
+                    echo json_encode(['status' => 'error', 'message' => 'Please select your BEU Branch and Semester (1–8).']);
+                    exit;
+                }
+            } else {
+                if (!in_array($branch, $allowed_branches, true)) $branch = '';
+                if ($semester < 1 || $semester > 8) $semester = 0;
+            }
 
             $db->prepare("UPDATE otp_codes SET verified = 1 WHERE id = ?")->execute([$row['id']]);
             $hashed = password_hash($password, PASSWORD_DEFAULT);
@@ -469,13 +478,15 @@ $auth_error_banner = trim($_GET['auth_error'] ?? '');
                         <input type="tel" id="su_phone" required placeholder="Mobile Number" class="w-full auth-input rounded-xl px-3.5 py-2.5 text-xs">
                     </div>
                     <input type="email" id="su_email" required placeholder="Email Address (Gmail for OTP)" class="w-full auth-input rounded-xl px-3.5 py-2.5 text-xs">
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <select id="su_branch" class="w-full auth-input rounded-xl px-3 py-2.5 text-xs font-semibold">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <select id="su_branch" required class="w-full auth-input rounded-xl px-3 py-2.5 text-xs font-semibold">
+                            <option value="" selected disabled>Select BEU Branch...</option>
                             <?php foreach (['CSE', 'CE', 'ME', 'EE', 'ECE', 'AI/ML', 'Other'] as $br): ?>
                                 <option value="<?php echo $br; ?>"><?php echo $br; ?> Branch</option>
                             <?php endforeach; ?>
                         </select>
-                        <select id="su_semester" class="w-full auth-input rounded-xl px-3 py-2.5 text-xs font-semibold">
+                        <select id="su_semester" required class="w-full auth-input rounded-xl px-3 py-2.5 text-xs font-semibold">
+                            <option value="" selected disabled>Select Semester...</option>
                             <?php for ($s = 1; $s <= 8; $s++): ?>
                                 <option value="<?php echo $s; ?>">Semester <?php echo $s; ?></option>
                             <?php endfor; ?>
@@ -582,8 +593,14 @@ document.getElementById('form_password_login').addEventListener('submit', async 
 // 2. Create Account Step 1: Send OTP
 document.getElementById('form_signup_send_otp').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!document.getElementById('su_branch').value || !document.getElementById('su_semester').value) {
+        showAuthAlert('Please choose your BEU Branch and Semester first.');
+        return;
+    }
     const btn = document.getElementById('btn_su_send_otp');
+    const orig = btn.innerHTML;
     btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1.5"></i> Sending OTP...';
     const email = document.getElementById('su_email').value.trim();
 
     const fd = new FormData();
@@ -610,6 +627,7 @@ document.getElementById('form_signup_send_otp').addEventListener('submit', async
         showAuthAlert('Network error while sending OTP.');
     } finally {
         btn.disabled = false;
+        btn.innerHTML = orig;
     }
 });
 
@@ -623,10 +641,13 @@ function resetSignupStep() {
 document.getElementById('form_signup_verify_otp').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('btn_su_verify');
+    const orig = btn.innerHTML;
     btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1.5"></i> Creating Account...';
     const fd = new FormData();
     fd.append('csrf_token', CSRF_TOKEN);
     fd.append('action', 'verify_otp');
+    fd.append('flow', 'signup');
     fd.append('email', document.getElementById('su_email').value.trim());
     fd.append('otp', document.getElementById('su_otp_code').value.trim());
     fd.append('name', document.getElementById('su_name').value.trim());
@@ -641,14 +662,16 @@ document.getElementById('form_signup_verify_otp').addEventListener('submit', asy
         const data = await res.json();
         if (data.status === 'success') {
             showAuthAlert(data.message, true);
-            setTimeout(() => { window.location.href = data.redirect || REDIRECT_TARGET; }, 450);
+            window.location.href = data.redirect || REDIRECT_TARGET;
         } else {
             showAuthAlert(data.message || 'OTP verification failed.');
             btn.disabled = false;
+            btn.innerHTML = orig;
         }
     } catch {
         showAuthAlert('Network error during verification.');
         btn.disabled = false;
+        btn.innerHTML = orig;
     }
 });
 
@@ -697,10 +720,13 @@ function resetOtpLoginStep() {
 document.getElementById('form_otp_verify').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('btn_otp_verify');
+    const orig = btn.innerHTML;
     btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1.5"></i> Verifying...';
     const fd = new FormData();
     fd.append('csrf_token', CSRF_TOKEN);
     fd.append('action', 'verify_otp');
+    fd.append('flow', 'otp');
     fd.append('email', document.getElementById('otp_email').value.trim());
     fd.append('otp', document.getElementById('otp_code_input').value.trim());
     fd.append('name', document.getElementById('otp_new_name').value.trim());
@@ -713,14 +739,16 @@ document.getElementById('form_otp_verify').addEventListener('submit', async (e) 
         const data = await res.json();
         if (data.status === 'success') {
             showAuthAlert(data.message, true);
-            setTimeout(() => { window.location.href = data.redirect || REDIRECT_TARGET; }, 450);
+            window.location.href = data.redirect || REDIRECT_TARGET;
         } else {
             showAuthAlert(data.message || 'OTP verification failed.');
             btn.disabled = false;
+            btn.innerHTML = orig;
         }
     } catch {
         showAuthAlert('Network error during verification.');
         btn.disabled = false;
+        btn.innerHTML = orig;
     }
 });
 

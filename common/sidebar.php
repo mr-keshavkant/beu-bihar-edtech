@@ -12,7 +12,7 @@
             </div>
             <div>
                 <h3 class="font-extrabold text-sm text-slate-900 dark:text-white leading-tight"><?php echo htmlspecialchars($user_name); ?></h3>
-                <p class="text-[11px] font-bold text-sky-700 dark:text-cyan-300 mt-0.5"><?php echo htmlspecialchars($user_branch_hdr ?? 'CSE'); ?> • Sem <?php echo intval($user_sem_hdr ?? 1); ?></p>
+                <p class="text-[11px] font-bold text-sky-700 dark:text-cyan-300 mt-0.5"><?php echo !empty($user_branch_hdr) ? htmlspecialchars($user_branch_hdr) . ($user_sem_hdr > 0 ? ' • Sem ' . intval($user_sem_hdr) : '') : 'Select Branch'; ?></p>
             </div>
         </div>
         <button onclick="toggleSidebar()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">
@@ -27,8 +27,10 @@
             ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'color' => 'text-indigo-400', 'label' => 'All BEU Courses'],
             ['href' => 'mycourses.php', 'icon' => 'fa-play-circle', 'color' => 'text-emerald-400', 'label' => 'My Learning'],
             ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'color' => 'text-violet-400', 'label' => 'BEU Syllabus (34 Branches)'],
-            ['href' => 'organizers.php', 'icon' => 'fa-file-alt', 'color' => 'text-amber-400', 'label' => 'PYQ Organizers'],
-            ['href' => 'notes.php', 'icon' => 'fa-sticky-note', 'color' => 'text-pink-400', 'label' => 'Toppers Notes'],
+            ['href' => 'organizers.php?doc_type=pyq', 'icon' => 'fa-file-alt', 'color' => 'text-indigo-400', 'label' => 'PYQ Question Papers'],
+            ['href' => 'organizers.php?doc_type=organizer', 'icon' => 'fa-check-double', 'color' => 'text-amber-400', 'label' => 'Solved Organizers'],
+            ['href' => 'notes.php?doc_type=notes', 'icon' => 'fa-sticky-note', 'color' => 'text-pink-400', 'label' => 'Handwritten Notes'],
+            ['href' => 'notes.php?doc_type=book', 'icon' => 'fa-book', 'color' => 'text-orange-400', 'label' => 'Engineering Books'],
             ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices (Live)'],
             ['href' => 'notices.php?tab=calendar', 'icon' => 'fa-calendar-alt', 'color' => 'text-cyan-300', 'label' => 'Calendar & Holidays 2026'],
             ['href' => 'results.php', 'icon' => 'fa-calculator', 'color' => 'text-yellow-400', 'label' => 'Results & CGPA Tools'],

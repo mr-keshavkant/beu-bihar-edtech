@@ -68,18 +68,18 @@ if ($user_logged_in && !empty($_SESSION['user_id'])) {
 }
 ?>
 
-<div id="profile_container" class="max-w-2xl mx-auto px-4 pt-5 pb-24 space-y-5">
-    <div class="glass-panel-strong rounded-3xl p-5 flex items-center justify-between">
-        <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 text-white font-black text-lg flex items-center justify-center shadow-lg">
+<div id="profile_container" class="max-w-2xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
+    <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 text-white keep-white font-black text-lg flex items-center justify-center shadow-lg shrink-0">
                 <?php echo strtoupper(substr($user['name'] ?? 'S', 0, 1)); ?>
             </div>
-            <div>
-                <h1 class="text-base font-extrabold text-white"><?php echo htmlspecialchars($user['name'] ?? 'Student'); ?></h1>
-                <p class="text-[11px] font-bold text-cyan-300"><?php echo htmlspecialchars($user['branch'] ?? 'CSE'); ?> • Semester <?php echo (int)($user['semester'] ?? 1); ?></p>
+            <div class="min-w-0">
+                <h1 class="text-base font-extrabold text-white truncate"><?php echo htmlspecialchars($user['name'] ?? 'Student'); ?></h1>
+                <p class="text-[11px] font-bold text-cyan-300 truncate"><?php echo !empty($user['branch']) ? htmlspecialchars($user['branch']) . (!empty($user['semester']) ? ' • Semester ' . (int)$user['semester'] : '') : 'Branch not selected yet'; ?></p>
             </div>
         </div>
-        <a href="index.php" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/15">
+        <a href="index.php" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/15 shrink-0">
             <i class="fas fa-home mr-1 text-cyan-300"></i> Home
         </a>
     </div>
@@ -119,27 +119,29 @@ if ($user_logged_in && !empty($_SESSION['user_id'])) {
                 </div>
             <?php endif; ?>
 
-            <form action="profile.php" method="POST" class="bg-white border border-slate-100 rounded-2xl p-5 space-y-3.5 shadow-sm">
+            <form action="profile.php" method="POST" class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-sm">
                 <?php echo csrf_field(); ?>
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Full Name</label>
-                    <input type="text" name="name" required value="<?php echo htmlspecialchars($user['name'] ?? ''); ?>" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-600">
+                    <input type="text" name="name" required value="<?php echo htmlspecialchars($user['name'] ?? ''); ?>" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm">
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Branch</label>
-                        <select name="branch" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:border-indigo-600">
+                        <select name="branch" required class="w-full glass-input rounded-xl px-3 py-2.5 text-xs font-bold">
+                            <option value="" disabled <?php echo empty($user['branch']) ? 'selected' : ''; ?>>Select Your Branch...</option>
                             <?php foreach (['CSE', 'CE', 'ME', 'EE', 'ECE', 'AI/ML', 'Other'] as $br): ?>
-                                <option value="<?php echo $br; ?>" <?php echo (($user['branch'] ?? 'CSE') === $br) ? 'selected' : ''; ?>><?php echo $br; ?></option>
+                                <option value="<?php echo $br; ?>" <?php echo (($user['branch'] ?? '') === $br) ? 'selected' : ''; ?>><?php echo $br; ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div>
                         <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Semester</label>
-                        <select name="semester" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs font-bold focus:outline-none focus:border-indigo-600">
+                        <select name="semester" required class="w-full glass-input rounded-xl px-3 py-2.5 text-xs font-bold">
+                            <option value="" disabled <?php echo empty($user['semester']) ? 'selected' : ''; ?>>Select Semester...</option>
                             <?php for ($s = 1; $s <= 8; $s++): ?>
-                                <option value="<?php echo $s; ?>" <?php echo ((int)($user['semester'] ?? 1) === $s) ? 'selected' : ''; ?>>Sem <?php echo $s; ?></option>
+                                <option value="<?php echo $s; ?>" <?php echo ((int)($user['semester'] ?? 0) === $s) ? 'selected' : ''; ?>>Sem <?php echo $s; ?></option>
                             <?php endfor; ?>
                         </select>
                     </div>
@@ -147,17 +149,17 @@ if ($user_logged_in && !empty($_SESSION['user_id'])) {
 
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Phone Number</label>
-                    <input type="tel" name="phone" required value="<?php echo htmlspecialchars($user['phone'] ?? ''); ?>" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-600">
+                    <input type="tel" name="phone" required value="<?php echo htmlspecialchars($user['phone'] ?? ''); ?>" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm">
                 </div>
 
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Email Address</label>
-                    <input type="email" name="email" required value="<?php echo htmlspecialchars($user['email'] ?? ''); ?>" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-600">
+                    <input type="email" name="email" required value="<?php echo htmlspecialchars($user['email'] ?? ''); ?>" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm">
                 </div>
 
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">New Password (optional)</label>
-                    <input type="password" name="password" minlength="6" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-indigo-600" placeholder="Leave blank to keep current">
+                    <input type="password" name="password" minlength="6" class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm" placeholder="Leave blank to keep current">
                 </div>
 
                 <button type="submit" class="w-full btn-glow py-3 rounded-xl text-xs font-black uppercase tracking-widest shadow-lg">

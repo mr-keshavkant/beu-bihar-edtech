@@ -2,7 +2,7 @@
 // /common/bottom.php
 $current_page = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 ?>
-<nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-xl glass-panel-strong rounded-2xl h-16 z-30 flex items-center justify-around px-2 shadow-2xl">
+<nav class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[95%] max-w-xl glass-panel-strong rounded-2xl h-14 sm:h-16 z-40 flex items-center justify-around px-1.5 sm:px-2 shadow-2xl">
     <?php
     $bottom_items = [
         ['href' => 'index.php', 'match' => ['index.php'], 'icon' => 'fa-home', 'label' => 'Home'],

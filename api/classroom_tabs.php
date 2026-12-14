@@ -1,6 +1,8 @@
 <?php
 // /api/classroom_tabs.php
 require_once __DIR__ . '/../common/config.php';
+require_once __DIR__ . '/../common/beu_data.php';
+ensure_beu_library_schema($db);
 
 $user_id = intval($_SESSION['user_id'] ?? 0);
 if ($user_id <= 0 && !is_admin_logged_in()) {
@@ -31,41 +33,72 @@ if ($chapter_id > 0) {
 
 switch ($tab) {
     case 'notes':
-        if ($chapter_id <= 0) {
-            echo "<div class='p-8 text-center text-slate-400 text-xs italic'><i class='fas fa-info-circle mr-1'></i> Please select a chapter video to view chapter study notes.</div>";
-            break;
-        }
-        
         try {
-            $stmt = $db->prepare("SELECT * FROM notes WHERE chapter_id = ? ORDER BY id DESC");
-            $stmt->execute([$chapter_id]);
-            $notes = $stmt->fetchAll();
+            $filter_cat = strtolower(trim($_GET['doc_type'] ?? 'all'));
+            $stmt = $db->prepare("
+                SELECT n.*, ch.title AS chap_title
+                FROM notes n
+                JOIN chapters ch ON ch.id = n.chapter_id
+                WHERE ch.course_id = ?
+                ORDER BY (CASE WHEN n.chapter_id = ? THEN 0 ELSE 1 END), n.id DESC
+            ");
+            $stmt->execute([$course_id, $chapter_id]);
+            $all_notes = $stmt->fetchAll();
 
-            if (empty($notes)) {
+            if (empty($all_notes)) {
                 echo "
-                <div class='p-8 text-center text-slate-400 rounded-2xl bg-slate-50 border border-dashed border-slate-200'>
-                    <i class='far fa-file-pdf text-3xl mb-2 text-slate-300'></i>
-                    <p class='text-xs font-bold uppercase tracking-wider'>No PDF study notes available</p>
-                    <p class='text-[10px] text-slate-400 mt-1 font-semibold'>Notes for this chapter will be uploaded soon.</p>
+                <div class='p-8 text-center rounded-2xl glass-panel border-dashed'>
+                    <i class='far fa-file-pdf text-3xl mb-2 text-slate-400'></i>
+                    <p class='text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200'>No PDF Materials Uploaded Yet</p>
+                    <p class='text-[11px] text-slate-400 mt-1'>Notes, PYQs, Organizers &amp; Books for this course will appear here.</p>
                 </div>";
-            } else {
-                echo "<div class='space-y-3'>";
-                echo "<h3 class='text-xs font-black uppercase tracking-widest text-slate-400 mb-4 border-b border-slate-100 pb-2'>Chapter PDF Notes</h3>";
-                foreach ($notes as $n) {
+                break;
+            }
+
+            $buckets = ['notes' => [], 'pyq' => [], 'organizer' => [], 'book' => []];
+            foreach ($all_notes as $n) {
+                $cat = strtolower((string)($n['doc_category'] ?? 'notes'));
+                if (!isset($buckets[$cat])) $cat = 'notes';
+                $buckets[$cat][] = $n;
+            }
+            $labels = [
+                'notes' => ['title' => 'Handwritten Notes', 'icon' => 'fa-sticky-note', 'badge' => 'bg-pink-500/15 text-pink-700 dark:text-pink-300'],
+                'pyq' => ['title' => 'PYQ Question Papers', 'icon' => 'fa-file-alt', 'badge' => 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'],
+                'organizer' => ['title' => 'Solved Organizers', 'icon' => 'fa-check-double', 'badge' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'],
+                'book' => ['title' => 'Reference Books', 'icon' => 'fa-book', 'badge' => 'bg-amber-500/15 text-amber-700 dark:text-amber-300']
+            ];
+
+            echo "<div class='space-y-4'>";
+            echo "<div class='flex gap-1.5 overflow-x-auto no-scrollbar pb-1'>";
+            echo "<button type='button' onclick=\"filterCourseLib('all', this)\" class='clib-pill shrink-0 px-3 py-1.5 rounded-full text-[10px] font-extrabold uppercase btn-glow'>All (" . count($all_notes) . ")</button>";
+            foreach ($labels as $bk => $bm) {
+                if (empty($buckets[$bk])) continue;
+                echo "<button type='button' onclick=\"filterCourseLib('$bk', this)\" class='clib-pill shrink-0 px-3 py-1.5 rounded-full text-[10px] font-extrabold uppercase glass-pill'>{$bm['title']} (" . count($buckets[$bk]) . ")</button>";
+            }
+            echo "</div>";
+
+            foreach ($labels as $bk => $bm) {
+                if (empty($buckets[$bk])) continue;
+                echo "<div class='clib-group space-y-2.5' data-cat='$bk'>";
+                echo "<h3 class='text-[11px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-1.5 px-1'><i class='fas {$bm['icon']}'></i> {$bm['title']}</h3>";
+                foreach ($buckets[$bk] as $n) {
                     $can_read = $has_access || !empty($n['is_free_preview']);
                     $action_btn = $can_read
-                        ? "<a href='view_pdf.php?note_id=" . htmlspecialchars($n['id']) . "' class='inline-flex items-center space-x-1.5 bg-[#0284C7] text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm hover:bg-[#026c9c] transition-colors'><i class='fas fa-eye'></i> <span>Read PDF</span></a>"
-                        : "<a href='buy.php?course_id=" . $course_id . "' class='inline-flex items-center space-x-1.5 bg-slate-200 text-slate-700 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest'><i class='fas fa-lock'></i> <span>Unlock</span></a>";
-                    $badge = !empty($n['is_free_preview']) && !$has_access ? "<span class='ml-2 px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded text-[8px] font-black uppercase'>Free</span>" : "";
+                        ? "<a href='view_pdf.php?note_id=" . (int)$n['id'] . "&course_id=$course_id' class='btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider shrink-0'><i class='fas fa-eye mr-1'></i>Read</a>"
+                        : "<a href='buy.php?course_id=$course_id' class='glass-pill px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase shrink-0'><i class='fas fa-lock mr-1'></i>Unlock</a>";
+                    $free_tag = (!empty($n['is_free_preview']) && !$has_access) ? "<span class='px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[9px] font-black uppercase'>Free</span>" : "";
                     echo "
-                    <div class='p-4 border border-slate-100 bg-white shadow-sm rounded-xl flex items-center justify-between gap-2 hover:border-indigo-200 transition-all'>
-                        <div class='flex items-center space-x-3 min-w-0'>
-                            <div class='w-10 h-10 bg-red-50 text-red-600 flex items-center justify-center rounded-lg text-lg flex-shrink-0'>
-                                <i class='fas fa-file-pdf'></i>
+                    <div class='glass-panel p-3.5 rounded-2xl flex items-center justify-between gap-3 min-w-0'>
+                        <div class='flex items-center gap-3 min-w-0'>
+                            <div class='w-9 h-9 rounded-xl {$bm['badge']} flex items-center justify-center text-sm shrink-0'>
+                                <i class='fas {$bm['icon']}'></i>
                             </div>
                             <div class='min-w-0'>
-                                <h4 class='font-bold text-xs text-slate-800 leading-snug truncate'>" . htmlspecialchars($n['title']) . "$badge</h4>
-                                <p class='text-[9px] uppercase tracking-wider text-slate-400 font-bold mt-1'>Study PDF Document</p>
+                                <div class='flex flex-wrap items-center gap-1.5'>
+                                    <span class='px-2 py-0.5 rounded-full {$bm['badge']} text-[9px] font-black uppercase'>{$bm['title']}</span>
+                                    $free_tag
+                                </div>
+                                <h4 class='font-bold text-xs text-slate-900 dark:text-white leading-snug truncate mt-0.5'>" . htmlspecialchars($n['title']) . "</h4>
                             </div>
                         </div>
                         $action_btn
@@ -73,8 +106,9 @@ switch ($tab) {
                 }
                 echo "</div>";
             }
+            echo "</div>";
         } catch (Exception $e) {
-            echo "<p class='text-xs text-red-500'>Error loading notes: " . htmlspecialchars($e->getMessage()) . "</p>";
+            echo "<p class='text-xs text-red-500'>Error loading library: " . htmlspecialchars($e->getMessage()) . "</p>";
         }
         break;
 

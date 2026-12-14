@@ -41,7 +41,7 @@ $discount_pct = ($mrp > $price && $mrp > 0) ? round((($mrp - $price) / $mrp) * 1
 $img = trim($course['image'] ?? '');
 ?>
 
-<div class="max-w-3xl mx-auto px-4 pt-5 pb-32 space-y-5">
+<div class="max-w-3xl mx-auto px-3 sm:px-5 pt-4 pb-44 space-y-5 min-w-0">
 
     <!-- Hero Thumbnail Card -->
     <div class="glass-panel-strong rounded-3xl overflow-hidden shadow-2xl">
@@ -152,28 +152,28 @@ $img = trim($course['image'] ?? '');
     </div>
 </div>
 
-<!-- Sticky Glass Action Bar -->
-<div class="fixed bottom-16 left-0 right-0 z-30 px-4">
-    <div class="max-w-3xl mx-auto glass-panel-strong rounded-2xl p-3.5 flex items-center justify-between gap-4 shadow-2xl border border-cyan-400/25">
+<!-- Sticky Glass Action Bar (Positioned cleanly above mobile bottom navbar) -->
+<div class="fixed bottom-[78px] sm:bottom-[84px] left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none">
+    <div class="max-w-3xl mx-auto glass-panel-strong rounded-2xl p-3 sm:p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 shadow-2xl border border-cyan-400/25 pointer-events-auto">
         <?php if ($is_enrolled): ?>
-            <div>
+            <div class="min-w-0">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400 block">Enrolled</span>
                 <span class="text-xs font-bold text-white">Full Course Unlocked</span>
             </div>
-            <a href="watch.php?course_id=<?php echo $course_id; ?>" class="btn-glow px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider">
+            <a href="watch.php?course_id=<?php echo $course_id; ?>" class="btn-glow px-5 py-2.5 sm:py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider shrink-0">
                 Start Learning <i class="fas fa-play ml-1"></i>
             </a>
         <?php else: ?>
-            <div>
+            <div class="min-w-0">
                 <div class="flex items-baseline gap-2">
-                    <span class="text-lg font-black text-white"><?php echo $price <= 0 ? 'FREE' : '₹' . number_format($price); ?></span>
+                    <span class="text-base sm:text-lg font-black text-white"><?php echo $price <= 0 ? 'FREE' : '₹' . number_format($price); ?></span>
                     <?php if ($mrp > $price): ?>
                         <span class="text-xs text-slate-400 line-through">₹<?php echo number_format($mrp); ?></span>
                     <?php endif; ?>
                 </div>
-                <span class="text-[10px] font-semibold text-slate-300">Videos + PDFs + Quizzes + Certificate</span>
+                <span class="text-[10px] font-semibold text-slate-300 block truncate">Videos + PDFs + Quizzes + Certificate</span>
             </div>
-            <a href="buy.php?course_id=<?php echo $course_id; ?>" class="btn-glow px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider shrink-0">
+            <a href="buy.php?course_id=<?php echo $course_id; ?>" class="btn-glow px-5 py-2.5 sm:py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider shrink-0">
                 <?php echo $price <= 0 ? 'Enroll Free' : 'Buy Premium'; ?> <i class="fas fa-bolt ml-1"></i>
             </a>
         <?php endif; ?>

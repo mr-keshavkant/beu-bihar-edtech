@@ -51,22 +51,29 @@ try {
 } catch (Exception $e) {}
 ?>
 
-<div class="max-w-5xl mx-auto px-4 pt-4 pb-24 space-y-6">
+<div class="max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-6 min-w-0">
+<?php
+$disp_br = (!empty($user_branch_hdr) && isset($branches[$user_branch_hdr])) ? $user_branch_hdr : 'CSE';
+$disp_sem = ($user_sem_hdr >= 1 && $user_sem_hdr <= 8) ? $user_sem_hdr : 1;
+$br_banner_label = !empty($user_branch_hdr)
+    ? htmlspecialchars($branches[$user_branch_hdr]['name'] ?? $user_branch_hdr) . ($user_sem_hdr > 0 ? ' (Sem ' . $user_sem_hdr . ')' : '')
+    : 'Select Your Branch in Profile';
+?>
 
     <!-- Top Greeting & Search Glass Strip -->
     <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
         <div class="absolute -right-10 -top-10 w-36 h-36 bg-cyan-500/20 blur-3xl rounded-full pointer-events-none"></div>
-        <div class="flex items-center justify-between gap-3 relative z-10">
-            <div>
-                <p class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-300">
-                    BEU Patna • <?php echo htmlspecialchars($branches[$user_branch_hdr]['name'] ?? $user_branch_hdr); ?> (Sem <?php echo $user_sem_hdr; ?>)
+        <div class="flex items-center justify-between gap-3 relative z-10 min-w-0">
+            <div class="min-w-0">
+                <p class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-300 truncate">
+                    BEU Patna &bull; <?php echo $br_banner_label; ?>
                 </p>
-                <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-0.5">
+                <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-0.5 truncate">
                     Welcome back, <?php echo htmlspecialchars(explode(' ', $user_name)[0]); ?>!
                 </h1>
             </div>
-            <div class="flex items-center gap-2">
-                <a href="syllabus.php?branch=<?php echo urlencode($user_branch_hdr); ?>&sem=<?php echo $user_sem_hdr; ?>" class="glass-pill hover:bg-white/15 px-3 py-2 rounded-2xl text-[11px] font-extrabold text-cyan-300 flex items-center gap-1.5 transition">
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="syllabus.php?branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-pill hover:bg-white/15 px-3 py-2 rounded-2xl text-[11px] font-extrabold text-cyan-300 flex items-center gap-1.5 transition">
                     <i class="fas fa-book-open"></i>
                     <span class="hidden sm:inline">My Syllabus</span>
                 </a>
@@ -121,8 +128,8 @@ try {
                 <?php else: ?>
                     <div class="w-full h-full bg-gradient-to-br from-cyan-600/35 via-indigo-700/40 to-violet-800/45"></div>
                 <?php endif; ?>
-                <div class="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
-                    <div>
+                <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
+                    <div class="min-w-0">
                         <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[9px] font-extrabold uppercase tracking-widest">BEU Featured</span>
                         <h3 class="text-sm sm:text-base font-extrabold text-white mt-1 line-clamp-1"><?php echo htmlspecialchars($bn['title'] ?? 'BEU Masterclasses'); ?></h3>
                     </div>
@@ -139,46 +146,66 @@ try {
             <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">BEU All 6 B.Tech Branches</h2>
             <a href="syllabus.php" class="text-[11px] font-bold text-cyan-300 hover:underline">Full Curriculum <i class="fas fa-chevron-right text-[9px]"></i></a>
         </div>
-        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             <?php foreach ($branches as $bKey => $bMeta): ?>
-                <a href="syllabus.php?branch=<?php echo urlencode($bKey); ?>&sem=<?php echo $user_sem_hdr; ?>"
-                   class="glass-panel rounded-2xl p-3 text-center hover:border-cyan-400/45 hover:-translate-y-0.5 transition group">
-                    <div class="w-10 h-10 mx-auto rounded-xl bg-gradient-to-br <?php echo htmlspecialchars($bMeta['color']); ?> flex items-center justify-center text-white text-sm shadow-md mb-2 group-hover:scale-110 transition">
+                <a href="syllabus.php?branch=<?php echo urlencode($bKey); ?>&sem=<?php echo $disp_sem; ?>"
+                   class="glass-panel rounded-2xl p-3 text-center hover:border-cyan-400/45 hover:-translate-y-0.5 transition group min-w-0">
+                    <div class="w-10 h-10 mx-auto rounded-xl bg-gradient-to-br <?php echo htmlspecialchars($bMeta['color']); ?> flex items-center justify-center text-white keep-white text-sm shadow-md mb-2 group-hover:scale-110 transition">
                         <i class="fas <?php echo htmlspecialchars($bMeta['icon']); ?>"></i>
                     </div>
-                    <span class="text-xs font-extrabold text-white block"><?php echo htmlspecialchars($bMeta['short']); ?></span>
+                    <span class="text-xs font-extrabold text-white block truncate"><?php echo htmlspecialchars($bMeta['short']); ?></span>
                     <span class="text-[9px] text-slate-400 font-semibold">Sem 1-8</span>
                 </a>
             <?php endforeach; ?>
         </div>
     </div>
 
-    <!-- Bento BEU Student Hub Grid -->
+    <!-- Bento BEU Student Hub Grid (Strictly Separated Categories) -->
     <div class="space-y-2.5">
         <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300 px-1">BEU Smart Academic Hub</h2>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <a href="organizers.php?branch=<?php echo urlencode($user_branch_hdr); ?>&sem=<?php echo $user_sem_hdr; ?>" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-amber-400/40 transition">
-                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+            <a href="organizers.php?doc_type=pyq&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-indigo-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-file-alt"></i>
                 </div>
-                <div>
-                    <h3 class="text-xs font-extrabold text-white">PYQ Organizers</h3>
-                    <p class="text-[10px] text-slate-400">48 Sem Papers</p>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">PYQ Papers</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Past Exam Qs</p>
                 </div>
             </a>
 
-            <a href="notes.php?branch=<?php echo urlencode($user_branch_hdr); ?>&sem=<?php echo $user_sem_hdr; ?>" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-pink-400/40 transition">
-                <div class="w-10 h-10 rounded-xl bg-pink-500/20 border border-pink-400/30 text-pink-300 flex items-center justify-center shrink-0">
+            <a href="organizers.php?doc_type=organizer&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-amber-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+                    <i class="fas fa-check-double"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">Organizers</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Solved Banks</p>
+                </div>
+            </a>
+
+            <a href="notes.php?doc_type=notes&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-pink-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-pink-500/20 border border-pink-400/30 text-pink-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-sticky-note"></i>
                 </div>
-                <div>
-                    <h3 class="text-xs font-extrabold text-white">Topper Notes</h3>
-                    <p class="text-[10px] text-slate-400">Handwritten PDFs</p>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">Handwritten Notes</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Unit Study PDFs</p>
                 </div>
             </a>
 
-            <a href="syllabus.php?mode=official_pdfs" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-cyan-400/40 transition">
-                <div class="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
+            <a href="notes.php?doc_type=book&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-orange-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-500/20 border border-orange-400/30 text-orange-300 flex items-center justify-center shrink-0">
+                    <i class="fas fa-book"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white truncate">Books Library</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Textbooks</p>
+                </div>
+            </a>
+
+            <a href="syllabus.php?mode=official_pdfs" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-cyan-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-book-open"></i>
                 </div>
                 <div class="min-w-0">
@@ -187,8 +214,8 @@ try {
                 </div>
             </a>
 
-            <a href="results.php" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-emerald-400/40 transition">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
+            <a href="results.php" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-emerald-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-calculator"></i>
                 </div>
                 <div class="min-w-0">
@@ -197,8 +224,8 @@ try {
                 </div>
             </a>
 
-            <a href="notices.php?tab=calendar" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-rose-400/40 transition">
-                <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center shrink-0">
+            <a href="notices.php?tab=calendar" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-rose-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-calendar-check"></i>
                 </div>
                 <div class="min-w-0">
@@ -207,12 +234,12 @@ try {
                 </div>
             </a>
 
-            <a href="mycourses.php" class="glass-panel rounded-2xl p-4 flex items-center gap-3 hover:border-violet-400/40 transition">
-                <div class="w-10 h-10 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center shrink-0">
+            <a href="mycourses.php" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-violet-400/40 transition min-w-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center shrink-0">
                     <i class="fas fa-award"></i>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">Certificates</h3>
+                    <h3 class="text-xs font-extrabold text-white truncate">My Batches &amp; Certs</h3>
                     <p class="text-[10px] text-slate-400 truncate">QR Verified</p>
                 </div>
             </a>
@@ -258,7 +285,7 @@ try {
                 $isEnrolled = in_array($cid, $enrolled_ids, true);
                 $img = trim($c['image'] ?? '');
             ?>
-                <div class="w-60 shrink-0 glass-panel rounded-3xl overflow-hidden flex flex-col justify-between group">
+                <div class="w-[78%] sm:w-64 shrink-0 glass-panel rounded-3xl overflow-hidden flex flex-col justify-between group">
                     <a href="course_detail.php?id=<?php echo $cid; ?>" class="block">
                         <div class="h-32 bg-slate-900/70 relative overflow-hidden">
                             <?php if ($img !== '' && file_exists(__DIR__ . '/uploads/' . $img)): ?>

@@ -15,6 +15,11 @@ $user_name = $_SESSION['user_name'] ?? 'Student';
 $user_id = $_SESSION['user_id'] ?? null;
 $unread_notices = 0;
 
+$user_streak = 0;
+$user_xp = 0;
+$user_branch_hdr = '';
+$user_sem_hdr = 0;
+
 if ($user_id) {
     $ustmt = $db->prepare("SELECT name, branch, semester, study_streak, xp_points FROM users WHERE id = ?");
     $ustmt->execute([$user_id]);
@@ -23,8 +28,8 @@ if ($user_id) {
         $user_name = $u_row['name'];
         $user_streak = intval($u_row['study_streak'] ?? 0);
         $user_xp = intval($u_row['xp_points'] ?? 0);
-        $user_branch_hdr = $u_row['branch'] ?? 'CSE';
-        $user_sem_hdr = intval($u_row['semester'] ?? 1);
+        $user_branch_hdr = trim((string)($u_row['branch'] ?? ''));
+        $user_sem_hdr = intval($u_row['semester'] ?? 0);
     }
 }
 $user_streak = $user_streak ?? 0;
@@ -70,9 +75,18 @@ $csrf_meta = csrf_token();
     <link rel="apple-touch-icon" href="assets/icon-192.png">
 
     <script>
+        if ('caches' in window) {
+            caches.keys().then(function(keys) {
+                keys.forEach(function(k) {
+                    if (k !== 'beubihar-v3') caches.delete(k);
+                });
+            }).catch(function(){});
+        }
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('service-worker.js').catch(function(){});
+                navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then(function(reg) {
+                    if (reg && reg.update) reg.update().catch(function(){});
+                }).catch(function(){});
             });
         }
     </script>
@@ -384,7 +398,7 @@ $csrf_meta = csrf_token();
                         <?php echo htmlspecialchars($app_name); ?>
                     </span>
                     <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-300 leading-none truncate block mt-0.5">
-                        <?php echo htmlspecialchars($user_branch_hdr); ?> • Sem <?php echo $user_sem_hdr; ?>
+                        <?php echo $user_branch_hdr !== '' ? htmlspecialchars($user_branch_hdr) . ($user_sem_hdr > 0 ? ' • Sem ' . $user_sem_hdr : '') : 'Select Branch'; ?>
                     </span>
                 </div>
             </a>
@@ -411,3 +425,56 @@ $csrf_meta = csrf_token();
     </header>
 
 <?php require_once __DIR__ . '/sidebar.php'; ?>
+<?php if (!empty($user_id) && !is_admin_logged_in() && ($user_branch_hdr === '' || $user_sem_hdr <= 0) && ($current_script ?? '') !== 'profile.php'): ?>
+<div id="beu_onboarding_modal" class="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel-strong rounded-3xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl">
+        <div class="text-center space-y-1">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white keep-white font-black text-lg flex items-center justify-center mx-auto shadow-md"><i class="fas fa-graduation-cap"></i></div>
+            <h2 class="text-base font-extrabold text-white">Choose Your BEU Branch &amp; Semester</h2>
+            <p class="text-[11px] text-slate-400">Personalize your Syllabus, PYQs, Notes &amp; Batches.</p>
+        </div>
+        <form id="beu_onboarding_form" class="space-y-3">
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Engineering Branch *</label>
+                <select id="ob_branch" required class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                    <option value="" selected disabled>Select Your Branch...</option>
+                    <option value="CSE">Computer Science (CSE)</option>
+                    <option value="CE">Civil Engineering (CE)</option>
+                    <option value="ME">Mechanical Engineering (ME)</option>
+                    <option value="EE">Electrical Engineering (EE)</option>
+                    <option value="ECE">Electronics &amp; Comm (ECE)</option>
+                    <option value="AI/ML">CSE (AI &amp; ML)</option>
+                    <option value="Other">Other BEU Branch</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Current Semester *</label>
+                <select id="ob_semester" required class="w-full glass-input rounded-xl px-3.5 py-2.5 text-xs font-bold">
+                    <option value="" selected disabled>Select Semester...</option>
+                    <?php for ($s = 1; $s <= 8; $s++): ?><option value="<?php echo $s; ?>">Semester <?php echo $s; ?></option><?php endfor; ?>
+                </select>
+            </div>
+            <p id="ob_err" class="hidden text-xs font-bold text-rose-500 text-center"></p>
+            <button type="submit" id="ob_btn" class="w-full btn-glow py-3 rounded-2xl text-xs font-extrabold uppercase tracking-wider">Save &amp; Continue</button>
+        </form>
+    </div>
+</div>
+<script>
+document.getElementById('beu_onboarding_form')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('ob_btn');
+    const err = document.getElementById('ob_err');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    const fd = new FormData();
+    fd.append('csrf_token', window.CSRF_TOKEN || '');
+    fd.append('branch', document.getElementById('ob_branch').value);
+    fd.append('semester', document.getElementById('ob_semester').value);
+    try {
+        const res = await fetch('api/save_onboarding.php', { method: 'POST', body: fd });
+        const d = await res.json();
+        if (d.status === 'success') { window.location.reload(); }
+        else { err.textContent = d.message || 'Please select branch & semester.'; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Save & Continue'; }
+    } catch { err.textContent = 'Network error. Please retry.'; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Save & Continue'; }
+});
+</script>
+<?php endif; ?>

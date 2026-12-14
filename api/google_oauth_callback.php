@@ -25,6 +25,7 @@ if (isset($_GET['start'])) {
     $state_token = bin2hex(random_bytes(16));
     $_SESSION['google_oauth_state'] = $state_token;
     $_SESSION['google_oauth_after'] = safe_redirect_path($_GET['redirect'] ?? '', 'index.php');
+    session_write_close();
 
     $auth_url = 'https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query([
         'client_id' => $client_id,
@@ -70,7 +71,9 @@ curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query([
     'redirect_uri' => $redirect_uri,
     'grant_type' => 'authorization_code'
 ]));
-curl_setopt($ch, CURLOPT_TIMEOUT, 12);
+curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 4);
+curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+if (defined('CURL_IPRESOLVE_V4')) curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
 curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
 curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
 $token_resp = curl_exec($ch);
@@ -86,7 +89,9 @@ if ($token_code !== 200 || !is_array($token_data) || empty($token_data['access_t
 $ch2 = curl_init('https://www.googleapis.com/oauth2/v3/userinfo');
 curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
 curl_setopt($ch2, CURLOPT_HTTPHEADER, ['Authorization: Bearer ' . $token_data['access_token']]);
-curl_setopt($ch2, CURLOPT_TIMEOUT, 10);
+curl_setopt($ch2, CURLOPT_CONNECTTIMEOUT, 4);
+curl_setopt($ch2, CURLOPT_TIMEOUT, 8);
+if (defined('CURL_IPRESOLVE_V4')) curl_setopt($ch2, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
 curl_setopt($ch2, CURLOPT_SSL_VERIFYPEER, true);
 curl_setopt($ch2, CURLOPT_SSL_VERIFYHOST, 2);
 $user_resp = curl_exec($ch2);
@@ -112,17 +117,17 @@ try {
     if ($user) {
         $db->prepare("UPDATE users SET google_sub = ?, email_verified = 1 WHERE id = ?")->execute([$google_sub, $user['id']]);
         $user_id = $user['id'];
-        $branch = $user['branch'] ?? 'CSE';
-        $semester = (int)($user['semester'] ?? 1);
+        $branch = trim((string)($user['branch'] ?? ''));
+        $semester = (int)($user['semester'] ?? 0);
         $phone = $user['phone'] ?? '';
         $name = $user['name'] ?: $name;
     } else {
         $random_pw = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
-        $ins = $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, xp_points, google_sub, email_verified) VALUES (?, '', ?, ?, 'CSE', 1, 50, ?, 1)");
+        $ins = $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, xp_points, google_sub, email_verified) VALUES (?, '', ?, ?, '', 0, 50, ?, 1)");
         $ins->execute([$name, $email, $random_pw, $google_sub]);
         $user_id = $db->lastInsertId();
-        $branch = 'CSE';
-        $semester = 1;
+        $branch = '';
+        $semester = 0;
         $phone = '';
     }
 

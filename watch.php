@@ -34,8 +34,18 @@ $first_video_title = '';
 $first_chapter_id = 0;
 $first_video_src = ['mode' => 'html5', 'provider' => 'stream', 'embed_url' => ''];
 $has_any_preview = false;
+$has_free_notes = false;
+$total_notes_count = 0;
 
 try {
+    $nc_stmt = $db->prepare("SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id WHERE ch.course_id = ?");
+    $nc_stmt->execute([$course_id]);
+    $total_notes_count = (int)$nc_stmt->fetchColumn();
+
+    $fn_stmt = $db->prepare("SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id WHERE ch.course_id = ? AND n.is_free_preview = 1");
+    $fn_stmt->execute([$course_id]);
+    $has_free_notes = ((int)$fn_stmt->fetchColumn() > 0);
+
     $chap_stmt = $db->prepare("SELECT * FROM chapters WHERE course_id = ? ORDER BY id ASC");
     $chap_stmt->execute([$course_id]);
     $chapters = $chap_stmt->fetchAll();
@@ -71,7 +81,7 @@ try {
     $classroom_data = [];
 }
 
-if (!$has_access && !$has_any_preview) {
+if (!$has_access && !$has_any_preview && !$has_free_notes) {
     header('Location: course_detail.php?id=' . $course_id);
     exit;
 }
@@ -79,17 +89,39 @@ if (!$has_access && !$has_any_preview) {
 require_once __DIR__ . '/common/header.php';
 ?>
 
-<div id="classroom_container" class="pb-16 flex flex-col md:flex-row min-w-0 max-w-6xl mx-auto">
+<div id="classroom_container" class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 pb-24 min-w-0">
+    <!-- Top Back & Course Progress Breadcrumb -->
+    <div class="flex items-center justify-between gap-2 mb-3">
+        <a href="course_detail.php?id=<?php echo $course_id; ?>" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+            <i class="fas fa-arrow-left text-[10px]"></i> Course Details
+        </a>
+        <span class="glass-pill px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider text-cyan-300 truncate">
+            <?php echo htmlspecialchars($course['category'] ?? 'BEU Batch'); ?>
+        </span>
+    </div>
 
-    <!-- Video Player Column -->
-    <div id="video_player_column" class="w-full md:w-3/5 bg-black sticky top-14 z-30 md:static min-w-0">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start min-w-0">
+    <!-- Left / Main Theater & Classroom Workspace -->
+    <div id="video_player_column" class="lg:col-span-8 space-y-4 min-w-0">
+        <div class="glass-panel-strong rounded-3xl overflow-hidden shadow-xl">
         <?php if (!$has_access): ?>
-            <div class="bg-amber-500 text-slate-950 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider flex items-center justify-between">
-                <span><i class="fas fa-eye mr-1"></i> Free Demo Preview Mode</span>
-                <a href="buy.php?course_id=<?php echo $course_id; ?>" class="bg-slate-900 text-white px-2.5 py-0.5 rounded-full">Unlock Full Course</a>
+            <div class="bg-amber-500 text-slate-950 px-3.5 py-2 text-[10px] font-black uppercase tracking-wider flex items-center justify-between gap-2">
+                <span><i class="fas fa-eye mr-1"></i> Free Preview Mode</span>
+                <a href="buy.php?course_id=<?php echo $course_id; ?>" class="bg-slate-900 text-white keep-white px-3 py-1 rounded-full shrink-0">Unlock Course</a>
             </div>
         <?php endif; ?>
 
+        <?php if ($first_video_id === 0): ?>
+            <div id="player_box" class="relative w-full py-10 px-5 bg-gradient-to-br from-sky-600 via-indigo-700 to-violet-700 text-white keep-white text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-white/15 mx-auto flex items-center justify-center text-xl">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                <h2 class="text-base sm:text-lg font-extrabold"><?php echo htmlspecialchars($course['title']); ?></h2>
+                <p class="text-xs text-sky-100 max-w-md mx-auto">Study Library Mode: <?php echo $total_notes_count; ?> PDFs (Handwritten Notes, PYQs, Organizers &amp; Books) organized cleanly below.</p>
+            </div>
+            <div id="html5_player_wrap" class="hidden"><video id="custom_player"></video><button id="center_play_btn"></button><div id="player_settings_overlay"></div><div id="player_controls"><input id="timeline_slider"><button id="play_pause_btn"></button><span id="time_display"></span><button id="open_settings_btn"></button><span id="speed_badge"></span><button id="volume_btn"></button><button id="fullscreen_btn"></button><button id="close_settings_btn"></button></div></div>
+            <div id="smart_iframe_container" class="hidden"><iframe id="smart_iframe_player"></iframe></div>
+        <?php else: ?>
         <div id="player_box" class="relative w-full aspect-[16/9] group bg-black overflow-hidden select-none">
             <!-- Smart Embed Player (Google Drive / YouTube) -->
             <div id="smart_iframe_container" class="w-full h-full <?php echo $first_video_src['mode'] === 'iframe' ? '' : 'hidden'; ?>">
@@ -163,55 +195,61 @@ require_once __DIR__ . '/common/header.php';
             </div> <!-- End html5_player_wrap -->
         </div>
 
-        <div class="p-4 bg-white border-b border-gray-100 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-                <h1 id="active_video_title" class="font-black text-sm text-gray-800 leading-snug truncate">
-                    <?php echo $first_video_id > 0 ? htmlspecialchars($first_video_title) : 'No Video Loaded'; ?>
+        <?php endif; ?>
+
+        <div class="p-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10">
+            <div class="min-w-0 flex-1">
+                <h1 id="active_video_title" class="font-extrabold text-sm sm:text-base text-white leading-snug truncate">
+                    <?php echo $first_video_id > 0 ? htmlspecialchars($first_video_title) : htmlspecialchars($course['title']); ?>
                 </h1>
-                <p class="text-[10px] text-[#0284C7] font-bold uppercase tracking-widest mt-0.5 truncate">Course: <?php echo htmlspecialchars($course['title']); ?></p>
+                <p class="text-[11px] text-cyan-300 font-bold uppercase tracking-wider mt-0.5 truncate"><?php echo htmlspecialchars($course['title']); ?></p>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
-                <span id="resume_status_badge" class="hidden bg-indigo-50 text-indigo-600 text-[9px] font-black uppercase px-2.5 py-1 rounded-full">
+                <span id="resume_status_badge" class="hidden glass-pill text-indigo-300 text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
                     <i class="fas fa-history mr-0.5"></i> Resumed
                 </span>
                 <?php if ($user_id > 0 && $first_video_id > 0): ?>
-                    <button type="button" id="mark_complete_btn" onclick="markCurrentLessonComplete()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-[10px] font-black uppercase tracking-wider transition">
+                    <button type="button" id="mark_complete_btn" onclick="markCurrentLessonComplete()" class="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 rounded-xl text-[10px] font-black uppercase tracking-wider transition">
                         <i class="fas fa-check-circle mr-1"></i> Mark Done
                     </button>
                 <?php endif; ?>
             </div>
         </div>
+        </div><!-- end theater card -->
 
-        <!-- Classroom Tabs -->
-        <div class="bg-white border-b border-slate-100 flex overflow-x-auto whitespace-nowrap text-[11px] font-black uppercase tracking-wider">
-            <button onclick="switchClassroomTab('notes')" id="tab_btn_notes" class="flex-grow text-center py-3.5 px-3 border-b-2 border-transparent text-slate-400">
-                <i class="fas fa-file-pdf mr-1"></i> Notes
+        <!-- Segmented Modern EdTech Workspace Pills -->
+        <div class="glass-panel rounded-2xl p-1.5 flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-extrabold uppercase tracking-wider">
+            <button type="button" onclick="switchClassroomTab('lessons')" id="tab_btn_lessons" class="lg:hidden shrink-0 px-3.5 py-2 rounded-xl transition glass-pill">
+                <i class="fas fa-play-circle mr-1"></i> Playlist
             </button>
-            <button onclick="switchClassroomTab('quiz')" id="tab_btn_quiz" class="flex-grow text-center py-3.5 px-3 border-b-2 border-transparent text-slate-400">
+            <button type="button" onclick="switchClassroomTab('notes')" id="tab_btn_notes" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition btn-glow">
+                <i class="fas fa-book-reader mr-1"></i> Library (<?php echo $total_notes_count; ?>)
+            </button>
+            <button type="button" onclick="switchClassroomTab('quiz')" id="tab_btn_quiz" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
                 <i class="fas fa-question-circle mr-1"></i> Quiz
             </button>
-            <button onclick="switchClassroomTab('assignments')" id="tab_btn_assignments" class="flex-grow text-center py-3.5 px-3 border-b-2 border-transparent text-slate-400">
+            <button type="button" onclick="switchClassroomTab('assignments')" id="tab_btn_assignments" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
                 <i class="fas fa-tasks mr-1"></i> Tasks
             </button>
-            <button onclick="switchClassroomTab('forum')" id="tab_btn_forum" class="flex-grow text-center py-3.5 px-3 border-b-2 border-transparent text-slate-400">
+            <button type="button" onclick="switchClassroomTab('forum')" id="tab_btn_forum" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
                 <i class="fas fa-comments mr-1"></i> Doubts
             </button>
-            <button onclick="switchClassroomTab('certificate')" id="tab_btn_certificate" class="flex-grow text-center py-3.5 px-3 border-b-2 border-transparent text-slate-400">
+            <button type="button" onclick="switchClassroomTab('certificate')" id="tab_btn_certificate" class="shrink-0 flex-1 px-3.5 py-2 rounded-xl transition text-slate-400">
                 <i class="fas fa-award mr-1"></i> Cert
             </button>
         </div>
 
-        <div id="classroom_tab_content" class="p-4 bg-slate-50 min-h-[260px]"></div>
+        <div id="classroom_tab_content" class="glass-panel-strong rounded-3xl p-4 sm:p-5 min-h-[240px]"></div>
     </div>
 
-    <!-- Curriculum Sidebar -->
-    <div id="curriculum_column" class="w-full md:w-2/5 bg-white overflow-y-auto min-w-0">
-        <div class="p-4 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
-            <h2 class="text-xs font-black uppercase tracking-widest text-gray-400">Course Contents</h2>
-            <span class="text-[9px] bg-sky-50 text-[#0284C7] px-2 py-0.5 font-bold uppercase rounded-full">Syllabus</span>
+    <!-- Curriculum / Modules Column -->
+    <div id="curriculum_column" class="hidden lg:block lg:col-span-4 glass-panel-strong rounded-3xl overflow-hidden min-w-0">
+        <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-400">Modules &amp; Lectures</h2>
+            <span class="px-2.5 py-0.5 rounded-full glass-pill text-cyan-300 text-[10px] font-extrabold uppercase"><?php echo count($classroom_data); ?> Units</span>
         </div>
 
-        <div class="divide-y divide-gray-100">
+        <div class="divide-y divide-white/10 max-h-[70vh] overflow-y-auto">
             <?php if (!empty($classroom_data)): ?>
                 <?php foreach ($classroom_data as $index => $item):
                     $chapter = $item['chapter'];
@@ -219,12 +257,12 @@ require_once __DIR__ . '/common/header.php';
                     $is_first = ($index === 0);
                 ?>
                     <div class="chapter-item">
-                        <button type="button" class="chapter-header-btn w-full px-4 py-3.5 text-left flex justify-between items-center bg-white font-bold text-xs text-gray-800" data-target="chapter_body_<?php echo $chapter['id']; ?>">
-                            <span class="truncate pr-4">Chapter <?php echo $index + 1; ?>: <?php echo htmlspecialchars($chapter['title']); ?></span>
-                            <i class="fas fa-chevron-<?php echo $is_first ? 'up' : 'down'; ?> text-gray-400 text-[10px]"></i>
+                        <button type="button" class="chapter-header-btn w-full px-4 py-3.5 text-left flex justify-between items-center font-bold text-xs text-white hover:bg-white/5" data-target="chapter_body_<?php echo $chapter['id']; ?>">
+                            <span class="truncate pr-3">Unit <?php echo $index + 1; ?>: <?php echo htmlspecialchars($chapter['title']); ?></span>
+                            <i class="fas fa-chevron-<?php echo $is_first ? 'up' : 'down'; ?> text-slate-400 text-[10px] shrink-0"></i>
                         </button>
 
-                        <div id="chapter_body_<?php echo $chapter['id']; ?>" class="chapter-body bg-gray-50/50 <?php echo $is_first ? '' : 'hidden'; ?> divide-y divide-gray-100 border-t border-gray-50">
+                        <div id="chapter_body_<?php echo $chapter['id']; ?>" class="chapter-body <?php echo $is_first ? '' : 'hidden'; ?> divide-y divide-white/5 border-t border-white/10">
                             <?php if (!empty($videos)): ?>
                                 <?php foreach ($videos as $vIndex => $vid):
                                     $can_watch = $has_access || !empty($vid['is_free_preview']);
@@ -232,7 +270,7 @@ require_once __DIR__ . '/common/header.php';
                                     <?php if ($can_watch):
                                         $vid_src = resolve_smart_video_source($vid);
                                     ?>
-                                        <button type="button" class="video-select-btn w-full px-5 py-3 text-left flex items-center justify-between text-xs <?php echo ($vid['id'] == $first_video_id) ? 'bg-[#0284C7]/5 text-[#0284C7] font-black' : 'text-gray-600 hover:bg-gray-100'; ?>"
+                                        <button type="button" class="video-select-btn w-full px-4 py-3 text-left flex items-center justify-between text-xs transition <?php echo ($vid['id'] == $first_video_id) ? 'bg-sky-500/15 text-cyan-300 font-black' : 'text-slate-300 hover:bg-white/5'; ?>"
                                                 data-video-id="<?php echo $vid['id']; ?>"
                                                 data-chapter-id="<?php echo $chapter['id']; ?>"
                                                 data-video-title="<?php echo htmlspecialchars($vid['title']); ?>"
@@ -241,34 +279,38 @@ require_once __DIR__ . '/common/header.php';
                                                 data-has-hd="<?php echo !empty($vid['video_url_720p']) ? 'true' : 'false'; ?>"
                                                 data-has-sd="<?php echo !empty($vid['video_url_360p']) ? 'true' : 'false'; ?>">
                                             <span class="flex items-center space-x-2.5 min-w-0">
-                                                <i class="fas fa-play-circle text-[#0284C7] text-sm flex-shrink-0"></i>
+                                                <i class="fas fa-play-circle text-cyan-400 text-sm flex-shrink-0"></i>
                                                 <span class="truncate"><?php echo $vIndex + 1; ?>. <?php echo htmlspecialchars($vid['title']); ?></span>
                                             </span>
                                             <?php if (!$has_access): ?>
-                                                <span class="text-[8px] font-black uppercase bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded flex-shrink-0">Free</span>
+                                                <span class="text-[9px] font-black uppercase bg-emerald-500/15 text-emerald-300 px-1.5 py-0.5 rounded flex-shrink-0">Free</span>
                                             <?php endif; ?>
                                         </button>
                                     <?php else: ?>
-                                        <a href="buy.php?course_id=<?php echo $course_id; ?>" class="w-full px-5 py-3 text-left flex items-center justify-between text-xs text-gray-400 hover:bg-gray-100">
+                                        <a href="buy.php?course_id=<?php echo $course_id; ?>" class="w-full px-4 py-3 text-left flex items-center justify-between text-xs text-slate-400 hover:bg-white/5">
                                             <span class="flex items-center space-x-2.5 min-w-0">
-                                                <i class="fas fa-lock text-gray-300 text-sm flex-shrink-0"></i>
+                                                <i class="fas fa-lock text-amber-400 text-xs flex-shrink-0"></i>
                                                 <span class="truncate"><?php echo $vIndex + 1; ?>. <?php echo htmlspecialchars($vid['title']); ?></span>
                                             </span>
-                                            <span class="text-[8px] font-black uppercase text-indigo-600 flex-shrink-0">Unlock</span>
+                                            <span class="text-[9px] font-black uppercase text-indigo-400 flex-shrink-0">Unlock</span>
                                         </a>
                                     <?php endif; ?>
                                 <?php endforeach; ?>
                             <?php else: ?>
-                                <div class="px-6 py-3 text-xs text-gray-400 italic">No videos in this chapter.</div>
+                                <div class="px-4 py-3 text-[11px] text-slate-400 flex items-center justify-between">
+                                    <span>PDF Study Module</span>
+                                    <button type="button" onclick="activeChapterId=<?php echo (int)$chapter['id']; ?>;switchClassroomTab('notes')" class="text-cyan-300 font-bold underline">Open PDFs &rarr;</button>
+                                </div>
                             <?php endif; ?>
                         </div>
                     </div>
                 <?php endforeach; ?>
             <?php else: ?>
-                <div class="p-8 text-center text-xs text-gray-400 italic">No curriculum has been added yet.</div>
+                <div class="p-8 text-center text-xs text-slate-400 italic">No modules added yet.</div>
             <?php endif; ?>
         </div>
     </div>
+    </div><!-- end grid -->
 </div>
 
 <script>
@@ -587,20 +629,46 @@ require_once __DIR__ . '/common/header.php';
         .catch(() => {});
     }
 
+    function filterCourseLib(cat, btn) {
+        document.querySelectorAll('.clib-pill').forEach(p => {
+            p.classList.remove('btn-glow');
+            p.classList.add('glass-pill');
+        });
+        btn.classList.remove('glass-pill');
+        btn.classList.add('btn-glow');
+        document.querySelectorAll('.clib-group').forEach(g => {
+            g.classList.toggle('hidden', cat !== 'all' && g.getAttribute('data-cat') !== cat);
+        });
+    }
+
     function switchClassroomTab(tabName) {
         activeTab = tabName;
-        ['notes', 'quiz', 'assignments', 'forum', 'certificate'].forEach(t => {
+        const currCol = document.getElementById('curriculum_column');
+        const contentBox = document.getElementById('classroom_tab_content');
+
+        ['lessons', 'notes', 'quiz', 'assignments', 'forum', 'certificate'].forEach(t => {
             const btn = document.getElementById('tab_btn_' + t);
             if (!btn) return;
-            btn.classList.toggle('border-[#0284C7]', t === tabName);
-            btn.classList.toggle('text-[#0284C7]', t === tabName);
-            btn.classList.toggle('text-slate-400', t !== tabName);
-            btn.classList.toggle('border-transparent', t !== tabName);
+            if (t === tabName) {
+                btn.classList.add('btn-glow');
+                btn.classList.remove('text-slate-400', 'glass-pill');
+            } else {
+                btn.classList.remove('btn-glow');
+                btn.classList.add('text-slate-400');
+            }
         });
+
+        if (tabName === 'lessons') {
+            if (currCol) currCol.classList.remove('hidden');
+            if (contentBox) contentBox.classList.add('hidden', 'lg:block');
+            return;
+        } else {
+            if (currCol) { currCol.classList.add('hidden'); currCol.classList.add('lg:block'); }
+            if (contentBox) contentBox.classList.remove('hidden');
+        }
 
         if (quizCountdownTimer) { clearInterval(quizCountdownTimer); quizCountdownTimer = null; }
 
-        const contentBox = document.getElementById('classroom_tab_content');
         contentBox.innerHTML = "<div class='flex justify-center items-center h-40'><i class='fas fa-circle-notch animate-spin text-[#0284C7] text-2xl'></i></div>";
 
         fetch(`api/classroom_tabs.php?course_id=${courseId}&chapter_id=${activeChapterId}&tab=${tabName}`)
