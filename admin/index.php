@@ -166,6 +166,10 @@ try {
                 <span><i class="fas fa-robot mr-2 text-indigo-600"></i> Auto-Scraper &amp; Bulk Drive</span>
                 <i class="fas fa-chevron-right text-indigo-400 text-[10px]"></i>
             </a>
+            <a href="broadcast.php" class="flex justify-between items-center p-3 rounded-xl bg-sky-50 hover:bg-sky-100 font-bold text-sky-700">
+                <span><i class="fab fa-telegram mr-2 text-sky-600"></i> Telegram &amp; WhatsApp Bot</span>
+                <i class="fas fa-chevron-right text-sky-400 text-[10px]"></i>
+            </a>
             <a href="discussions.php" class="flex justify-between items-center p-3 rounded-xl bg-slate-50 hover:bg-slate-100 font-bold text-slate-700">
                 <span><i class="fas fa-comments mr-2 text-violet-600"></i> Reply Student Doubts</span>
                 <i class="fas fa-chevron-right text-slate-400 text-[10px]"></i>

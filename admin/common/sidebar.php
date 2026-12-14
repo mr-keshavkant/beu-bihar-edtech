@@ -34,6 +34,10 @@
             <i class="fas fa-robot w-8 text-indigo-600 text-sm"></i> Auto-Scraper &amp; Bulk Drive
         </a>
 
+        <a href="broadcast.php" class="flex items-center px-6 py-3 bg-sky-50 text-sky-700 hover:bg-sky-100 font-black uppercase tracking-wide">
+            <i class="fab fa-telegram w-8 text-sky-600 text-sm"></i> Telegram &amp; WhatsApp Bot
+        </a>
+
         <a href="course.php" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 font-bold uppercase tracking-wide">
             <i class="fas fa-graduation-cap w-8 text-[#0284C7] text-sm"></i> Manage Courses
         </a>

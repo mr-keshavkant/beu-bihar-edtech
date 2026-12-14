@@ -15,7 +15,7 @@ foreach ($beu_branches as $k => $meta) {
 }
 
 $doc_type = strtolower(trim($_GET['doc_type'] ?? 'all'));
-if (!in_array($doc_type, ['all', 'pyq', 'organizer'], true)) $doc_type = 'all';
+if (!in_array($doc_type, ['all', 'pyq', 'organizer', 'syllabus'], true)) $doc_type = 'all';
 
 $default_br = (!empty($user_branch_hdr) && isset($beu_branches[$user_branch_hdr])) ? $user_branch_hdr : 'ALL';
 $selected_branch = strtoupper(trim($_GET['branch'] ?? $default_br));
@@ -25,9 +25,9 @@ $search_q = trim($_GET['q'] ?? '');
 if (!array_key_exists($selected_branch, $branches)) $selected_branch = 'ALL';
 if ($selected_sem < 0 || $selected_sem > 8) $selected_sem = 0;
 
-$where = "WHERE doc_category IN ('pyq', 'organizer')";
+$where = "WHERE doc_category IN ('pyq', 'organizer', 'syllabus')";
 $params = [];
-if ($doc_type === 'pyq' || $doc_type === 'organizer') {
+if (in_array($doc_type, ['pyq', 'organizer', 'syllabus'], true)) {
     $where = "WHERE doc_category = ?";
     $params[] = $doc_type;
 }
@@ -48,9 +48,11 @@ if ($search_q !== '') {
 $organizers = [];
 $pyq_total = 0;
 $org_total = 0;
+$syl_total = 0;
 try {
     $pyq_total = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'pyq'")->fetchColumn();
     $org_total = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'organizer'")->fetchColumn();
+    $syl_total = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'syllabus'")->fetchColumn();
     $stmt = $db->prepare("SELECT * FROM organizers_db $where ORDER BY semester ASC, id DESC");
     $stmt->execute($params);
     $organizers = $stmt->fetchAll();
@@ -98,6 +100,12 @@ try {
            class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition <?php echo $doc_type === 'pyq' ? 'btn-glow' : 'glass-panel text-slate-300'; ?>">
             <i class="fas fa-file-alt mr-1.5"></i> Question Papers (PYQ) (<?php echo $pyq_total; ?>)
         </a>
+        <?php if ($syl_total > 0): ?>
+        <a href="?doc_type=syllabus&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
+           class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition <?php echo $doc_type === 'syllabus' ? 'btn-glow' : 'glass-panel text-slate-300'; ?>">
+            <i class="fas fa-sitemap mr-1.5"></i> Scraped Syllabus PDFs (<?php echo $syl_total; ?>)
+        </a>
+        <?php endif; ?>
         <a href="notes.php?branch=<?php echo urlencode($selected_branch === 'ALL' ? 'CSE' : $selected_branch); ?>&sem=<?php echo $selected_sem ?: 1; ?>"
            class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-extrabold glass-panel text-pink-300">
             <i class="fas fa-sticky-note mr-1.5"></i> Handwritten Notes &amp; Books &rarr;
@@ -149,8 +157,8 @@ try {
                             <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[9px] font-black uppercase">
                                 <?php echo htmlspecialchars($org['branch']); ?> &bull; Sem <?php echo (int)$org['semester']; ?>
                             </span>
-                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase <?php echo $cat === 'pyq' ? 'bg-indigo-500/20 text-indigo-300' : 'bg-emerald-500/20 text-emerald-300'; ?>">
-                                <?php echo $cat === 'pyq' ? 'PYQ Paper' : 'Solved Organizer'; ?>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase <?php echo $cat === 'pyq' ? 'bg-indigo-500/20 text-indigo-300' : ($cat === 'syllabus' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'); ?>">
+                                <?php echo $cat === 'pyq' ? 'PYQ Paper' : ($cat === 'syllabus' ? 'Official Syllabus' : 'Solved Organizer'); ?>
                             </span>
                             <?php if (!empty($org['paper_year'])): ?>
                                 <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[9px] font-black">

@@ -36,9 +36,39 @@ if (!isset($branches[$selected_branch])) $selected_branch = 'CSE';
 $selected_sem = isset($_GET['sem']) ? (int)$_GET['sem'] : $user_sem;
 if ($selected_sem < 1 || $selected_sem > 8) $selected_sem = 1;
 
-$active_syllabus = $syllabus_data[$selected_branch][$selected_sem] ?? [];
+$eras = function_exists('get_beu_regulation_eras') ? get_beu_regulation_eras() : [
+    'ALL' => 'All Regulations (2018–2030)',
+    'Old AKU (2018–2023)' => 'Old AKU (2018–2023)',
+    'Revised Mid/Latest BEU (2024–2028)' => 'Mid / Revised BEU (2022–2028)',
+    'Latest BEU NEP (2025–2030)' => 'Latest BEU NEP (2025–2030)'
+];
+$selected_era = trim((string)($_GET['era'] ?? 'ALL'));
+if (!isset($eras[$selected_era])) $selected_era = 'ALL';
+
+$raw_syllabus = $syllabus_data[$selected_branch][$selected_sem] ?? [];
+$active_syllabus = [];
+foreach ($raw_syllabus as $subj) {
+    $s_era = $subj['era'] ?? 'Revised Mid/Latest BEU (2024–2028)';
+    if ($selected_era !== 'ALL' && stripos($s_era, substr($selected_era, 0, 8)) === false && $s_era !== $selected_era) {
+        continue;
+    }
+    $active_syllabus[] = $subj;
+}
+if (empty($active_syllabus) && $selected_era !== 'ALL') {
+    $active_syllabus = $raw_syllabus;
+    $era_fallback_note = true;
+} else {
+    $era_fallback_note = false;
+}
 $total_credits = array_sum(array_map(fn($s) => (int)($s['credits'] ?? 0), $active_syllabus));
 $active_meta = $branches[$selected_branch];
+
+$scraped_syllabus_pdfs = [];
+try {
+    $st_sp = $db->prepare("SELECT title, paper_year, file_url FROM organizers_db WHERE doc_category = 'syllabus' AND (branch = ? OR (semester <= 2 AND branch = 'CSE')) AND semester = ? ORDER BY id DESC LIMIT 12");
+    $st_sp->execute([$selected_branch, $selected_sem]);
+    $scraped_syllabus_pdfs = $st_sp->fetchAll();
+} catch (Exception $e) {}
 
 $sem_ords = [1 => '1st', 2 => '2nd', 3 => '3rd', 4 => '4th', 5 => '5th', 6 => '6th', 7 => '7th', 8 => '8th'];
 $pdf_sem_key = $_GET['pdf_sem'] ?? ($sem_ords[$selected_sem] ?? '1st');
@@ -167,12 +197,26 @@ $pdf_branch_filter = strtoupper(trim($_GET['pdf_branch'] ?? 'ALL'));
 
         <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
             <?php for ($s = 1; $s <= 8; $s++): ?>
-                <a href="?mode=units&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $s; ?>"
+                <a href="?mode=units&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $s; ?>&era=<?php echo urlencode($selected_era); ?>"
                    class="py-2 rounded-xl text-center text-xs font-extrabold transition <?php echo $s === $selected_sem ? 'btn-glow' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
                     Sem <?php echo $s; ?>
                 </a>
             <?php endfor; ?>
         </div>
+
+        <!-- 3-Era Regulation Switcher (Old AKU / Mid BEU / Latest NEP) -->
+        <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mr-1"><i class="fas fa-layer-group text-cyan-400 mr-1"></i> Curriculum Era:</span>
+            <?php foreach ($eras as $eraKey => $eraLabel): $eraAct = ($selected_era === $eraKey); ?>
+                <a href="?mode=units&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>&era=<?php echo urlencode($eraKey); ?>"
+                   class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition <?php echo $eraAct ? 'bg-indigo-600 text-white shadow' : 'glass-panel text-slate-300 hover:bg-white/10'; ?>">
+                    <?php echo htmlspecialchars($eraLabel); ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <?php if (!empty($era_fallback_note)): ?>
+            <p class="text-[11px] text-amber-300 font-bold"><i class="fas fa-info-circle mr-1"></i> Showing all regulation subjects because no separate syllabus diff was tagged strictly to this batch in Semester <?php echo $selected_sem; ?>.</p>
+        <?php endif; ?>
 
         <div class="relative">
             <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -187,15 +231,23 @@ $pdf_branch_filter = strtoupper(trim($_GET['pdf_branch'] ?? 'ALL'));
                     $sName = $subj['name'] ?? '';
                     $sCredits = $subj['credits'] ?? 0;
                     $sType = $subj['type'] ?? 'Theory';
+                    $sEra = $subj['era'] ?? '';
+                    $sAlias = $subj['pyq_alias'] ?? '';
                     $units = $subj['units'] ?? [];
                 ?>
-                    <div class="subject-card glass-panel rounded-2xl overflow-hidden" data-search-text="<?php echo htmlspecialchars(strtolower($sCode . ' ' . $sName . ' ' . $sType)); ?>">
+                    <div class="subject-card glass-panel rounded-2xl overflow-hidden" data-search-text="<?php echo htmlspecialchars(strtolower($sCode . ' ' . $sAlias . ' ' . $sName . ' ' . $sType . ' ' . $sEra)); ?>">
                         <button type="button" onclick="toggleSyllabusUnits(<?php echo $idx; ?>)"
                                 class="w-full p-4 flex items-start justify-between gap-3 text-left hover:bg-white/5 transition">
                             <div class="space-y-1.5 flex-1 min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="px-2.5 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[10px] font-black uppercase"><?php echo htmlspecialchars($sCode); ?></span>
+                                    <?php if ($sAlias !== ''): ?>
+                                        <span class="px-2 py-0.5 rounded-lg bg-slate-500/25 text-slate-200 text-[10px] font-bold">Old AKU: <?php echo htmlspecialchars($sAlias); ?></span>
+                                    <?php endif; ?>
                                     <span class="px-2 py-0.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase"><?php echo htmlspecialchars($sType); ?></span>
+                                    <?php if ($sEra !== ''): ?>
+                                        <span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 text-[10px] font-bold"><?php echo htmlspecialchars($sEra); ?></span>
+                                    <?php endif; ?>
                                     <span class="text-[10px] text-amber-300 font-bold"><i class="fas fa-star text-[9px] mr-0.5"></i> <?php echo (int)$sCredits; ?> Credits</span>
                                 </div>
                                 <h3 class="font-bold text-sm text-white leading-snug"><?php echo htmlspecialchars($sName); ?></h3>
@@ -224,12 +276,36 @@ $pdf_branch_filter = strtoupper(trim($_GET['pdf_branch'] ?? 'ALL'));
                                    class="flex-1 glass-pill hover:bg-white/15 text-slate-100 text-center font-extrabold text-[10px] uppercase py-2.5 px-3 rounded-xl">
                                     <i class="fas fa-book-open text-emerald-400 mr-1"></i> Study Notes
                                 </a>
+                                <a href="organizers.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>&q=<?php echo urlencode(preg_replace('/\([^)]*\)/', '', $sName)); ?>"
+                                   class="flex-1 glass-pill hover:bg-white/15 text-slate-100 text-center font-extrabold text-[10px] uppercase py-2.5 px-3 rounded-xl">
+                                    <i class="fas fa-file-invoice text-amber-400 mr-1"></i> PYQs &amp; Organizers
+                                </a>
                             </div>
                         </div>
                     </div>
                 <?php endforeach; ?>
             <?php endif; ?>
         </div>
+
+        <?php if (!empty($scraped_syllabus_pdfs)): ?>
+            <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-xs sm:text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-file-pdf text-rose-400"></i> Official / Scraped Syllabus PDFs (<?php echo htmlspecialchars($selected_branch); ?> Sem <?php echo $selected_sem; ?>)
+                    </h3>
+                    <span class="text-[10px] font-bold text-cyan-300"><?php echo count($scraped_syllabus_pdfs); ?> PDFs</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <?php foreach ($scraped_syllabus_pdfs as $spdf): ?>
+                        <a href="view_pdf.php?drive=<?php echo urlencode($spdf['file_url']); ?>&title=<?php echo urlencode($spdf['title']); ?>"
+                           class="glass-panel rounded-xl p-3 flex items-center justify-between gap-2 hover:border-cyan-400/40 transition">
+                            <span class="text-xs font-bold text-slate-100 truncate"><?php echo htmlspecialchars($spdf['title']); ?></span>
+                            <span class="px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-[10px] font-black shrink-0">OPEN</span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 </div>
 

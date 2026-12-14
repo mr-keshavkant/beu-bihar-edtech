@@ -1,6 +1,6 @@
 <?php
 // /common/beu_curated_catalog.php
-// Verified public BEU Drive PDF catalog extracted from beubihar.org.in & BEU-PYQ-App
+// Enriched & cleaned verified public BEU/AKU Drive PDF index
 
 function get_beu_curated_pyq_catalog(): array {
     return array (
@@ -818,21 +818,21 @@ function get_beu_curated_pyq_catalog(): array {
   ),
   116 => 
   array (
-    'title' => 'Aku Oraganizer mathematics [all Semester]  Btech Pdf Download | Aditya Publication organizer',
+    'title' => 'Aku Organizer mathematics [all Semester]  Btech Pdf Download | Aditya Publication organizer',
     'cats' => 'Question Bank',
     'url' => 'https://drive.google.com/file/d/1htjGN3be75ROOLM2t_0kYsw4dGY9AHPE/preview',
     'source' => 'beubihar.org.in',
   ),
   117 => 
   array (
-    'title' => 'Aku Oraganizer workshop (WMP) Btech Pdf Download | Aditya Publication organizer',
+    'title' => 'Aku Organizer workshop (WMP) Btech Pdf Download | Aditya Publication organizer',
     'cats' => 'Question Bank',
     'url' => 'https://drive.google.com/file/d/1jJncJw7NScLLFaVhK9AYleE94vGpA7Tn/preview',
     'source' => 'beubihar.org.in',
   ),
   118 => 
   array (
-    'title' => 'Aku Oraganizer Physics (all branch) Btech Pdf Download',
+    'title' => 'Aku Organizer Physics (all branch) Btech Pdf Download',
     'cats' => 'Question Bank',
     'url' => 'https://drive.google.com/file/d/1WNLpO9o9-ILdlen0RTPnz4uD-IehoAN_/preview',
     'source' => 'beubihar.org.in',
@@ -846,84 +846,84 @@ function get_beu_curated_pyq_catalog(): array {
   ),
   120 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Physics EEE-2021 Batch(2nd sem)',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1R8gHYjEHNawWj8BA8W4DhY-pWDOAw4UQ/preview',
     'source' => 'beubihar.org.in',
   ),
   121 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Bee-1st sem (Civil&mechanical) 2021 Batch',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1Pz_D1wdrtjYzMa7XBD-NsnGgBO0TdiNk/preview',
     'source' => 'beubihar.org.in',
   ),
   122 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'PPS(1st sem)2021batch(Cse)',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1CG10wHofjBX7C5cDBOyVLw_FHrvQCuyB/preview',
     'source' => 'beubihar.org.in',
   ),
   123 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Mathematics-1(1st sem)2021batch(Cse)',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1Q-MrYTlfR9lNK96yIvBIlEqIKkF-cFLQ/preview',
     'source' => 'beubihar.org.in',
   ),
   124 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Mathematics-1(1st sem)2021batch(EEE)',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1tXmIfG1Qp5II5d441hrMWtx2JfBu05lN/preview',
     'source' => 'beubihar.org.in',
   ),
   125 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Math1-1st sem (civil)2021 batch',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1jnVnEtBFODff3Hf3m6bWX9Yp8cStFae7/preview',
     'source' => 'beubihar.org.in',
   ),
   126 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Physics 1st sem (civil) 2021 batch',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/13emxltGIG6ZKeT1fKV9wHpdnyHzxWwMh/preview',
     'source' => 'beubihar.org.in',
   ),
   127 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Workshop Manufacturing(1st sem)2021batch(Cse)',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1CWQEWoUCKm0ssoHQQlHRho_I5PjMJMtR/preview',
     'source' => 'beubihar.org.in',
   ),
   128 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'Egd-1st sem(civil&mechanical) 2021 batch',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/13dVJKPx8Jj4XNBxuqEMZTnrdO0_tPAEv/preview',
     'source' => 'beubihar.org.in',
   ),
   129 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'English paper(1st sem)2021batch(Cse&EEE)',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/1LVM31ixVAaKzI5xd5BpVvEC8oN4jobtA/preview',
     'source' => 'beubihar.org.in',
   ),
   130 => 
   array (
-    'title' => 'Beu previous year question paper with answer pdf Download ||  beu previous year question 2023',
+    'title' => 'btech-2-sem-engineering-graphics-and-design-special-100102-2020',
     'cats' => '1st Sem, 2nd Sem, aku papers, all semester, Beu pyq',
     'url' => 'https://drive.google.com/file/d/18jfiERcC5oVvcWsEzOQwWo24pqix-HKr/preview',
     'source' => 'beubihar.org.in',
   ),
   131 => 
   array (
-    'title' => 'Mathematics-I PYQ',
+    'title' => 'Mathematics-1',
     'cats' => 'PYQ',
     'url' => 'https://drive.google.com/file/d/1JT4oVCzUF12Mr5ykoSXRiJULgocJoOKX/preview',
     'source' => 'BEU-PYQ-App',
@@ -937,7 +937,7 @@ function get_beu_curated_pyq_catalog(): array {
   ),
   133 => 
   array (
-    'title' => 'Chemistry PYQ',
+    'title' => 'Chemistry',
     'cats' => 'PYQ',
     'url' => 'https://drive.google.com/file/d/1wadC3d9024NoQ7KEkIJ3Y5TpB5CSnAAR/preview',
     'source' => 'BEU-PYQ-App',
@@ -951,7 +951,7 @@ function get_beu_curated_pyq_catalog(): array {
   ),
   135 => 
   array (
-    'title' => 'English PYQ',
+    'title' => 'English',
     'cats' => 'PYQ',
     'url' => 'https://drive.google.com/file/d/1XKF4SRQYUEpFo2o_dq4NSBco8IqAaUx8/preview',
     'source' => 'BEU-PYQ-App',

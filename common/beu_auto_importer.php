@@ -1,7 +1,8 @@
 <?php
 // /common/beu_auto_importer.php
-// Smart Multi-Site BEU Scraper, Google Drive Folder Scanner, Category Separator (PYQ / Organizer / Notes / Book),
-// & Auto-Organizer (populates both Library & matching Paid/Free Semester Courses)
+// Smart Multi-Site BEU/AKU Scraper, Universal Webpage Drive Extractor, Topic Web Search Finder,
+// Title Normalizer/Renamer, Category Separator (Syllabus / PYQ / Organizer / Notes / Book),
+// & Course/Library Auto-Organizer
 
 require_once __DIR__ . '/beu_data.php';
 if (file_exists(__DIR__ . '/beu_curated_catalog.php')) {
@@ -22,6 +23,12 @@ function beu_importer_http_get(string $url, int $timeout = 10): ?string {
     if (defined('CURL_IPRESOLVE_V4')) curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
     curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
     curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+    foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', 'C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt', 'C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt'] as $ca_path) {
+        if (is_file($ca_path)) {
+            curl_setopt($ch, CURLOPT_CAINFO, $ca_path);
+            break;
+        }
+    }
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36',
         'Accept: text/html,application/json,application/xhtml+xml;q=0.9,*/*;q=0.8'
@@ -64,11 +71,64 @@ function beu_fetch_drive_file_title(string $file_id): string {
         $t = html_entity_decode(trim($m[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $t = preg_replace('/\s*-\s*Google Drive$/i', '', $t);
         $t = preg_replace('/\.pdf$/i', '', $t);
-        if ($t !== '' && stripos($t, 'Meet') === false && stripos($t, 'Sign in') === false) {
+        if ($t !== '' && stripos($t, 'Meet') === false && stripos($t, 'Sign in') === false && stripos($t, 'Google Drive') === false) {
             return trim($t);
         }
     }
     return '';
+}
+
+function beu_needs_title_cleanup(string $title): bool {
+    $t = trim($title);
+    if ($t === '' || mb_strlen($t) < 15) return true;
+    if (stripos($t, 'beu previous year question paper with answer') !== false) return true;
+    if (preg_match('/^(?:download|click here|pdf|open|view|link|untitled|beu resource|1stchem)/i', $t)) return true;
+    if (preg_match('/(?:_CompressPdf|^btech-\d+-sem-|Oraganizer)/i', $t)) return true;
+    return false;
+}
+
+function beu_clean_human_title(string $raw_title, string $branch, int $sem, string $type, string $year = '', string $subject = ''): string {
+    $t = html_entity_decode(trim($raw_title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $t = str_ireplace(['_CompressPdf', '.pdf', 'Oraganizer', 'Organiser'], ['', '', 'Organizer', 'Organizer'], $t);
+    $t = preg_replace('/^btech[- ]\d+[- ]sem[- ]/i', '', $t);
+    $t = preg_replace('/\s*\|\|\s*beu\s+previous\s+year.*$/i', '', $t);
+    $t = preg_replace('/\bDownload\s*$/i', '', $t);
+    $t = preg_replace('/[-_]+/', ' ', $t);
+    $t = preg_replace('/\s+/', ' ', trim($t));
+
+    // Expand common short abbreviations
+    $t = preg_replace('/\b1stchem\b/i', 'Engineering Chemistry (1st Sem)', $t);
+    $t = preg_replace('/\bBee\b/', 'Basic Electrical Engineering (BEE)', $t);
+    $t = preg_replace('/\bPps\b/i', 'Programming for Problem Solving (C)', $t);
+    $t = preg_replace('/\bEgd\b/i', 'Engineering Graphics & Design', $t);
+    $t = preg_replace('/\s*\(1\)\s*$/', '', $t);
+
+    // Strip already-prepended normalized prefix to keep idempotency
+    $t = preg_replace('/^(?:BEU|AKU)\s+[A-Z\/]+\s+Sem-\d+\s*[•·\-]\s*/i', '', $t);
+    $t = preg_replace('/\s*[—–-]\s*(?:PYQ Paper|Solved Organizer|Handwritten Notes|Reference Book|Official Syllabus)\s*$/i', '', $t);
+    $t = trim($t, " \t\n\r:-–|,•");
+
+    if ($t === '' || mb_strlen($t) < 3) {
+        $t = $subject !== '' ? $subject : "Subject Resource";
+    }
+
+    $typeLabels = [
+        'pyq' => 'PYQ Paper',
+        'organizer' => 'Solved Organizer',
+        'notes' => 'Handwritten Notes',
+        'book' => 'Reference Book',
+        'syllabus' => 'Official Syllabus',
+        'video' => 'Video Lecture'
+    ];
+    $tag = $typeLabels[$type] ?? 'Study PDF';
+    $era = (stripos($t, 'AKU') !== false || ($year !== '' && preg_match('/201[89]|202[012]/', $year))) ? 'AKU/BEU' : 'BEU';
+
+    $out = "$era $branch Sem-$sem • $t";
+    if ($year !== '' && strpos($out, $year) === false && $year !== '2019-2025') {
+        $out .= " ($year)";
+    }
+    $out .= " — $tag";
+    return mb_substr($out, 0, 220);
 }
 
 function classify_beu_resource(
@@ -77,7 +137,8 @@ function classify_beu_resource(
     string $hint_cats = '',
     string $default_branch = 'AUTO',
     int $default_sem = 0,
-    string $default_type = 'auto'
+    string $default_type = 'auto',
+    bool $format_clean_title = false
 ): array {
     $norm = beu_normalize_media_url($url);
     $haystack = strtolower(trim($title . ' ' . $hint_cats));
@@ -86,17 +147,17 @@ function classify_beu_resource(
     $branch = strtoupper(trim($default_branch));
     if ($branch === '' || $branch === 'AUTO') {
         $branch = '';
-        if (preg_match('/\b(ai\s*\/?\s*ml|aiml|artificial intelligence|machine learning|deep learning|neural network|nlp|data science)\b/i', $haystack) || preg_match('/\b151\d{3}\b/', $haystack)) {
+        if (preg_match('/\b(ai\s*\/?\s*ml|aiml|artificial intelligence|machine learning|deep learning|neural network|nlp|data science)\b/i', $haystack) || preg_match('/\b15[137]\d{3}\b/', $haystack)) {
             $branch = 'AI/ML';
-        } elseif (preg_match('/\b(ece|ec\s*engineering|electronics\s*&?\s*comm|vlsi|microprocessor|analog\s*comm|digital\s*comm|signal|microwave|antenna|radar|electromagnetic|emft|control\s*system)\b/i', $haystack) || preg_match('/\b104\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(ece|ec\s*engineering|electronics\s*&?\s*comm|vlsi|microprocessor|analog\s*comm|digital\s*comm|signal|microwave|antenna|radar|electromagnetic|emft|control\s*system)\b/i', $haystack) || preg_match('/\b104\d{3}\b|\b159\d{3}\b|\b163\d{3}\b/', $haystack)) {
             $branch = 'ECE';
-        } elseif (preg_match('/\b(ee\b|eee\b|ee\s*branch|electrical|power\s*system|power\s*electronics|electrical\s*machine|switchgear|high\s*voltage|circuit\s*analysis)\b/i', $haystack) || preg_match('/\b10[3]\d{3}\b|\b110\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(ee\b|eee\b|ee\s*branch|electrical|power\s*system|power\s*electronics|electrical\s*machine|switchgear|high\s*voltage|circuit\s*analysis)\b/i', $haystack) || preg_match('/\b103\d{3}\b|\b110\d{3}\b/', $haystack)) {
             $branch = 'EE';
-        } elseif (preg_match('/\b(me\b|mech|mechanical|thermodynamics|fluid\s*machin|heat\s*transfer|manufacturing|machine\s*element|kinematics|dynamics\s*of\s*machine|kom|dom|som|ic\s*engine|power\s*plant|automobile|cad\/?cam|automation\s*of\s*manufacturing|renewable\s*energy)\b/i', $haystack) || preg_match('/\b102\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(me\b|mech|mechanical|thermodynamics|fluid\s*machin|heat\s*transfer|manufacturing|machine\s*element|kinematics|dynamics\s*of\s*machine|kom|dom|som|ic\s*engine|power\s*plant|automobile|cad\/?cam|automation\s*of\s*manufacturing|renewable\s*energy|workshop)\b/i', $haystack) || preg_match('/\b102\d{3}\b|\b16[012]\d{3}\b/', $haystack)) {
             $branch = 'ME';
-        } elseif (preg_match('/\b(ce\b|civil|ceca|geotech|structural|concrete|steel\s*structure|surveying|transportation|hydrology|irrigation|environmental\s*eng|hydraulic|building\s*planning|soil\s*mechanic|earthquake)\b/i', $haystack) || preg_match('/\b101\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(ce\b|civil|ceca|geotech|structural|concrete|steel\s*structure|surveying|transportation|hydrology|irrigation|environmental\s*eng|hydraulic|building\s*planning|soil\s*mechanic|earthquake)\b/i', $haystack) || preg_match('/\b101\d{3}\b|\b119\d{3}\b/', $haystack)) {
             $branch = 'CE';
-        } elseif (preg_match('/\b(cse|cs\b|it\b|computer\s*science|data\s*structure|dsa|dbms|database|operating\s*system|os\b|compiler|automata|flat|software\s*eng|computer\s*network|coa\b|discrete\s*math|object\s*oriented|oop|programming\s*for\s*problem\s*solving|pps|c\s*program|python|java)\b/i', $haystack) || preg_match('/\b105\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(cse|cs\b|it\b|computer\s*science|data\s*structure|dsa|dbms|database|operating\s*system|os\b|compiler|automata|flat|software\s*eng|computer\s*network|coa\b|discrete\s*math|object\s*oriented|oop|programming\s*for\s*problem\s*solving|pps|c\s*program|python|java)\b/i', $haystack) || preg_match('/\b105\d{3}\b|\b106\d{3}\b/', $haystack)) {
             $branch = 'CSE';
         }
         if ($branch === '') $branch = 'CSE';
@@ -109,13 +170,13 @@ function classify_beu_resource(
             $sem = (int)$sm[1];
         } elseif (preg_match('/\bsem(?:ester)?\s*[-_:#]?\s*([1-8])\b/i', $haystack, $sm)) {
             $sem = (int)$sm[1];
-        } elseif (preg_match('/\b(?:10[0-5]|110|151)([1-8])\d{2}\b/', $haystack, $sm)) {
+        } elseif (preg_match('/\b(?:10[0-6]|110|119|15[1-9]|16[0-3])([1-8])\d{2}\b/', $haystack, $sm)) {
             $sem = (int)$sm[1];
-        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:i|1)\b|physics|basic electrical|bee\b)/i', $haystack)) {
+        } elseif (preg_match('/\b1st\s*year\b|\b1stchem\b|\b(math(?:ematics)?[\s\-]*(?:i|1)\b|chemistry|basic electrical|bee\b|english)\b/i', $haystack)) {
             $sem = 1;
-        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:ii|2)\b|chemistry|pps\b|programming for problem solving|engineering mechanics|egd|workshop)/i', $haystack)) {
+        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:ii|2)\b|pps\b|programming for problem solving|workshop|engineering graphics|egd\b)\b/i', $haystack)) {
             $sem = 2;
-        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:iii|3)\b|data structure|dsa\b|discrete)/i', $haystack)) {
+        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:iii|3)\b|data structure|dsa\b|discrete)\b/i', $haystack)) {
             $sem = 3;
         }
     }
@@ -123,23 +184,26 @@ function classify_beu_resource(
 
     // 3. Detect Year / Session
     $paper_year = '2019-2025';
-    if (preg_match('/\b(20(?:1[8-9]|2[0-6])(?:\s*[-–]\s*20(?:1[8-9]|2[0-6]))?)\b/', $title . ' ' . $hint_cats, $ym)) {
+    if (preg_match('/\b(20(?:1[8-9]|2[0-9])(?:\s*[-–]\s*20(?:1[8-9]|2[0-9]|30))?)\b/', $title . ' ' . $hint_cats, $ym)) {
         $paper_year = str_replace(' ', '', $ym[1]);
     }
 
-    // 4. Separate Strictly into: pyq | organizer | notes | book | video
+    // 4. Strictly Separate into: syllabus | pyq | organizer | notes | book | video
     $type = strtolower(trim($default_type));
     if ($type === 'note') $type = 'notes';
 
     if ($norm['kind'] === 'youtube' || $norm['kind'] === 'video_url') {
         $type = 'video';
     } elseif ($type === '' || $type === 'auto') {
+        $has_syllabus = (bool)preg_match('/\b(syllabus|curriculum|regulation|course\s*structure|scheme)\b/i', $haystack);
         $has_book = (bool)preg_match('/\b(books?|textbooks?|reference\s*books?|handbooks?|editions?|volumes?|authors?|grewal|cormen|galvin|korth|tanenbaum|pressman|rajput|khurmi)\b/i', $haystack);
         $has_notes = (bool)preg_match('/\b(handwritten|notes?|units?\s*\d+|modules?\s*\d+|lecture\s*(?:pdfs?|notes?)|cheat\s*sheets?|formulas?|revision|assignments?|lab\s*manuals?)\b/i', $haystack);
-        $has_solved = (bool)preg_match('/\b(solutions?|solved|o?raganizers?|organizers?|answers?|ans\b|question\s*bank)\b/i', $haystack);
-        $has_pyq_paper = (bool)preg_match('/\b(pyqs?|question\s*papers?|previous\s*years?|mid\s*sem|end\s*sem|exam\s*papers?|backlogs?)\b/i', $haystack);
+        $has_solved = (bool)preg_match('/\b(solutions?|solved|o?ra?gani[zs]ers?|answers?|ans\b|question\s*bank)\b/i', $haystack);
+        $has_pyq_paper = (bool)preg_match('/\b(pyqs?|question\s*papers?|previous\s*years?|mid\s*sem|end\s*sem|exam\s*papers?|backlogs?|\b10\d{4}\b|\b20(?:19|2[0-5])\s*batch)\b/i', $haystack);
 
-        if ($has_book && !$has_pyq_paper && !$has_solved) {
+        if ($has_syllabus && !$has_solved && !$has_notes) {
+            $type = 'syllabus';
+        } elseif ($has_book && !$has_pyq_paper && !$has_solved) {
             $type = 'book';
         } elseif ($has_notes && !$has_pyq_paper && !$has_solved) {
             $type = 'notes';
@@ -148,37 +212,38 @@ function classify_beu_resource(
         } elseif ($has_pyq_paper) {
             $type = 'pyq';
         } else {
-            // Bare subject papers from BEU-PYQ-App without "notes" -> pure PYQ Paper
             $type = (stripos($hint_cats, 'PYQ') !== false) ? 'pyq' : 'notes';
         }
     }
 
-    // 5. Clean Title & Subject
-    $clean_title = html_entity_decode(trim($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $clean_title = preg_replace('/\s+/', ' ', $clean_title);
-    if ($clean_title === '') {
-        $labels = ['pyq' => 'PYQ Paper', 'organizer' => 'Solved Organizer', 'notes' => 'Handwritten Notes', 'book' => 'Reference Book', 'video' => 'Lecture'];
-        $clean_title = "BEU $branch Sem-$sem " . ($labels[$type] ?? 'Resource');
-    }
-
-    $subject = preg_replace('/\s*[:|–-]\s*BEU.*$/i', '', $clean_title);
-    $subject = preg_replace('/\b(?:BEU|AKUBihar|AKU|Previous Year|Question Paper|Solution|Solved|Organizer|Handwritten|Notes|Book|PDF|Download|20\d{2})\b/i', '', (string)$subject);
-    $subject = trim(preg_replace('/\s+/', ' ', (string)$subject), " \t\n\r:-–|,");
+    // 5. Clean Subject & Human Title
+    $raw_decoded = html_entity_decode(trim($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $subject = preg_replace('/^btech[- ]\d+[- ]sem[- ]/i', '', $raw_decoded);
+    $subject = str_ireplace(['_CompressPdf', '.pdf', 'Oraganizer', 'Organiser'], ['', '', 'Organizer', 'Organizer'], $subject);
+    $subject = preg_replace('/\s*[:|–-]\s*(?:BEU|AKU).*$/i', '', (string)$subject);
+    $subject = preg_replace('/\b(?:BEU|AKUBihar|AKU|Previous Year|Question Paper|Solution|Solved|Organizer|Handwritten|Notes|Reference|Book|Official|Syllabus|PDF|Download|Batch|Special|20\d{2})\b/i', '', (string)$subject);
+    $subject = preg_replace('/^(?:BEU|AKU)\s+[A-Z\/]+\s+Sem-\d+\s*[•·\-]\s*/i', '', (string)$subject);
+    $subject = preg_replace('/[-_]+/', ' ', (string)$subject);
+    $subject = trim(preg_replace('/\s+/', ' ', (string)$subject), " \t\n\r:-–|,()•");
     if (mb_strlen($subject) < 3) {
         $subject = "BEU $branch Sem-$sem Paper";
     }
-    if (mb_strlen($subject) > 110) {
-        $subject = mb_substr($subject, 0, 110);
+    if (mb_strlen($subject) > 100) {
+        $subject = mb_substr($subject, 0, 100);
     }
 
+    $final_title = $format_clean_title
+        ? beu_clean_human_title($raw_decoded, $branch, $sem, $type, $paper_year, $subject)
+        : mb_substr(preg_replace('/\s+/', ' ', $raw_decoded) ?: "BEU $branch Sem-$sem " . ucfirst($type), 0, 220);
+
     return [
-        'title' => mb_substr($clean_title, 0, 220),
+        'title' => $final_title,
         'subject' => $subject,
         'branch' => $branch,
         'semester' => $sem,
         'paper_year' => $paper_year,
-        'type' => $type, // 'pyq' | 'organizer' | 'notes' | 'book' | 'video'
-        'doc_category' => $type === 'video' ? 'notes' : $type,
+        'type' => $type, // 'syllabus' | 'pyq' | 'organizer' | 'notes' | 'book' | 'video'
+        'doc_category' => ($type === 'video' ? 'notes' : $type),
         'url' => $norm['url'],
         'kind' => $norm['kind'],
         'cats' => $hint_cats
@@ -221,9 +286,8 @@ function scrape_google_drive_folder(string $folder_url, int $max_depth = 1, stri
                 } elseif ($n['kind'] === 'drive_pdf' || $n['kind'] === 'video_url') {
                     if (!isset($seen[$n['url']])) {
                         $seen[$n['url']] = true;
-                        $clean_name = preg_replace('/\.pdf$/i', '', $entry_name);
                         $items[] = [
-                            'title' => $clean_name,
+                            'title' => preg_replace('/\.pdf$/i', '', $entry_name),
                             'cats' => $cur_hint ?: 'Google Drive Folder',
                             'url' => $n['url'],
                             'source' => 'Google Drive Folder'
@@ -236,8 +300,9 @@ function scrape_google_drive_folder(string $folder_url, int $max_depth = 1, stri
                 $u = "https://drive.google.com/file/d/$file_id/preview";
                 if (!isset($seen[$u])) {
                     $seen[$u] = true;
+                    $resolved = ($idx < 12) ? beu_fetch_drive_file_title($file_id) : '';
                     $items[] = [
-                        'title' => ($folder_title ?: 'BEU Drive Resource') . ' #' . ($idx + 1),
+                        'title' => $resolved ?: (($folder_title ?: 'BEU Drive Resource') . ' #' . ($idx + 1)),
                         'cats' => $cur_hint ?: 'Google Drive Folder',
                         'url' => $u,
                         'source' => 'Google Drive Folder'
@@ -297,8 +362,13 @@ function scrape_blogger_json_feed(string $site_origin, int $max_pages = 3): arra
                 }
                 if ($norm['url'] !== '' && !isset($seen[$norm['url']])) {
                     $seen[$norm['url']] = true;
+                    $resolved_title = $title ?: 'BEU Resource';
+                    if (beu_needs_title_cleanup($resolved_title) && $norm['kind'] === 'drive_pdf' && !empty($norm['file_id']) && count($items) < 25) {
+                        $dt = beu_fetch_drive_file_title($norm['file_id']);
+                        if ($dt !== '') $resolved_title = $dt;
+                    }
                     $items[] = [
-                        'title' => $title ?: 'BEU Resource',
+                        'title' => $resolved_title,
                         'cats' => $cat_str,
                         'url' => $norm['url'],
                         'source' => parse_url($site_origin, PHP_URL_HOST) ?: 'Blog Feed'
@@ -309,6 +379,242 @@ function scrape_blogger_json_feed(string $site_origin, int $max_pages = 3): arra
         if (count($entries) < 150) break;
     }
     return $items;
+}
+
+/**
+ * Universal Any-Site Scraper: Paste ANY site URL -> extracts ALL Google Drive files/folders & PDFs
+ * preserving exact link names / page titles, across Blogger, WordPress, GitHub Pages, or raw HTML!
+ */
+function scrape_any_webpage_resources(string $target_url, int $max_subpages = 4, bool $resolve_generic_names = true): array {
+    $target_url = trim($target_url);
+    if (!preg_match('~^https?://~i', $target_url)) return [];
+
+    $parsed = parse_url($target_url);
+    $origin = ($parsed['scheme'] ?? 'https') . '://' . ($parsed['host'] ?? '');
+    $host = strtolower($parsed['host'] ?? '');
+
+    if (stripos($host, 'drive.google.com') !== false && stripos($target_url, 'folder') !== false) {
+        return scrape_google_drive_folder($target_url, 1);
+    }
+
+    $items = [];
+    $seen = [];
+    $drive_lookups = 0;
+
+    $add_hit = function(string $title, string $url, string $cats, string $source) use (&$items, &$seen, &$drive_lookups, $resolve_generic_names) {
+        $norm = beu_normalize_media_url($url);
+        if ($norm['kind'] === 'drive_folder') {
+            foreach (scrape_google_drive_folder($norm['url'], 1, $title . ' ' . $cats) as $fi) {
+                if (!isset($seen[$fi['url']])) {
+                    $seen[$fi['url']] = true;
+                    $fi['source'] = $source;
+                    $items[] = $fi;
+                }
+            }
+            return;
+        }
+        if ($norm['url'] === '' || isset($seen[$norm['url']])) return;
+        $seen[$norm['url']] = true;
+
+        $t = html_entity_decode(trim(strip_tags($title)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($resolve_generic_names && ($t === '' || beu_needs_title_cleanup($t)) && $norm['kind'] === 'drive_pdf' && !empty($norm['file_id']) && $drive_lookups < 18) {
+            $fetched = beu_fetch_drive_file_title($norm['file_id']);
+            if ($fetched !== '') $t = $fetched;
+            $drive_lookups++;
+        }
+        $items[] = [
+            'title' => $t ?: 'Study Resource',
+            'cats' => $cats,
+            'url' => $norm['url'],
+            'source' => $source
+        ];
+    };
+
+    // If root Blogger URL, leverage full Blogger JSON feed too
+    $path = $parsed['path'] ?? '/';
+    if (($path === '' || $path === '/') && stripos($host, 'github') === false) {
+        $blogger_hits = scrape_blogger_json_feed($origin, 2);
+        foreach ($blogger_hits as $bh) $add_hit($bh['title'], $bh['url'], $bh['cats'], $host);
+        // Try WordPress REST API too
+        $wp_raw = beu_importer_http_get($origin . '/wp-json/wp/v2/posts?per_page=30&_fields=title,content', 7);
+        $wp_posts = $wp_raw ? json_decode($wp_raw, true) : null;
+        if (is_array($wp_posts)) {
+            foreach ($wp_posts as $wp) {
+                $wt = strip_tags($wp['title']['rendered'] ?? '');
+                $wc = $wp['content']['rendered'] ?? '';
+                if (preg_match_all('~<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>~is', $wc, $am, PREG_SET_ORDER)) {
+                    foreach ($am as $a) {
+                        if (preg_match('~(drive\.google\.com|docs\.google\.com|\.pdf\b|youtu\.?be|youtube\.com)~i', $a[1])) {
+                            $lbl = trim(strip_tags($a[2]));
+                            $use_t = ($lbl !== '' && !beu_needs_title_cleanup($lbl)) ? "$wt — $lbl" : $wt;
+                            $add_hit($use_t, $a[1], $wt, $host);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Direct HTML Crawl + up to N same-origin linked pages
+    $queue = [$target_url];
+    $visited_pages = [];
+    while (!empty($queue) && count($visited_pages) <= $max_subpages) {
+        $cur = array_shift($queue);
+        if (isset($visited_pages[$cur])) continue;
+        $visited_pages[$cur] = true;
+
+        $html = beu_importer_http_get($cur, 9);
+        if (!$html) continue;
+
+        $page_title = '';
+        if (preg_match('/<h1[^>]*>(.*?)<\/h1>/is', $html, $hm)) $page_title = trim(strip_tags($hm[1]));
+        elseif (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $tm)) $page_title = trim(strip_tags($tm[1]));
+
+        // Extract labeled anchors & iframes first (preserving exact name!)
+        if (preg_match_all('~<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>~is', $html, $anchors, PREG_SET_ORDER)) {
+            foreach ($anchors as $a) {
+                $href = html_entity_decode(trim($a[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $atext = preg_replace('/\s+/', ' ', trim(strip_tags($a[2])));
+                if (preg_match('~^(?:https?:)?//(?:drive\.google\.com|docs\.google\.com|youtu\.be|youtube\.com)~i', $href) || preg_match('~\.pdf(\?.*)?$~i', $href)) {
+                    if (str_starts_with($href, '//')) $href = 'https:' . $href;
+                    $best_name = (!beu_needs_title_cleanup($atext)) ? $atext : ($page_title ?: $atext);
+                    $add_hit($best_name, $href, $page_title, $host);
+                } elseif (count($visited_pages) + count($queue) <= $max_subpages && preg_match('~^https?://' . preg_quote($host, '~') . '/~i', $href)) {
+                    if (!preg_match('~\.(?:jpg|jpeg|png|webp|css|js|svg|ico)$~i', $href) && !isset($visited_pages[$href])) {
+                        $queue[] = $href;
+                    }
+                }
+            }
+        }
+
+        // Catch bare Drive / PDF URLs inside JS variables or <iframe src="...">
+        if (preg_match_all('~https?://drive\.google\.com/(?:file/d/|open\?id=|drive/folders/)[^\s"\'<>\\)]+~i', $html, $raw_dm)) {
+            foreach ($raw_dm[0] as $du) {
+                $add_hit($page_title ?: 'Drive Document', $du, $page_title, $host);
+            }
+        }
+    }
+
+    return $items;
+}
+
+/**
+ * Topic / Keyword Global Web & Drive Scraper:
+ * Searches DuckDuckGo Web/Drive, GitHub API, Internet Archive API & BEU Catalog for free resources on ANY topic (e.g. "Thermodynamics").
+ */
+function search_web_beu_drive_resources(string $topic_query, int $limit = 35): array {
+    $topic_query = trim($topic_query);
+    if ($topic_query === '') return ['items' => [], 'sources' => [], 'warnings' => []];
+
+    $results = [];
+    $seen = [];
+    $sources_meta = ['BEU Catalog' => 0, 'GitHub Repos' => 0, 'Internet Archive' => 0, 'Web / Google Drive' => 0];
+    $warnings = [];
+    $drive_lookups = 0;
+
+    $add_res = function(string $title, string $url, string $cats, string $source_label, string $bucket) use (&$results, &$seen, &$sources_meta, &$drive_lookups, $limit) {
+        if (count($results) >= $limit) return;
+        $norm = beu_normalize_media_url($url);
+        if ($norm['kind'] === 'drive_folder') {
+            foreach (scrape_google_drive_folder($norm['url'], 0, $title . ' ' . $cats) as $fi) {
+                if (count($results) >= $limit || isset($seen[$fi['url']])) continue;
+                $seen[$fi['url']] = true;
+                $cls = classify_beu_resource($fi['title'], $fi['url'], $fi['cats'], 'AUTO', 0, 'auto', true);
+                $cls['source'] = $source_label;
+                $results[] = $cls;
+                $sources_meta[$bucket] = ($sources_meta[$bucket] ?? 0) + 1;
+            }
+            return;
+        }
+        if ($norm['url'] === '' || isset($seen[$norm['url']])) return;
+        $seen[$norm['url']] = true;
+
+        $use_title = trim(strip_tags($title));
+        if ($norm['kind'] === 'drive_pdf' && !empty($norm['file_id']) && beu_needs_title_cleanup($use_title) && $drive_lookups < 12) {
+            $dt = beu_fetch_drive_file_title($norm['file_id']);
+            if ($dt !== '') $use_title = $dt;
+            $drive_lookups++;
+        }
+        $cls = classify_beu_resource($use_title, $norm['url'], $cats, 'AUTO', 0, 'auto', true);
+        $cls['source'] = $source_label;
+        $results[] = $cls;
+        $sources_meta[$bucket] = ($sources_meta[$bucket] ?? 0) + 1;
+    };
+
+    // 1. Local Verified Curated Catalog & Live beubihar.org.in query match
+    $kw = strtolower($topic_query);
+    if (function_exists('get_beu_curated_pyq_catalog')) {
+        foreach (get_beu_curated_pyq_catalog() as $row) {
+            if (stripos($row['title'] . ' ' . ($row['cats'] ?? ''), $kw) !== false) {
+                $add_res($row['title'], $row['url'], $row['cats'] ?? '', $row['source'] ?? 'BEU Catalog', 'BEU Catalog');
+            }
+        }
+    }
+    $blog_search = beu_importer_http_get('https://www.beubihar.org.in/feeds/posts/default?alt=json&q=' . urlencode($topic_query) . '&max-results=25', 6);
+    if ($blog_search) {
+        $bj = json_decode($blog_search, true);
+        foreach (($bj['feed']['entry'] ?? []) as $e) {
+            $t = $e['title']['$t'] ?? '';
+            $h = ($e['content']['$t'] ?? '') . ' ' . ($e['summary']['$t'] ?? '');
+            if (preg_match_all('~https?://drive\.google\.com/(?:file/d/|open\?id=|drive/folders/)[^\s"\'<>\\)]+~i', $h, $dm)) {
+                foreach ($dm[0] as $du) $add_res($t, $du, $t, 'beubihar.org.in', 'BEU Catalog');
+            }
+        }
+    }
+
+    // 2. GitHub Public Repositories Search API (Engineering Notes, BEU/AKU & PDF links)
+    $gh_raw = beu_importer_http_get('https://api.github.com/search/repositories?q=' . urlencode($topic_query . ' notes OR engineering OR BEU OR pdf') . '&sort=stars&per_page=6', 7);
+    if ($gh_raw) {
+        $gj = json_decode($gh_raw, true);
+        foreach (($gj['items'] ?? []) as $repo) {
+            $full = $repo['full_name'] ?? '';
+            $def_br = $repo['default_branch'] ?? 'main';
+            $rd_raw = beu_importer_http_get("https://raw.githubusercontent.com/{$full}/{$def_br}/README.md", 5);
+            if ($rd_raw) {
+                if (preg_match_all('~\[([^\]]+)\]\((https?://(?:drive\.google\.com|[^\s\)]+\.pdf)[^\s\)]*)\)~i', $rd_raw, $rm, PREG_SET_ORDER)) {
+                    foreach ($rm as $r) {
+                        $add_res($r[1], $r[2], ($repo['description'] ?? '') . ' ' . $topic_query, "GitHub: $full", 'GitHub Repos');
+                    }
+                }
+                if (preg_match_all('~https?://drive\.google\.com/(?:file/d/|drive/folders/)[^\s"\'<>\\)]+~i', $rd_raw, $gm)) {
+                    foreach ($gm[0] as $gu) {
+                        $add_res(($repo['name'] ?? $topic_query) . ' Notes/PDF', $gu, $repo['description'] ?? $topic_query, "GitHub: $full", 'GitHub Repos');
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Internet Archive Free Textbooks & Engineering PDFs API
+    $ia_q = 'title:(' . $topic_query . ') AND (subject:(engineering OR textbook OR notes) OR engineering) AND mediatype:texts AND format:PDF';
+    $ia_raw = beu_importer_http_get('https://archive.org/advancedsearch.php?q=' . urlencode($ia_q) . '&fl[]=identifier,title,subject,year&rows=8&page=1&output=json', 7);
+    if ($ia_raw) {
+        $iaj = json_decode($ia_raw, true);
+        foreach (($iaj['response']['docs'] ?? []) as $doc) {
+            $id = $doc['identifier'] ?? '';
+            $t = $doc['title'] ?? '';
+            if ($id && $t) {
+                $add_res($t . ' Textbook PDF', "https://archive.org/download/$id/$id.pdf", $topic_query . ' book', 'Archive.org Free Library', 'Internet Archive');
+            }
+        }
+    }
+
+    // 4. Web Search for Shared Google Drive Files (DuckDuckGo Lite — zero CAPTCHA bypass; clean fallback if blocked)
+    $ddg_html = beu_importer_http_get('https://lite.duckduckgo.com/lite/?q=' . urlencode('"' . $topic_query . '" site:drive.google.com'), 8);
+    if ($ddg_html && stripos($ddg_html, 'captcha') === false && stripos($ddg_html, 'bot') === false) {
+        if (preg_match_all('~href=["\']([^"\']*drive\.google\.com[^"\']*)["\'][^>]*>(.*?)</a>~is', $ddg_html, $dm, PREG_SET_ORDER)) {
+            foreach ($dm as $d) {
+                $url = html_entity_decode($d[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if (preg_match('/uddg=([^&]+)/', $url, $um)) $url = urldecode($um[1]);
+                $ttl = trim(strip_tags($d[2]));
+                $add_res($ttl ?: "$topic_query Drive PDF", $url, $topic_query . ' handwritten notes book', 'Web Drive Index', 'Web / Google Drive');
+            }
+        }
+    } else {
+        $warnings[] = 'Web search engine throttled automated query; showing direct GitHub, BEU Catalog & Archive.org open PDF results.';
+    }
+
+    return ['items' => $results, 'sources' => $sources_meta, 'warnings' => $warnings];
 }
 
 function scrape_github_beu_pyq_app(): array {
@@ -351,17 +657,11 @@ function scrape_beu_pyq_sources(
         }
     };
 
+    if ($include_curated && function_exists('get_beu_curated_pyq_catalog')) $add_batch(get_beu_curated_pyq_catalog());
     if ($include_beubihar) $add_batch(scrape_blogger_json_feed('https://www.beubihar.org.in', 4));
     if ($include_github_pyq) $add_batch(scrape_github_beu_pyq_app());
     if ($custom_blog_url !== '') {
-        if (stripos($custom_blog_url, 'drive.google.com') !== false && stripos($custom_blog_url, 'folder') !== false) {
-            $add_batch(scrape_google_drive_folder($custom_blog_url, 1));
-        } else {
-            $add_batch(scrape_blogger_json_feed($custom_blog_url, 3));
-        }
-    }
-    if ($include_curated && function_exists('get_beu_curated_pyq_catalog')) {
-        $add_batch(get_beu_curated_pyq_catalog());
+        $add_batch(scrape_any_webpage_resources($custom_blog_url, 4, true));
     }
     return $merged;
 }
@@ -421,11 +721,10 @@ function parse_bulk_links_input(
         $norm = beu_normalize_media_url($url);
 
         if ($norm['kind'] === 'drive_folder') {
-            $folder_items = scrape_google_drive_folder($norm['url'], 1, $title);
-            foreach ($folder_items as $fi) {
+            foreach (scrape_google_drive_folder($norm['url'], 1, $title) as $fi) {
                 if (isset($seen[$fi['url']])) continue;
                 $seen[$fi['url']] = true;
-                $raw_entries[] = classify_beu_resource($fi['title'], $fi['url'], $fi['cats'], $row_branch, $row_sem, $default_type);
+                $raw_entries[] = classify_beu_resource($fi['title'], $fi['url'], $fi['cats'], $row_branch, $row_sem, $default_type, true);
             }
             continue;
         }
@@ -433,50 +732,40 @@ function parse_bulk_links_input(
         if ($norm['url'] === '' || isset($seen[$norm['url']])) continue;
         $seen[$norm['url']] = true;
 
-        if ($title === '' && $norm['kind'] === 'drive_pdf' && !empty($norm['file_id']) && $resolve_bare_drive_titles && $bare_title_lookups < 15) {
+        if (($title === '' || beu_needs_title_cleanup($title)) && $norm['kind'] === 'drive_pdf' && !empty($norm['file_id']) && $resolve_bare_drive_titles && $bare_title_lookups < 15) {
             $fetched = beu_fetch_drive_file_title($norm['file_id']);
             if ($fetched !== '') $title = $fetched;
             $bare_title_lookups++;
         }
 
-        $raw_entries[] = classify_beu_resource($title, $norm['url'], $cats, $row_branch, $row_sem, $default_type);
+        $raw_entries[] = classify_beu_resource($title, $norm['url'], $cats, $row_branch, $row_sem, $default_type, true);
     }
 
     return $raw_entries;
 }
 
-/**
- * Matches an existing Course (both Paid & Free!) for a resource's Branch + Semester + Subject
- */
 function find_matching_courses_for_item(array $all_courses, string $branch, int $sem, string $subject, string $title): array {
     $matched_ids = [];
     $hay = strtolower($subject . ' ' . $title);
-    $bLower = strtolower($branch);
 
     foreach ($all_courses as $c) {
         $cid = (int)$c['id'];
-        $cTitle = strtolower($c['title'] ?? '');
-        $cCat = strtolower($c['category'] ?? '');
-        $cDesc = strtolower($c['description'] ?? '');
-        $courseText = $cTitle . ' ' . $cCat . ' ' . $cDesc;
+        $courseText = strtolower(($c['title'] ?? '') . ' ' . ($c['category'] ?? '') . ' ' . ($c['description'] ?? ''));
 
-        // Branch match
         $branchMatch = false;
-        if ($branch === 'CSE' && (preg_match('/\bcse\b|computer|dsa|programming|c 100201|pps|basic electrical|bee 100101/', $courseText))) $branchMatch = true;
-        elseif ($branch === 'CE' && (preg_match('/\bce\b|civil|basic electrical|bee 100101/', $courseText))) $branchMatch = true;
-        elseif ($branch === 'ME' && (preg_match('/\bme\b|mechanical|thermodynamics|programming|pps/', $courseText))) $branchMatch = true;
-        elseif (($branch === 'EE' || $branch === 'ECE') && (preg_match('/electrical|ece|\bee\b|circuit|bee 100101/', $courseText))) $branchMatch = true;
-        elseif ($branch === 'AI/ML' && (preg_match('/\bai\b|aiml|\bcse\b|dsa/', $courseText))) $branchMatch = true;
+        if ($branch === 'CSE' && preg_match('/\bcse\b|computer|dsa|programming|c 100201|pps|basic electrical|bee 100101/', $courseText)) $branchMatch = true;
+        elseif ($branch === 'CE' && preg_match('/\bce\b|civil|basic electrical|bee 100101/', $courseText)) $branchMatch = true;
+        elseif ($branch === 'ME' && preg_match('/\bme\b|mechanical|thermodynamics|programming|pps/', $courseText)) $branchMatch = true;
+        elseif (($branch === 'EE' || $branch === 'ECE') && preg_match('/electrical|ece|\bee\b|circuit|bee 100101/', $courseText)) $branchMatch = true;
+        elseif ($branch === 'AI/ML' && preg_match('/\bai\b|aiml|\bcse\b|dsa/', $courseText)) $branchMatch = true;
         if (!$branchMatch) continue;
 
-        // Semester or Common Year match
         $semOk = false;
         if (preg_match("/sem[- ]*$sem\b/", $courseText)) $semOk = true;
         elseif ($sem <= 2 && preg_match('/sem\s*1\s*[&\/]\s*2|1st\s*year/', $courseText)) $semOk = true;
         elseif (($sem === 3 || $sem === 4) && preg_match('/sem\s*3\s*[\/–-]\s*[45]/', $courseText)) $semOk = true;
         elseif (($sem >= 3 && $sem <= 5) && preg_match('/sem\s*3[–-]5/', $courseText)) $semOk = true;
 
-        // Strong subject match (overrides generic sem range when code/subject aligns)
         if (!$semOk && (
             (strpos($hay, 'dsa') !== false && strpos($courseText, 'dsa') !== false) ||
             (strpos($hay, 'thermo') !== false && strpos($courseText, 'thermo') !== false) ||
@@ -485,10 +774,7 @@ function find_matching_courses_for_item(array $all_courses, string $branch, int 
         )) {
             $semOk = true;
         }
-
-        if ($semOk) {
-            $matched_ids[] = $cid;
-        }
+        if ($semOk) $matched_ids[] = $cid;
     }
     return array_values(array_unique($matched_ids));
 }
@@ -502,6 +788,7 @@ function auto_import_items_to_db(
     ensure_beu_library_schema($db);
 
     $stats = [
+        'imported_syllabus' => 0,
         'imported_pyqs' => 0,
         'imported_organizers' => 0,
         'imported_notes' => 0,
@@ -529,7 +816,6 @@ function auto_import_items_to_db(
     }
 
     $all_courses = $db->query("SELECT id, title, category, description, price FROM courses ORDER BY id ASC")->fetchAll();
-
     $course_cache = [];
     $chapter_cache = [];
     $cover_map = [
@@ -556,7 +842,7 @@ function auto_import_items_to_db(
         }
         $cat = $branch_labels[$branch] ?? "BEU $branch";
         $img = $cover_map[$branch] ?? 'dsa_cover.jpg';
-        $desc = "Bihar Engineering University $branch Semester $sem PYQ Papers, Solved Organizers, Handwritten Notes & Books.";
+        $desc = "Bihar Engineering University $branch Semester $sem Syllabus, PYQ Papers, Solved Organizers, Handwritten Notes & Books.";
         $db->prepare("INSERT INTO courses (title, mrp, price, category, description, image) VALUES (?, 499, 0, ?, ?, ?)")
            ->execute([$target_title, $cat, $desc, $img]);
         $cid = (int)$db->lastInsertId();
@@ -586,6 +872,7 @@ function auto_import_items_to_db(
     $ins_vid = $db->prepare("INSERT INTO videos (chapter_id, title, filename, video_url, is_free_preview) VALUES (?, ?, 'LINKED', ?, ?)");
 
     $cat_chap_titles = [
+        'syllabus' => 'Official BEU / AKU Syllabus PDFs',
         'pyq' => 'Previous Year Question Papers (PYQ)',
         'organizer' => 'Solved Organizers & Question Banks',
         'notes' => 'Handwritten Notes & Lecture PDFs',
@@ -597,11 +884,11 @@ function auto_import_items_to_db(
         $url = trim($item['url']);
         $branch = in_array($item['branch'] ?? '', ['CSE','CE','ME','EE','ECE','AI/ML'], true) ? $item['branch'] : 'CSE';
         $sem = max(1, min(8, intval($item['semester'] ?? 1)));
-        $title = trim((string)($item['title'] ?? 'BEU Study Resource'));
-        $subject = trim((string)($item['subject'] ?? $title));
-        $year = trim((string)($item['paper_year'] ?? '2019-2025'));
         $type = strtolower((string)($item['type'] ?? 'organizer'));
         if ($type === 'note') $type = 'notes';
+        $subject = trim((string)($item['subject'] ?? ''));
+        $year = trim((string)($item['paper_year'] ?? '2019-2025'));
+        $title = beu_clean_human_title((string)($item['title'] ?? ''), $branch, $sem, $type, $year, $subject);
         $free_flag = $mark_free_preview ? 1 : 0;
         $stats['total_processed']++;
         $did_something = false;
@@ -619,23 +906,20 @@ function auto_import_items_to_db(
                 }
             }
         } else {
-            // 1. Insert PYQ Papers & Solved Organizers into organizers_db with strict doc_category
-            if ($type === 'pyq' || $type === 'organizer') {
+            if (in_array($type, ['pyq', 'organizer', 'syllabus'], true)) {
                 if (!isset($existing_orgs[$url])) {
-                    $ins_org->execute([$branch, $sem, $subject, $title, $year, $url, $type]);
+                    $ins_org->execute([$branch, $sem, $subject ?: $title, $title, $year, $url, $type]);
                     $existing_orgs[$url] = true;
-                    if ($type === 'pyq') $stats['imported_pyqs']++;
+                    if ($type === 'syllabus') $stats['imported_syllabus']++;
+                    elseif ($type === 'pyq') $stats['imported_pyqs']++;
                     else $stats['imported_organizers']++;
                     $did_something = true;
                 }
             }
 
-            // 2. Attach Notes, Books, PYQs & Organizers inside matching Paid & Free Courses (with exact doc_category & is_free_preview=1!)
             if ($sync_to_courses || $type === 'notes' || $type === 'book') {
                 $matched = find_matching_courses_for_item($all_courses, $branch, $sem, $subject, $title);
-                if (empty($matched)) {
-                    $matched = [$get_or_create_study_hub($branch, $sem)];
-                }
+                if (empty($matched)) $matched = [$get_or_create_study_hub($branch, $sem)];
                 $chap_label = $cat_chap_titles[$type] ?? 'Study Material PDFs';
                 foreach ($matched as $tcid) {
                     if (!isset($existing_course_notes[$tcid . '|' . $url])) {
@@ -660,17 +944,29 @@ function auto_import_items_to_db(
 }
 
 /**
- * Re-classifies ALL existing records in organizers_db & notes into pure categories
- * (pyq | organizer | notes | book) AND links matched items cleanly into existing Paid Courses!
+ * Audits, renames ugly/generic filenames, removes duplicate URLs, fixes Branch/Sem/Category,
+ * and attaches matched free resources inside Paid Courses automatically!
  */
-function reclassify_existing_library_items(PDO $db): array {
+function reclassify_existing_library_items(PDO $db, bool $resolve_drive_names = true): array {
     ensure_beu_library_schema($db);
-    $updated_orgs = 0;
-    $updated_notes = 0;
-    $linked_paid = 0;
+    $renamed_orgs = 0;
+    $renamed_notes = 0;
+    $removed_dups = 0;
+    $synced_paid = 0;
+    $drive_lookups = 0;
 
-    $orgs = $db->query("SELECT * FROM organizers_db")->fetchAll();
-    $up_org = $db->prepare("UPDATE organizers_db SET doc_category = ?, branch = ?, semester = ? WHERE id = ?");
+    $curated_by_url = [];
+    if (function_exists('get_beu_curated_pyq_catalog')) {
+        foreach (get_beu_curated_pyq_catalog() as $crow) {
+            $curated_by_url[trim($crow['url'])] = $crow;
+        }
+    }
+
+    $orgs = $db->query("SELECT * FROM organizers_db ORDER BY id ASC")->fetchAll();
+    $seen_org_urls = [];
+    $up_org = $db->prepare("UPDATE organizers_db SET branch = ?, semester = ?, subject = ?, title = ?, doc_category = ? WHERE id = ?");
+    $del_org = $db->prepare("DELETE FROM organizers_db WHERE id = ?");
+
     $all_courses = $db->query("SELECT id, title, category, description, price FROM courses ORDER BY id ASC")->fetchAll();
     $existing_cn = [];
     foreach ($db->query("SELECT ch.course_id, n.pdf_url FROM notes n JOIN chapters ch ON ch.id = n.chapter_id WHERE n.pdf_url IS NOT NULL")->fetchAll() as $r) {
@@ -678,19 +974,44 @@ function reclassify_existing_library_items(PDO $db): array {
     }
 
     foreach ($orgs as $o) {
-        $cls = classify_beu_resource($o['title'], $o['file_url'], $o['subject'] . ' ' . $o['branch'] . ' Sem ' . $o['semester'], $o['branch'], (int)$o['semester']);
-        $cat = in_array($cls['type'], ['pyq', 'organizer'], true) ? $cls['type'] : 'organizer';
-        if (($o['doc_category'] ?? '') !== $cat) {
-            $up_org->execute([$cat, $cls['branch'], $cls['semester'], $o['id']]);
-            $updated_orgs++;
+        $u = trim((string)$o['file_url']);
+        if ($u !== '' && isset($seen_org_urls[$u])) {
+            $del_org->execute([$o['id']]);
+            $removed_dups++;
+            continue;
         }
-        // Also ensure matched paid courses get it as free preview!
-        if (strpos($o['file_url'], 'http') === 0) {
-            foreach (find_matching_courses_for_item($all_courses, $cls['branch'], $cls['semester'], $o['subject'], $o['title']) as $cid) {
+        $seen_org_urls[$u] = true;
+
+        $src_title = $o['title'];
+        $cats_hint = $o['subject'] . ' ' . $o['branch'] . ' Sem ' . $o['semester'];
+        if (isset($curated_by_url[$u])) {
+            if (!empty($curated_by_url[$u]['title']) && beu_needs_title_cleanup($src_title)) {
+                $src_title = $curated_by_url[$u]['title'];
+            }
+            $cats_hint .= ' ' . ($curated_by_url[$u]['cats'] ?? '');
+        }
+        if ($resolve_drive_names && beu_needs_title_cleanup($src_title) && $drive_lookups < 25) {
+            $nm = beu_normalize_media_url($u);
+            if ($nm['kind'] === 'drive_pdf' && !empty($nm['file_id'])) {
+                $dt = beu_fetch_drive_file_title($nm['file_id']);
+                if ($dt !== '') $src_title = $dt;
+                $drive_lookups++;
+            }
+        }
+
+        $cls = classify_beu_resource($src_title, $u, $cats_hint, 'AUTO', 0, 'auto', true);
+        $cat = in_array($cls['type'], ['pyq', 'organizer', 'syllabus'], true) ? $cls['type'] : 'organizer';
+        if ($o['title'] !== $cls['title'] || $o['branch'] !== $cls['branch'] || (int)$o['semester'] !== $cls['semester'] || ($o['doc_category'] ?? '') !== $cat) {
+            $up_org->execute([$cls['branch'], $cls['semester'], $cls['subject'], $cls['title'], $cat, $o['id']]);
+            $renamed_orgs++;
+        }
+
+        if (strpos($u, 'http') === 0) {
+            foreach (find_matching_courses_for_item($all_courses, $cls['branch'], $cls['semester'], $cls['subject'], $cls['title']) as $cid) {
                 $is_paid = false;
                 foreach ($all_courses as $c) { if ((int)$c['id'] === $cid && floatval($c['price']) > 0) $is_paid = true; }
-                if ($is_paid && !isset($existing_cn[$cid . '|' . trim($o['file_url'])])) {
-                    $ch_lbl = $cat === 'pyq' ? 'Previous Year Question Papers (PYQ)' : 'Solved Organizers & Question Banks';
+                if ($is_paid && !isset($existing_cn[$cid . '|' . $u])) {
+                    $ch_lbl = $cat === 'pyq' ? 'Previous Year Question Papers (PYQ)' : ($cat === 'syllabus' ? 'Official BEU / AKU Syllabus PDFs' : 'Solved Organizers & Question Banks');
                     $st = $db->prepare("SELECT id FROM chapters WHERE course_id = ? AND title = ? LIMIT 1");
                     $st->execute([$cid, $ch_lbl]);
                     $chid = (int)$st->fetchColumn();
@@ -699,24 +1020,34 @@ function reclassify_existing_library_items(PDO $db): array {
                         $chid = (int)$db->lastInsertId();
                     }
                     $db->prepare("INSERT INTO notes (chapter_id, title, filename, pdf_url, is_free_preview, doc_category) VALUES (?, ?, 'LINKED', ?, 1, ?)")
-                       ->execute([$chid, $o['title'], $o['file_url'], $cat]);
-                    $existing_cn[$cid . '|' . trim($o['file_url'])] = true;
-                    $linked_paid++;
+                       ->execute([$chid, $cls['title'], $u, $cat]);
+                    $existing_cn[$cid . '|' . $u] = true;
+                    $synced_paid++;
                 }
             }
         }
     }
 
     $notes = $db->query("SELECT n.id, n.title, n.pdf_url, n.doc_category, c.title AS course_title, c.category AS course_cat FROM notes n JOIN chapters ch ON ch.id = n.chapter_id JOIN courses c ON c.id = ch.course_id")->fetchAll();
-    $up_note = $db->prepare("UPDATE notes SET doc_category = ? WHERE id = ?");
+    $up_note = $db->prepare("UPDATE notes SET title = ?, doc_category = ? WHERE id = ?");
     foreach ($notes as $n) {
-        $cls = classify_beu_resource($n['title'], $n['pdf_url'] ?: 'local.pdf', $n['course_title'] . ' ' . $n['course_cat']);
-        $cat = in_array($cls['type'], ['pyq', 'organizer', 'notes', 'book'], true) ? $cls['type'] : 'notes';
-        if (($n['doc_category'] ?? '') !== $cat) {
-            $up_note->execute([$cat, $n['id']]);
-            $updated_notes++;
+        $u = trim((string)($n['pdf_url'] ?? ''));
+        $src_title = $n['title'];
+        if ($u !== '' && isset($curated_by_url[$u]) && beu_needs_title_cleanup($src_title)) {
+            $src_title = $curated_by_url[$u]['title'];
+        }
+        $cls = classify_beu_resource($src_title, $u ?: 'local.pdf', $n['course_title'] . ' ' . $n['course_cat'], 'AUTO', 0, 'auto', true);
+        $cat = in_array($cls['type'], ['pyq', 'organizer', 'notes', 'book', 'syllabus'], true) ? $cls['type'] : 'notes';
+        if ($n['title'] !== $cls['title'] || ($n['doc_category'] ?? '') !== $cat) {
+            $up_note->execute([$cls['title'], $cat, $n['id']]);
+            $renamed_notes++;
         }
     }
 
-    return ['reclassified_organizers' => $updated_orgs, 'reclassified_notes' => $updated_notes, 'synced_to_paid_courses' => $linked_paid];
+    return [
+        'reclassified_organizers' => $renamed_orgs,
+        'reclassified_notes' => $renamed_notes,
+        'duplicates_removed' => $removed_dups,
+        'synced_to_paid_courses' => $synced_paid
+    ];
 }

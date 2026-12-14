@@ -1,6 +1,19 @@
 <?php
 // /common/beu_data.php
-// Authoritative Bihar Engineering University (BEU, Patna) B.Tech Branches & 8-Semester Curriculum
+// Authoritative Bihar Engineering University (BEU / AKU Patna) B.Tech Branches, 3-Era Regulations & 8-Semester Curriculum
+
+if (file_exists(__DIR__ . '/beu_syllabus_extended.php')) {
+    require_once __DIR__ . '/beu_syllabus_extended.php';
+}
+
+function get_beu_regulation_eras(): array {
+    return [
+        'ALL' => 'All Regulations (Old AKU + Mid + Latest)',
+        'Old AKU (2018–2023)' => 'Old Regulation (AKU 2018–2023)',
+        'Revised Mid/Latest BEU (2024–2028)' => 'Mid / Revised BEU (2022–2028)',
+        'Latest BEU NEP (2025–2030)' => 'Latest BEU NEP (2025–2030)'
+    ];
+}
 
 function get_beu_branches(): array {
     return [
@@ -88,7 +101,7 @@ function get_beu_syllabus_catalog(): array {
         return ['code' => $code, 'name' => $name, 'credits' => $credits, 'type' => $type, 'units' => $units];
     };
 
-    return [
+    $base_catalog = [
         'CSE' => [
             1 => $sem1_common_b,
             2 => $sem2_common_b,
@@ -302,6 +315,93 @@ function get_beu_syllabus_catalog(): array {
             ]
         ]
     ];
+
+    // Merge complete Old AKU (2018-2023), Mid Revised (2022-2026) & Latest (2024-2030) subjects from verified curriculum
+    if (function_exists('get_beu_extended_curriculum')) {
+        $ext = get_beu_extended_curriculum();
+        $y1 = $ext['year_1'] ?? [];
+
+        // Enrich Sem 1 & Sem 2 with branch-specific Physics, Math & 2025-26 UHV/Web/IKS additions
+        $y1_extras_s1 = $y1['revised_2025_2026_additions'] ?? [];
+        foreach (['CSE', 'CE', 'ME', 'EE', 'ECE', 'AI/ML'] as $brKey) {
+            $brMatch = ($brKey === 'AI/ML') ? 'CSE' : (($brKey === 'EE') ? 'EE' : $brKey);
+            foreach (($y1['mathematics_year_1'] ?? []) as $mSub) {
+                $ms = (int)($mSub['sem'] ?? 1);
+                if (stripos($mSub['branch'] ?? '', $brMatch) !== false) {
+                    $exists = array_filter($base_catalog[$brKey][$ms], fn($x) => $x['code'] === $mSub['code']);
+                    if (empty($exists)) {
+                        $base_catalog[$brKey][$ms][] = [
+                            'code' => $mSub['code'], 'name' => $mSub['name'], 'credits' => 4, 'type' => 'Theory',
+                            'era' => 'Revised Mid/Latest BEU (2024–2028)', 'pyq_alias' => '',
+                            'units' => ['Syllabus Coverage' => $mSub['name'] . ' — Official BEU/AKU branch-specific mathematics modules & solved problems.']
+                        ];
+                    }
+                }
+            }
+            foreach (($y1['physics_cycle_subjects'] ?? []) as $pSub) {
+                if (!empty($pSub['branch']) && stripos($pSub['branch'], $brMatch) !== false) {
+                    $semPhys = in_array($brKey, ['CE', 'ME'], true) ? 1 : 2;
+                    $pCode = $semPhys === 1 ? ($pSub['code_sem1'] ?? '') : ($pSub['code_sem2'] ?? '');
+                    if ($pCode !== '' && empty(array_filter($base_catalog[$brKey][$semPhys], fn($x) => $x['code'] === $pCode))) {
+                        $base_catalog[$brKey][$semPhys][] = [
+                            'code' => $pCode, 'name' => $pSub['name'], 'credits' => 4, 'type' => 'Theory',
+                            'era' => 'Old AKU (2018–2023)', 'pyq_alias' => '',
+                            'units' => ['Modules' => $pSub['name'] . ' — Core branch engineering physics cycle theory & derivations.']
+                        ];
+                    }
+                }
+            }
+            foreach ($y1_extras_s1 as $idx => $addSub) {
+                $targetSem = ($idx === 0) ? 1 : 2;
+                if (empty(array_filter($base_catalog[$brKey][$targetSem], fn($x) => $x['code'] === $addSub['code']))) {
+                    $base_catalog[$brKey][$targetSem][] = [
+                        'code' => $addSub['code'], 'name' => $addSub['name'], 'credits' => 2, 'type' => 'Theory',
+                        'era' => 'Latest BEU NEP (2025–2030)', 'pyq_alias' => '',
+                        'units' => ['New NEP / Revised Addition' => $addSub['name'] . ' (2025–2026 Revised BEU Curriculum).']
+                    ];
+                }
+            }
+        }
+
+        // Enrich Sem 3-8 across CSE, CE, ME, EE, ECE (plus AI/ML inheriting core CSE legacy/revised)
+        foreach (($ext['branches'] ?? []) as $brKey => $semMap) {
+            foreach ($semMap as $semNum => $subList) {
+                if (!isset($base_catalog[$brKey][$semNum])) $base_catalog[$brKey][$semNum] = [];
+                $existingCodes = array_flip(array_map(fn($x) => $x['code'], $base_catalog[$brKey][$semNum]));
+                $existingNames = array_flip(array_map(fn($x) => strtolower(trim($x['name'])), $base_catalog[$brKey][$semNum]));
+
+                foreach ($subList as $sub) {
+                    $c = trim($sub['code'] ?? '');
+                    $nLower = strtolower(trim($sub['name'] ?? ''));
+                    if (isset($existingCodes[$c]) || isset($existingNames[$nLower])) {
+                        // Tag existing entry cleanly with pyq_alias & era if missing
+                        foreach ($base_catalog[$brKey][$semNum] as &$curRow) {
+                            if ($curRow['code'] === $c || strtolower(trim($curRow['name'])) === $nLower) {
+                                if (empty($curRow['era'])) $curRow['era'] = $sub['era'];
+                                if (empty($curRow['pyq_alias']) && !empty($sub['pyq_alias'])) $curRow['pyq_alias'] = $sub['pyq_alias'];
+                            }
+                        }
+                        unset($curRow);
+                        continue;
+                    }
+                    $aliasNote = !empty($sub['pyq_alias']) ? (' (Equivalent Old AKU PYQ Code: ' . $sub['pyq_alias'] . ')') : '';
+                    $base_catalog[$brKey][$semNum][] = [
+                        'code' => $c,
+                        'name' => $sub['name'],
+                        'credits' => (int)($sub['credits'] ?? 3),
+                        'type' => $sub['type'] ?? 'Theory',
+                        'era' => $sub['era'] ?? 'Revised Mid/Latest BEU (2024–2028)',
+                        'pyq_alias' => $sub['pyq_alias'] ?? '',
+                        'units' => [
+                            'Complete BEU Modules' => $sub['name'] . $aliasNote . ' — Covers full BEU/AKU university exam modules, previous year questions & standard textbooks.'
+                        ]
+                    ];
+                }
+            }
+        }
+    }
+
+    return $base_catalog;
 }
 
 function seed_beu_full_ecosystem(PDO $db): array {
@@ -482,7 +582,7 @@ function get_beu_all_branches_directory(): array {
 }
 
 function get_beu_drive_syllabus_links(): array {
-    return array (
+    $links = array (
   '1st' => 
   array (
     '2018-2023' => 
@@ -693,6 +793,13 @@ function get_beu_drive_syllabus_links(): array {
     ),
   ),
 );
+    if (function_exists('get_beu_extended_curriculum')) {
+        $ext = get_beu_extended_curriculum();
+        if (!empty($ext['pdf_2026_1st'])) {
+            $links['1st']['2026-2030'] = $ext['pdf_2026_1st'];
+        }
+    }
+    return $links;
 }
 
 function generate_valid_pdf_bytes(string $title, array $lines): string {
