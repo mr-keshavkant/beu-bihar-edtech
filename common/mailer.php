@@ -61,7 +61,6 @@ function send_otp_via_brevo(string $api_key, string $from_email, string $from_na
     $resp = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curl_err = curl_error($ch);
-    curl_close($ch);
 
     if ($http_code >= 200 && $http_code < 300) {
         return ['sent' => true, 'mode' => 'brevo', 'message' => 'Real-time OTP sent to your email via Brevo!'];
@@ -98,6 +97,9 @@ function send_otp_email(array $settings, string $to_email, string $otp_code): ar
     $port = intval($settings['smtp_port'] ?? 587);
     $user = trim($settings['smtp_user'] ?? '');
     $pass = trim($settings['smtp_pass'] ?? '');
+    if ($host !== '' && stripos($host, 'gmail.com') !== false) {
+        $pass = preg_replace('/\s+/', '', $pass);
+    }
 
     if ($host === '' || $user === '' || $pass === '') {
         return [
@@ -122,7 +124,7 @@ function send_otp_email(array $settings, string $to_email, string $otp_code): ar
         return ['sent' => false, 'mode' => 'error', 'message' => 'SMTP server did not greet properly.'];
     }
 
-    $ehlo_host = $_SERVER['SERVER_NAME'] ?? 'localhost';
+    $ehlo_host = preg_replace('/[^a-zA-Z0-9.-]/', '', preg_replace('/:.*/', '', $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'] ?? 'localhost')) ?: 'localhost';
     if (!smtp_command($fp, "EHLO $ehlo_host", 250)) {
         fclose($fp);
         return ['sent' => false, 'mode' => 'error', 'message' => 'SMTP EHLO failed.'];
@@ -133,7 +135,10 @@ function send_otp_email(array $settings, string $to_email, string $otp_code): ar
             fclose($fp);
             return ['sent' => false, 'mode' => 'error', 'message' => 'SMTP STARTTLS failed.'];
         }
-        if (!@stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+        $crypto_method = defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')
+            ? (STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT') ? STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT : 0))
+            : STREAM_CRYPTO_METHOD_TLS_CLIENT;
+        if (!@stream_socket_enable_crypto($fp, true, $crypto_method)) {
             fclose($fp);
             return ['sent' => false, 'mode' => 'error', 'message' => 'TLS negotiation failed.'];
         }
@@ -158,6 +163,7 @@ function send_otp_email(array $settings, string $to_email, string $otp_code): ar
     }
 
     $headers = [
+        "Date: " . date('r'),
         "From: =?UTF-8?B?" . base64_encode($from_name) . "?= <$user>",
         "To: <$to_email>",
         "Subject: =?UTF-8?B?" . base64_encode($subject) . "?=",

@@ -61,6 +61,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $smtp_port_post = max(1, intval($_POST['smtp_port'] ?? 587));
             $smtp_user_post = trim($_POST['smtp_user'] ?? '');
             $smtp_pass_post = trim($_POST['smtp_pass'] ?? '');
+            if (stripos($smtp_host_post, 'gmail.com') !== false) {
+                $smtp_pass_post = preg_replace('/\s+/', '', $smtp_pass_post);
+            }
             $smtp_from_name_post = trim($_POST['smtp_from_name'] ?? $app_name_post);
             $telegram_url_post = trim($_POST['telegram_url'] ?? '');
             $whatsapp_url_post = trim($_POST['whatsapp_url'] ?? '');
