@@ -116,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $course) {
                 $od = trim($_POST['opt_d'] ?? '');
                 $corr = strtoupper(trim($_POST['correct_opt'] ?? 'A'));
                 if ($chid > 0 && $qtxt !== '' && $oa !== '' && $ob !== '') {
-                    $db->prepare("INSERT INTO quizzes (chapter_id, question, option_a, option_b, option_c, option_d, correct_option) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                    $db->prepare("INSERT INTO quiz_questions (chapter_id, question, option_a, option_b, option_c, option_d, correct_option, explanation) VALUES (?, ?, ?, ?, ?, ?, ?, '')")
                        ->execute([$chid, $qtxt, $oa, $ob, $oc ?: 'None', $od ?: 'All', $corr]);
                     $success_msg = 'Quiz MCQ added to chapter!';
                 }
@@ -258,7 +258,8 @@ if ($course) {
                 $chid = (int)$ch['id'];
                 $vids = $db->prepare("SELECT * FROM videos WHERE chapter_id = ? ORDER BY id ASC"); $vids->execute([$chid]); $vrows = $vids->fetchAll();
                 $notes = $db->prepare("SELECT * FROM notes WHERE chapter_id = ? ORDER BY id ASC"); $notes->execute([$chid]); $nrows = $notes->fetchAll();
-                $qcnt = (int)$db->query("SELECT COUNT(*) FROM quizzes WHERE chapter_id = $chid")->fetchColumn();
+                $qcnt = 0;
+                try { $qcnt = (int)$db->query("SELECT COUNT(*) FROM quiz_questions WHERE chapter_id = $chid")->fetchColumn(); } catch (Exception $e) {}
             ?>
                 <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">

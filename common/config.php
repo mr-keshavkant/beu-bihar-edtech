@@ -412,6 +412,10 @@ function is_admin_logged_in(): bool {
     return !empty($_SESSION['admin_id']);
 }
 
+function is_student_logged_in(): bool {
+    return !empty($_SESSION['user_id']);
+}
+
 function require_student_login(): void {
     if (PHP_SAPI === 'cli') return;
     if (!isset($_SESSION['user_id']) && !is_admin_logged_in()) {
