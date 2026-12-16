@@ -32,8 +32,13 @@ if (in_array($doc_type, ['pyq', 'organizer', 'syllabus'], true)) {
     $params[] = $doc_type;
 }
 if ($selected_branch !== 'ALL') {
-    $where .= " AND branch = ?";
-    $params[] = $selected_branch;
+    if ($selected_sem > 0 && $selected_sem <= 2) {
+        $where .= " AND (branch = ? OR (semester <= 2 AND branch IN ('CSE', 'EE')))";
+        $params[] = $selected_branch;
+    } else {
+        $where .= " AND branch = ?";
+        $params[] = $selected_branch;
+    }
 }
 if ($selected_sem > 0) {
     $where .= " AND semester = ?";
@@ -155,7 +160,7 @@ try {
                     <div class="min-w-0 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-[9px] font-black uppercase">
-                                <?php echo htmlspecialchars($org['branch']); ?> &bull; Sem <?php echo (int)$org['semester']; ?>
+                                <?php echo ($selected_branch !== 'ALL' && $selected_sem <= 2 && $org['branch'] !== $selected_branch) ? '1st Yr Common' : htmlspecialchars($org['branch']); ?> &bull; Sem <?php echo (int)$org['semester']; ?>
                             </span>
                             <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase <?php echo $cat === 'pyq' ? 'bg-indigo-500/20 text-indigo-300' : ($cat === 'syllabus' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'); ?>">
                                 <?php echo $cat === 'pyq' ? 'PYQ Paper' : ($cat === 'syllabus' ? 'Official Syllabus' : 'Solved Organizer'); ?>

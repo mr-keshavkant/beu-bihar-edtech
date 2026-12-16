@@ -11,16 +11,36 @@ require_once __DIR__ . '/common/header.php';
 
 $branches = get_beu_branches();
 
-// Fetch Banners
-$banners = [];
+// Quick Branch & Semester switcher override for dashboard exploration
+$disp_br = strtoupper(trim($_GET['branch'] ?? ($user_branch_hdr ?: 'CSE')));
+if (!isset($branches[$disp_br])) $disp_br = 'CSE';
+$disp_sem = max(1, min(8, intval($_GET['sem'] ?? ($user_sem_hdr ?: 1))));
+$active_meta = $branches[$disp_br];
+
+// Live resource counts for active Branch x Sem (strictly separated!)
+$cnt_pyq = 0; $cnt_org = 0; $cnt_notes = 0; $cnt_books = 0;
 try {
-    $banners = $db->query("SELECT * FROM banners ORDER BY id DESC")->fetchAll();
+    if ($disp_sem <= 2) {
+        $st = $db->prepare("SELECT doc_category, COUNT(*) as c FROM organizers_db WHERE semester = ? AND (branch = ? OR branch IN ('CSE', 'EE')) GROUP BY doc_category");
+        $st->execute([$disp_sem, $disp_br]);
+    } else {
+        $st = $db->prepare("SELECT doc_category, COUNT(*) as c FROM organizers_db WHERE semester = ? AND branch = ? GROUP BY doc_category");
+        $st->execute([$disp_sem, $disp_br]);
+    }
+    foreach ($st->fetchAll() as $r) {
+        if ($r['doc_category'] === 'pyq') $cnt_pyq = (int)$r['c'];
+        elseif ($r['doc_category'] === 'organizer') $cnt_org = (int)$r['c'];
+        elseif ($r['doc_category'] === 'notes') $cnt_notes = (int)$r['c'];
+        elseif ($r['doc_category'] === 'book') $cnt_books = (int)$r['c'];
+    }
 } catch (Exception $e) {}
 
-// Personalized Continue Learning + User stats
+// Personalized Continue Learning + Clean Featured Video Courses (NO spam Study Hub rows)
 $continue_course = null;
-$continue_progress = ['percent' => 0, 'completed' => 0, 'total' => 0];
+$continue_progress = ['percent' => 0];
 $enrolled_ids = [];
+$featured_courses = [];
+
 if (!empty($user_id)) {
     try {
         $estmt = $db->prepare("SELECT course_id FROM orders WHERE user_id = ? AND status = 'success'");
@@ -28,7 +48,7 @@ if (!empty($user_id)) {
         $enrolled_ids = array_map('intval', $estmt->fetchAll(PDO::FETCH_COLUMN));
 
         $cstmt = $db->prepare("
-            SELECT c.*, o.created_at as enrolled_at
+            SELECT c.*
             FROM orders o
             JOIN courses c ON c.id = o.course_id
             WHERE o.user_id = ? AND o.status = 'success'
@@ -42,335 +62,217 @@ if (!empty($user_id)) {
     } catch (Exception $e) {}
 }
 
-// Fetch Latest & Popular Courses
-$latest_courses = [];
-$popular_courses = [];
 try {
-    $latest_courses = $db->query("SELECT * FROM courses ORDER BY id DESC LIMIT 10")->fetchAll();
-    $popular_courses = $db->query("SELECT * FROM courses ORDER BY id ASC LIMIT 8")->fetchAll();
+    $featured_courses = $db->query("
+        SELECT * FROM courses
+        WHERE title NOT LIKE '%Study Hub & PYQ Pack%'
+        ORDER BY price DESC, id DESC
+        LIMIT 6
+    ")->fetchAll();
 } catch (Exception $e) {}
 ?>
 
-<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-6 min-w-0">
-<?php
-$disp_br = (!empty($user_branch_hdr) && isset($branches[$user_branch_hdr])) ? $user_branch_hdr : 'CSE';
-$disp_sem = ($user_sem_hdr >= 1 && $user_sem_hdr <= 8) ? $user_sem_hdr : 1;
-$br_banner_label = !empty($user_branch_hdr)
-    ? htmlspecialchars($branches[$user_branch_hdr]['name'] ?? $user_branch_hdr) . ($user_sem_hdr > 0 ? ' (Sem ' . $user_sem_hdr . ')' : '')
-    : 'Select Your Branch in Profile';
-?>
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-5 min-w-0">
 
-    <!-- Top Greeting & Search Glass Strip -->
-    <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
-        <div class="absolute -right-10 -top-10 w-36 h-36 bg-cyan-500/20 blur-3xl rounded-full pointer-events-none"></div>
-        <div class="flex items-center justify-between gap-3 relative z-10 min-w-0">
+    <!-- Clean Hero Search + Branch & Semester Context -->
+    <div class="glass-panel-strong rounded-3xl p-4 sm:p-6 space-y-4 relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-gradient-to-br <?php echo htmlspecialchars($active_meta['color']); ?> opacity-20 blur-3xl pointer-events-none"></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 relative z-10 min-w-0">
             <div class="min-w-0">
-                <p class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-300 truncate">
-                    BEU Patna &bull; <?php echo $br_banner_label; ?>
-                </p>
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-300">
+                    BEU Patna &bull; <?php echo htmlspecialchars($active_meta['short']); ?> Semester <?php echo $disp_sem; ?>
+                </span>
                 <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-0.5 truncate">
-                    Welcome back, <?php echo htmlspecialchars(explode(' ', $user_name)[0]); ?>!
+                    Hello, <?php echo htmlspecialchars(explode(' ', $user_name)[0]); ?> — Everything You Need in 1 Tap
                 </h1>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <a href="syllabus.php?branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-pill hover:bg-white/15 px-3 py-2 rounded-2xl text-[11px] font-extrabold text-cyan-300 flex items-center gap-1.5 transition">
-                    <i class="fas fa-book-open"></i>
-                    <span class="hidden sm:inline">My Syllabus</span>
-                </a>
-            </div>
+            <form method="GET" class="flex items-center gap-1.5 shrink-0">
+                <select name="branch" onchange="this.form.submit()" class="glass-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+                    <?php foreach ($branches as $bk => $bm): ?>
+                        <option value="<?php echo htmlspecialchars($bk); ?>" <?php echo $disp_br === $bk ? 'selected' : ''; ?>><?php echo htmlspecialchars($bm['short']); ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <select name="sem" onchange="this.form.submit()" class="glass-input rounded-xl px-2.5 py-1.5 text-xs font-extrabold">
+                    <?php for ($s = 1; $s <= 8; $s++): ?>
+                        <option value="<?php echo $s; ?>" <?php echo $disp_sem === $s ? 'selected' : ''; ?>>Sem <?php echo $s; ?></option>
+                    <?php endfor; ?>
+                </select>
+            </form>
         </div>
 
-        <form action="course.php" method="GET" class="relative z-10">
+        <form action="organizers.php" method="GET" class="relative z-10">
             <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-            <input type="text" name="search" placeholder="Search BEU courses, DSA, SOM, Math-III, PYQs..."
+            <input type="hidden" name="doc_type" value="all">
+            <input type="text" name="q" placeholder="Search PYQ, Organizer, Notes, Subject (e.g. DSA, Thermodynamics, 100304)..."
                    class="w-full glass-input rounded-2xl pl-10 pr-24 py-3 text-xs font-medium">
             <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 btn-glow px-4 py-1.5 rounded-xl text-[10px] font-extrabold uppercase tracking-wider">
-                Search
+                Find PDF
             </button>
         </form>
     </div>
 
-    <!-- Continue Learning Glass Widget -->
+    <!-- Continue Studying (only when actively enrolled) -->
     <?php if ($continue_course): ?>
-    <a href="watch.php?course_id=<?php echo $continue_course['id']; ?>" class="block glass-panel rounded-3xl p-4 sm:p-5 hover:border-cyan-400/40 transition group">
-        <div class="flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5 min-w-0">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center text-white text-lg shrink-0 shadow-lg group-hover:scale-105 transition">
+    <a href="watch.php?course_id=<?php echo (int)$continue_course['id']; ?>" class="block glass-panel rounded-3xl p-4 hover:border-cyan-400/40 transition group">
+        <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center text-white keep-white shrink-0 shadow">
                     <i class="fas fa-play"></i>
                 </div>
                 <div class="min-w-0">
-                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400 block">Continue Studying</span>
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-300">Continue Learning &bull; <?php echo intval($continue_progress['percent']); ?>%</span>
                     <h2 class="text-sm font-extrabold text-white truncate"><?php echo htmlspecialchars($continue_course['title']); ?></h2>
-                    <div class="flex items-center gap-2 mt-1.5">
-                        <div class="w-32 sm:w-44 h-1.5 bg-white/10 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full" style="width: <?php echo intval($continue_progress['percent']); ?>%"></div>
-                        </div>
-                        <span class="text-[10px] font-bold text-slate-300"><?php echo intval($continue_progress['percent']); ?>% Done</span>
-                    </div>
                 </div>
             </div>
-            <span class="btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider shrink-0">Resume</span>
+            <span class="btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase shrink-0">Resume</span>
         </div>
     </a>
     <?php endif; ?>
 
-    <!-- Hero Banners Carousel -->
-    <?php if (!empty($banners)): ?>
-    <div class="w-full max-w-full min-w-0 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
-        <?php foreach ($banners as $bn):
-            $bnImg = trim($bn['image'] ?? '');
-            $bnLink = !empty($bn['link']) ? $bn['link'] : 'course.php';
-        ?>
-            <a href="<?php echo htmlspecialchars($bnLink); ?>" class="min-w-full sm:min-w-[85%] snap-center relative rounded-3xl overflow-hidden glass-panel h-40 sm:h-52 group shrink-0">
-                <?php if ($bnImg !== '' && file_exists(__DIR__ . '/uploads/' . $bnImg)): ?>
-                    <img src="uploads/<?php echo htmlspecialchars($bnImg); ?>" alt="<?php echo htmlspecialchars($bn['title'] ?? 'Banner'); ?>" class="w-full h-full object-cover opacity-85 group-hover:scale-105 transition duration-500">
-                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
-                <?php else: ?>
-                    <div class="w-full h-full bg-gradient-to-br from-cyan-600/35 via-indigo-700/40 to-violet-800/45"></div>
-                <?php endif; ?>
-                <div class="absolute bottom-4 left-4 right-4 flex items-end justify-between gap-3">
-                    <div class="min-w-0">
-                        <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-[9px] font-extrabold uppercase tracking-widest">BEU Featured</span>
-                        <h3 class="text-sm sm:text-base font-extrabold text-white mt-1 line-clamp-1"><?php echo htmlspecialchars($bn['title'] ?? 'BEU Masterclasses'); ?></h3>
-                    </div>
-                    <span class="glass-pill px-3 py-1.5 rounded-xl text-[10px] font-extrabold text-white shrink-0">Explore <i class="fas fa-arrow-right ml-1"></i></span>
-                </div>
-            </a>
-        <?php endforeach; ?>
-    </div>
-    <?php endif; ?>
-
-    <!-- All 6 BEU B.Tech Branches Quick Switch -->
+    <!-- Clean 4-Pillar Academic Hub (Strictly Separated Categories for Selected Branch x Sem) -->
     <div class="space-y-2.5">
         <div class="flex items-center justify-between px-1">
-            <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">BEU All 6 B.Tech Branches</h2>
-            <a href="syllabus.php" class="text-[11px] font-bold text-cyan-300 hover:underline">Full Curriculum <i class="fas fa-chevron-right text-[9px]"></i></a>
+            <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">
+                <?php echo htmlspecialchars($active_meta['short']); ?> &bull; Sem <?php echo $disp_sem; ?> Library<?php echo $disp_sem <= 2 ? ' (Includes 1st Yr Common)' : ''; ?>
+            </h2>
+            <a href="syllabus.php?mode=official_pdfs" class="text-[11px] font-bold text-cyan-300 hover:underline">All 34 Branches <i class="fas fa-chevron-right text-[9px]"></i></a>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            <?php foreach ($branches as $bKey => $bMeta): ?>
-                <a href="syllabus.php?branch=<?php echo urlencode($bKey); ?>&sem=<?php echo $disp_sem; ?>"
-                   class="glass-panel rounded-2xl p-3 text-center hover:border-cyan-400/45 hover:-translate-y-0.5 transition group min-w-0">
-                    <div class="w-10 h-10 mx-auto rounded-xl bg-gradient-to-br <?php echo htmlspecialchars($bMeta['color']); ?> flex items-center justify-center text-white keep-white text-sm shadow-md mb-2 group-hover:scale-110 transition">
-                        <i class="fas <?php echo htmlspecialchars($bMeta['icon']); ?>"></i>
-                    </div>
-                    <span class="text-xs font-extrabold text-white block truncate"><?php echo htmlspecialchars($bMeta['short']); ?></span>
-                    <span class="text-[9px] text-slate-400 font-semibold">Sem 1-8</span>
-                </a>
-            <?php endforeach; ?>
-        </div>
-    </div>
 
-    <!-- Bento BEU Student Hub Grid (Strictly Separated Categories) -->
-    <div class="space-y-2.5">
-        <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300 px-1">BEU Smart Academic Hub</h2>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
-            <a href="organizers.php?doc_type=pyq&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-indigo-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-file-alt"></i>
-                </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">PYQ Papers</h3>
-                    <p class="text-[10px] text-slate-400 truncate">Past Exam Qs</p>
-                </div>
-            </a>
-
-            <a href="organizers.php?doc_type=organizer&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-amber-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-check-double"></i>
-                </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">Organizers</h3>
-                    <p class="text-[10px] text-slate-400 truncate">Solved Banks</p>
-                </div>
-            </a>
-
-            <a href="notes.php?doc_type=notes&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-pink-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-pink-500/20 border border-pink-400/30 text-pink-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-sticky-note"></i>
-                </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">Handwritten Notes</h3>
-                    <p class="text-[10px] text-slate-400 truncate">Unit Study PDFs</p>
-                </div>
-            </a>
-
-            <a href="notes.php?doc_type=book&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-orange-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-orange-500/20 border border-orange-400/30 text-orange-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-book"></i>
-                </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">Books Library</h3>
-                    <p class="text-[10px] text-slate-400 truncate">Textbooks</p>
-                </div>
-            </a>
-
-            <a href="syllabus.php?mode=official_pdfs" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-cyan-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center shrink-0">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <a href="syllabus.php?branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-4 hover:border-violet-400/45 transition space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-violet-500/20 text-violet-300 flex items-center justify-center text-base">
                     <i class="fas fa-book-open"></i>
                 </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">34-Branch Syllabus</h3>
-                    <p class="text-[10px] text-slate-400 truncate">Official Sem 1-8 PDFs</p>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-white">BEU Syllabus</h3>
+                    <p class="text-[11px] text-slate-400">AKU &amp; NEP 3-Era Units</p>
                 </div>
             </a>
 
-            <a href="results.php" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-emerald-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-calculator"></i>
+            <a href="organizers.php?doc_type=pyq&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-4 hover:border-indigo-400/45 transition space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-base">
+                    <i class="fas fa-file-alt"></i>
                 </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">CGPA &amp; Results</h3>
-                    <p class="text-[10px] text-slate-400 truncate">6 BEU Tools + Live</p>
-                </div>
-            </a>
-
-            <a href="notices.php?tab=calendar" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-rose-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-calendar-check"></i>
-                </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">Calendar &amp; Notices</h3>
-                    <p class="text-[10px] text-slate-400 truncate">Holidays + Auto Sync</p>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-white">PYQ Papers</h3>
+                    <p class="text-[11px] text-slate-400"><?php echo $cnt_pyq; ?> Past Question PDFs</p>
                 </div>
             </a>
 
-            <a href="mycourses.php" class="glass-panel rounded-2xl p-3.5 sm:p-4 flex items-center gap-2.5 sm:gap-3 hover:border-violet-400/40 transition min-w-0">
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center shrink-0">
-                    <i class="fas fa-award"></i>
+            <a href="organizers.php?doc_type=organizer&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-4 hover:border-amber-400/45 transition space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-base">
+                    <i class="fas fa-check-double"></i>
                 </div>
-                <div class="min-w-0">
-                    <h3 class="text-xs font-extrabold text-white truncate">My Batches &amp; Certs</h3>
-                    <p class="text-[10px] text-slate-400 truncate">QR Verified</p>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-white">Organizers</h3>
+                    <p class="text-[11px] text-slate-400"><?php echo $cnt_org; ?> Solved Banks</p>
+                </div>
+            </a>
+
+            <a href="notes.php?doc_type=notes&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="glass-panel rounded-2xl p-4 hover:border-emerald-400/45 transition space-y-2">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-base">
+                    <i class="fas fa-sticky-note"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-white">Notes &amp; Books</h3>
+                    <p class="text-[11px] text-slate-400"><?php echo ($cnt_notes + $cnt_books); ?> Handwritten &amp; Texts</p>
                 </div>
             </a>
         </div>
     </div>
 
-    <?php
-    $tg_home = trim($settings['telegram_url'] ?? '') ?: 'https://t.me/beubihar';
-    $wa_home = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/';
-    ?>
-    <!-- BEU Community Strip -->
-    <div class="glass-panel rounded-3xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-cyan-400/25">
-        <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500/25 to-emerald-500/25 border border-white/15 flex items-center justify-center text-cyan-300 shrink-0">
-                <i class="fas fa-users"></i>
+    <!-- Clean Campus Tools Bar (Chat, Results/CGPA, Live Notices/Holidays) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <a href="chat.php" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/45 transition">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white keep-white flex items-center justify-center shrink-0">
+                <i class="fas fa-comments"></i>
             </div>
             <div class="min-w-0">
-                <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Join BEU Bihar Student Community</h3>
-                <p class="text-[10px] sm:text-[11px] text-slate-400 truncate">Instant Exam Alerts, PYQ PDFs, 2026 Holidays &amp; Result Links</p>
+                <h3 class="text-xs font-extrabold text-white">BEU Connect Chat</h3>
+                <p class="text-[10px] text-slate-400 truncate">Groups, Friends &amp; Study Docs</p>
             </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-            <a href="<?php echo htmlspecialchars($tg_home); ?>" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 text-xs font-extrabold hover:bg-sky-500/30 transition">
-                <i class="fab fa-telegram-plane mr-1"></i> Telegram
-            </a>
-            <a href="<?php echo htmlspecialchars($wa_home); ?>" target="_blank" rel="noopener noreferrer" class="flex-1 sm:flex-initial text-center px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-xs font-extrabold hover:bg-emerald-500/30 transition">
-                <i class="fab fa-whatsapp mr-1"></i> WhatsApp
-            </a>
-        </div>
+        </a>
+
+        <a href="results.php" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:border-amber-400/45 transition">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+                <i class="fas fa-calculator"></i>
+            </div>
+            <div class="min-w-0">
+                <h3 class="text-xs font-extrabold text-white">CGPA &amp; Live Results</h3>
+                <p class="text-[10px] text-slate-400 truncate">SGPA Calculator + Official Link</p>
+            </div>
+        </a>
+
+        <a href="notices.php" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:border-rose-400/45 transition">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center shrink-0">
+                <i class="fas fa-bullhorn"></i>
+            </div>
+            <div class="min-w-0">
+                <h3 class="text-xs font-extrabold text-white">BEU Notices &amp; Holidays</h3>
+                <p class="text-[10px] text-slate-400 truncate">Live 2026 Exam Calendar</p>
+            </div>
+        </a>
     </div>
 
-    <!-- Latest Courses Horizontal Rail -->
+    <!-- Curated Video Batches (Only Real Video Courses) -->
+    <?php if (!empty($featured_courses)): ?>
     <div class="space-y-3">
         <div class="flex items-center justify-between px-1">
-            <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">Latest BEU Batches</h2>
+            <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">Video Courses &amp; Full Packs</h2>
             <a href="course.php" class="text-[11px] font-bold text-cyan-300 hover:underline">View All <i class="fas fa-chevron-right text-[9px]"></i></a>
         </div>
-        <div class="w-full max-w-full min-w-0 flex gap-3.5 overflow-x-auto no-scrollbar pb-2">
-            <?php foreach ($latest_courses as $c):
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <?php foreach ($featured_courses as $c):
                 $cid = (int)$c['id'];
                 $price = (float)($c['price'] ?? 0);
-                $mrp = (float)($c['mrp'] ?? 0);
                 $isEnrolled = in_array($cid, $enrolled_ids, true);
                 $img = trim($c['image'] ?? '');
             ?>
-                <div class="w-[78%] sm:w-64 shrink-0 glass-panel rounded-3xl overflow-hidden flex flex-col justify-between group">
+                <div class="glass-panel rounded-2xl overflow-hidden flex flex-col justify-between hover:border-cyan-400/40 transition">
                     <a href="course_detail.php?id=<?php echo $cid; ?>" class="block">
-                        <div class="h-32 bg-slate-900/70 relative overflow-hidden">
+                        <div class="h-32 bg-slate-900/60 relative overflow-hidden">
                             <?php if ($img !== '' && file_exists(__DIR__ . '/uploads/' . $img)): ?>
-                                <img src="uploads/<?php echo htmlspecialchars($img); ?>" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                                <img src="uploads/<?php echo htmlspecialchars($img); ?>" alt="" class="w-full h-full object-cover">
                             <?php else: ?>
-                                <div class="w-full h-full bg-gradient-to-br from-cyan-500/25 via-indigo-600/30 to-violet-600/35 flex items-center justify-center">
-                                    <i class="fas fa-laptop-code text-3xl text-cyan-300/60"></i>
+                                <div class="w-full h-full bg-gradient-to-br from-cyan-500/25 via-indigo-600/30 to-violet-700/35 flex items-center justify-center">
+                                    <i class="fas fa-graduation-cap text-3xl text-cyan-300/70"></i>
                                 </div>
                             <?php endif; ?>
-                            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full glass-panel-strong text-[9px] font-extrabold uppercase tracking-wider text-cyan-300">
-                                <?php echo htmlspecialchars($c['category'] ?? 'BEU B.Tech'); ?>
+                            <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full glass-panel-strong text-[9px] font-extrabold uppercase text-cyan-300">
+                                <?php echo htmlspecialchars($c['category'] ?? 'BEU'); ?>
                             </span>
                         </div>
-                        <div class="p-3.5 space-y-1.5">
-                            <h3 class="text-xs font-extrabold text-white line-clamp-2 min-h-[32px] leading-snug"><?php echo htmlspecialchars($c['title']); ?></h3>
+                        <div class="p-3.5">
+                            <h3 class="text-xs sm:text-sm font-extrabold text-white line-clamp-2"><?php echo htmlspecialchars($c['title']); ?></h3>
                         </div>
                     </a>
-                    <div class="px-3.5 pb-3.5 flex items-center justify-between gap-2">
-                        <div>
-                            <span class="text-sm font-black text-white"><?php echo $price <= 0 ? 'FREE' : '₹' . number_format($price); ?></span>
-                            <?php if ($mrp > $price): ?>
-                                <span class="text-[10px] text-slate-400 line-through ml-1">₹<?php echo number_format($mrp); ?></span>
-                            <?php endif; ?>
-                        </div>
+                    <div class="px-3.5 pb-3.5 pt-2 flex items-center justify-between border-t border-white/10">
+                        <span class="text-sm font-black text-white"><?php echo $price <= 0 ? 'FREE' : '₹' . number_format($price); ?></span>
                         <?php if ($isEnrolled): ?>
-                            <a href="watch.php?course_id=<?php echo $cid; ?>" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-extrabold uppercase">Watch</a>
+                            <a href="watch.php?course_id=<?php echo $cid; ?>" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase">Open</a>
                         <?php else: ?>
-                            <a href="buy.php?course_id=<?php echo $cid; ?>" class="btn-glow px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase"><?php echo $price <= 0 ? 'Enroll' : 'Buy'; ?></a>
+                            <a href="buy.php?course_id=<?php echo $cid; ?>" class="btn-glow px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase"><?php echo $price <= 0 ? 'Enroll' : 'Unlock'; ?></a>
                         <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>
         </div>
     </div>
-
-    <!-- Popular Courses Grid -->
-    <div class="space-y-3">
-        <div class="flex items-center justify-between px-1">
-            <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">Recommended For You</h2>
-            <a href="course.php?sort=popular" class="text-[11px] font-bold text-cyan-300 hover:underline">Browse Catalog</a>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-            <?php foreach ($popular_courses as $c):
-                $cid = (int)$c['id'];
-                $price = (float)($c['price'] ?? 0);
-                $mrp = (float)($c['mrp'] ?? 0);
-                $isEnrolled = in_array($cid, $enrolled_ids, true);
-                $img = trim($c['image'] ?? '');
-            ?>
-                <div class="glass-panel rounded-3xl overflow-hidden flex flex-col justify-between hover:border-cyan-400/40 transition">
-                    <a href="course_detail.php?id=<?php echo $cid; ?>" class="flex sm:block items-center">
-                        <div class="w-28 h-24 sm:w-full sm:h-36 shrink-0 bg-slate-900/70 relative overflow-hidden">
-                            <?php if ($img !== '' && file_exists(__DIR__ . '/uploads/' . $img)): ?>
-                                <img src="uploads/<?php echo htmlspecialchars($img); ?>" alt="" class="w-full h-full object-cover">
-                            <?php else: ?>
-                                <div class="w-full h-full bg-gradient-to-br from-indigo-600/30 to-cyan-500/25 flex items-center justify-center">
-                                    <i class="fas fa-graduation-cap text-2xl text-indigo-300/70"></i>
-                                </div>
-                            <?php endif; ?>
-                        </div>
-                        <div class="p-3.5 flex-1 min-w-0">
-                            <span class="text-[9px] font-extrabold uppercase tracking-widest text-cyan-300"><?php echo htmlspecialchars($c['category'] ?? 'BEU'); ?></span>
-                            <h3 class="text-xs sm:text-sm font-extrabold text-white line-clamp-2 mt-0.5"><?php echo htmlspecialchars($c['title']); ?></h3>
-                        </div>
-                    </a>
-                    <div class="px-3.5 pb-3.5 pt-1 flex items-center justify-between border-t border-white/10">
-                        <div>
-                            <span class="text-sm font-black text-white"><?php echo $price <= 0 ? 'FREE' : '₹' . number_format($price); ?></span>
-                            <?php if ($mrp > $price): ?>
-                                <span class="text-[10px] text-slate-400 line-through ml-1">₹<?php echo number_format($mrp); ?></span>
-                            <?php endif; ?>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <a href="course_detail.php?id=<?php echo $cid; ?>" class="glass-pill px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-slate-200 hover:bg-white/15">Details</a>
-                            <?php if ($isEnrolled): ?>
-                                <a href="watch.php?course_id=<?php echo $cid; ?>" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[10px] font-extrabold uppercase">Open</a>
-                            <?php else: ?>
-                                <a href="buy.php?course_id=<?php echo $cid; ?>" class="btn-glow px-3 py-1.5 rounded-xl text-[10px] font-extrabold uppercase"><?php echo $price <= 0 ? 'Enroll' : 'Buy Now'; ?></a>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
+    <?php endif; ?>
 </div>
+
+<script>
+// Silent background BEU auto-fetch trigger (max once every 45 mins per browser, throttled server-side too)
+(function() {
+    try {
+        var k = 'beu_autofetch_ping';
+        var last = parseInt(localStorage.getItem(k) || '0', 10);
+        if (Date.now() - last > 45 * 60 * 1000) {
+            localStorage.setItem(k, String(Date.now()));
+            fetch('api/cron_autofetch.php?auto=1').catch(function(){});
+        }
+    } catch (e) {}
+})();
+</script>
 
 <?php require_once __DIR__ . '/common/bottom.php'; ?>

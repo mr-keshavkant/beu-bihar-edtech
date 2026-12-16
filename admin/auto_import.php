@@ -1,7 +1,17 @@
 <?php
 // /admin/auto_import.php — Multi-Site BEU Scraper, Topic Web/Drive Finder, Universal Site Extractor & Bulk Link Auto-Organizer
 require_once __DIR__ . '/common/header.php';
-require_once __DIR__ . '/../common/beu_auto_importer.php';
+require_once __DIR__ . '/../common/beu_crawler.php';
+
+if (($_GET['download'] ?? '') === 'json_backup') {
+    $dump = generate_beu_full_json_backup($db);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Content-Disposition: attachment; filename="beu_bihar_db_backup_' . date('Y-m-d_Hi') . '.json"');
+    echo json_encode($dump, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+$af_cfg = get_autofetch_settings($db);
 
 $success_msg = '';
 $error_msg = '';
@@ -24,7 +34,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->beginTransaction();
                 $rc = reclassify_existing_library_items($db, true);
                 $db->commit();
-                $success_msg = "Audited, Renamed & Separated Library: {$rc['reclassified_organizers']} PYQs/Organizers normalized, {$rc['reclassified_notes']} Notes/Books updated, {$rc['duplicates_removed']} duplicates removed, {$rc['synced_to_paid_courses']} matched resources linked to Paid Courses!";
+                $success_msg = "Audited, Renamed & Separated Library: {$rc['reclassified_organizers']} library files normalized, {$rc['reclassified_notes']} course notes updated, {$rc['duplicates_removed']} duplicates removed!";
+            } elseif ($action === 'purge_clutter') {
+                $active_tab = 'scraper';
+                $pg = purge_auto_study_hub_clutter($db);
+                $success_msg = "Purged Spam Clutter: removed {$pg['courses_removed']} auto-generated Study Hub courses and {$pg['notes_removed']} mismatched note links cleanly (Paid/Manual courses untouched!).";
+            } elseif ($action === 'save_autofetch_cfg' || $action === 'run_autofetch_now') {
+                $active_tab = 'autofetch';
+                $srcs = $_POST['af_sources'] ?? ['beubihar_org', 'beubihar_in', 'github_pyq', 'github_syllabus', 'curated'];
+                $clean_srcs = array_map(fn($s) => preg_replace('/[^a-z0-9_]/', '', (string)$s), (array)$srcs);
+                save_bot_automation_config($db, [
+                    'autofetch_enabled' => !empty($_POST['autofetch_enabled']) ? '1' : '0',
+                    'autofetch_interval_mins' => (string)max(15, intval($_POST['autofetch_interval_mins'] ?? 60)),
+                    'autofetch_sources' => implode(',', array_filter($clean_srcs)),
+                    'autofetch_drive_folders' => trim((string)($_POST['autofetch_drive_folders'] ?? '')),
+                    'autofetch_custom_sites' => trim((string)($_POST['autofetch_custom_sites'] ?? ''))
+                ]);
+                if ($action === 'run_autofetch_now') {
+                    $run = run_beu_autofetch_cycle($db, true);
+                    $success_msg = 'Auto-Fetch Engine Complete: ' . ($run['summary'] ?? 'Done!');
+                } else {
+                    $success_msg = 'Auto-Fetch & Storage Vault configuration saved!';
+                }
+                $af_cfg = get_autofetch_settings($db);
             } elseif ($action === 'run_web_scraper') {
                 $active_tab = 'scraper';
                 $inc_beubihar = !empty($_POST['src_beubihar']);
@@ -204,7 +236,9 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
             <h1 class="text-xl font-black text-slate-900">BEU Smart Scraper, Topic Drive Finder &amp; Auto-Organizer</h1>
             <p class="text-xs text-slate-500">Scrape any website's Google Drive links, search open Drive/GitHub/Archive resources by topic (e.g. <em>Thermodynamics</em>), or rename &amp; separate your full library automatically.</p>
         </div>
-        <div class="flex gap-2 shrink-0">
+        <div class="flex flex-wrap gap-2 shrink-0">
+            <a href="auto_import.php?download=json_backup" class="px-3.5 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-black uppercase"><i class="fas fa-download mr-1"></i> Backup DB JSON</a>
+            <a href="chat_control.php" class="px-3.5 py-2 bg-violet-50 border border-violet-200 text-violet-700 rounded-xl text-xs font-black uppercase"><i class="fas fa-comments mr-1"></i> Chat Controls</a>
             <a href="broadcast.php" class="px-3.5 py-2 bg-sky-50 border border-sky-200 text-sky-700 rounded-xl text-xs font-black uppercase"><i class="fab fa-telegram-plane mr-1"></i> Bot &amp; Broadcast</a>
             <a href="index.php" class="px-3.5 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold uppercase"><i class="fas fa-arrow-left mr-1"></i> Dashboard</a>
         </div>
@@ -243,18 +277,21 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
     <?php endforeach; ?>
 
     <!-- Mode Switcher Tabs -->
-    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
         <button type="button" onclick="switchAutoTab('scraper')" id="tabbtn_scraper" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='scraper' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-spider mr-1"></i> BEU Scraper &amp; Rename
+            <i class="fas fa-spider mr-1"></i> BEU Scraper
+        </button>
+        <button type="button" onclick="switchAutoTab('autofetch')" id="tabbtn_autofetch" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='autofetch' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
+            <i class="fas fa-sync-alt mr-1"></i> Auto-Fetch &amp; Vault
         </button>
         <button type="button" onclick="switchAutoTab('topic')" id="tabbtn_topic" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='topic' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-search mr-1"></i> Topic Drive Finder
+            <i class="fas fa-search mr-1"></i> Topic Finder
         </button>
         <button type="button" onclick="switchAutoTab('site')" id="tabbtn_site" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='site' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-globe mr-1"></i> Any-Site Extractor
+            <i class="fas fa-globe mr-1"></i> Any-Site URL
         </button>
         <button type="button" onclick="switchAutoTab('drive')" id="tabbtn_drive" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='drive' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fab fa-google-drive mr-1"></i> Folder &amp; Bulk Paste
+            <i class="fab fa-google-drive mr-1"></i> Drive &amp; Bulk
         </button>
     </div>
 
@@ -304,6 +341,87 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
                 <p class="text-amber-800 mt-0.5">Resolves generic titles via Google Drive, removes duplicates, separates <strong>Syllabus / PYQ / Organizer / Handwritten Notes / Books</strong>, and syncs to Paid Courses.</p>
             </div>
             <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Clean &amp; Re-Organize DB</button>
+        </form>
+
+        <form method="POST" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="action" value="purge_clutter">
+            <div class="text-xs">
+                <strong class="text-rose-900 font-black uppercase">Purge Duplicate Auto-Created "Study Hub" Course Spam</strong>
+                <p class="text-rose-800 mt-0.5">Removes auto-spam free Study Hub cards from Courses Catalog &amp; cleans mixed PYQ rows out of Course Notes. Paid/Manual Courses stay 100% safe.</p>
+            </div>
+            <button type="submit" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase shrink-0"><i class="fas fa-trash-alt mr-1"></i> Clean Clutter</button>
+        </form>
+    </div>
+
+    <!-- TAB 5: Continuous Auto-Fetch & Google Drive Vault Storage -->
+    <?php
+    $en_srcs = explode(',', $af_cfg['autofetch_sources']);
+    $af_cron_url = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'beu-bihar-app.vercel.app') . '/api/cron_autofetch.php?secret=' . urlencode(get_bot_automation_config($db)['cron_secret']) . '&force=1';
+    ?>
+    <div id="pane_autofetch" class="space-y-4 <?php echo $active_tab==='autofetch' ? '' : 'hidden'; ?>">
+        <form method="POST" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+            <?php echo csrf_field(); ?>
+            <input type="hidden" name="active_tab" value="autofetch">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Always-Fresh Multi-Site Auto-Fetch &amp; Drive Vault</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Automatically crawls BEU sites &amp; your Google Drive backup folders, deduplicates, and organizes PDFs strictly by Branch &times; Semester.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-black">Last: <?php echo htmlspecialchars($af_cfg['last_autofetch_summary']); ?></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 font-bold cursor-pointer">
+                    <input type="checkbox" name="autofetch_enabled" value="1" <?php echo $af_cfg['autofetch_enabled'] === '1' ? 'checked' : ''; ?> class="accent-indigo-600">
+                    Enable Silent Background Auto-Refresh
+                </label>
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-700">Refresh Interval (Minutes):</span>
+                    <input type="number" name="autofetch_interval_mins" min="15" max="1440" value="<?php echo intval($af_cfg['autofetch_interval_mins']); ?>" class="w-24 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-black">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-black uppercase text-slate-500 mb-2">Active BEU Crawler Sources</label>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                    <?php
+                    $all_src_opts = [
+                        'beubihar_org' => 'beubihar.org.in',
+                        'beubihar_in' => 'beubihar.in (WP)',
+                        'github_pyq' => 'BEU-PYQ-App',
+                        'github_syllabus' => '34-Branch Syllabus',
+                        'curated' => 'BEU/AKU Curated'
+                    ];
+                    foreach ($all_src_opts as $sk => $sl): ?>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold cursor-pointer">
+                            <input type="checkbox" name="af_sources[]" value="<?php echo $sk; ?>" <?php echo in_array($sk, $en_srcs, true) ? 'checked' : ''; ?> class="accent-indigo-600">
+                            <span><?php echo htmlspecialchars($sl); ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Google Drive Storage Folders (1 per line — optionally <code>BRANCH|SEM|URL</code>)</label>
+                    <textarea name="autofetch_drive_folders" rows="4" placeholder="CSE|3|https://drive.google.com/drive/folders/YOUR_FOLDER_ID&#10;https://drive.google.com/drive/folders/MASTER_VAULT_ID" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_drive_folders']); ?></textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Additional Custom BEU Websites to Crawl (1 URL per line)</label>
+                    <textarea name="autofetch_custom_sites" rows="4" placeholder="https://www.beuzone.in/&#10;https://www.akubihar.com/" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_custom_sites']); ?></textarea>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs space-y-1">
+                <p class="font-black text-indigo-900">100% Free Automated Cron URL (for cron-job.org every 1–6 hours):</p>
+                <input type="text" readonly value="<?php echo htmlspecialchars($af_cron_url); ?>" onclick="this.select()" class="w-full bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-indigo-800">
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" name="action" value="save_autofetch_cfg" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase">Save Vault Settings</button>
+                <button type="submit" name="action" value="run_autofetch_now" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase"><i class="fas fa-sync-alt mr-1.5"></i> Run Auto-Fetch Now</button>
+            </div>
         </form>
     </div>
 
@@ -496,7 +614,7 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
 
 <script>
 function switchAutoTab(tab) {
-    ['scraper', 'topic', 'site', 'drive'].forEach(t => {
+    ['scraper', 'autofetch', 'topic', 'site', 'drive'].forEach(t => {
         document.getElementById('pane_' + t).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('tabbtn_' + t);
         if (t === tab) {

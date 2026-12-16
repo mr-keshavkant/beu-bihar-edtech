@@ -786,6 +786,15 @@ function auto_import_items_to_db(
     bool $mark_free_preview = true
 ): array {
     ensure_beu_library_schema($db);
+    try {
+        if (DB_TYPE === 'sqlite') {
+            $cols = array_column($db->query("PRAGMA table_info(organizers_db)")->fetchAll(), 'name');
+            if (!in_array('source_site', $cols, true)) $db->exec("ALTER TABLE organizers_db ADD COLUMN source_site TEXT DEFAULT ''");
+        } else {
+            $cols = array_column($db->query("SHOW COLUMNS FROM organizers_db")->fetchAll(), 'Field');
+            if (!in_array('source_site', $cols, true)) $db->exec("ALTER TABLE organizers_db ADD COLUMN source_site VARCHAR(120) DEFAULT ''");
+        }
+    } catch (Exception $e) {}
 
     $stats = [
         'imported_syllabus' => 0,
@@ -867,7 +876,7 @@ function auto_import_items_to_db(
         return $chid;
     };
 
-    $ins_org = $db->prepare("INSERT INTO organizers_db (branch, semester, subject, title, paper_year, file_url, doc_category) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    $ins_org = $db->prepare("INSERT INTO organizers_db (branch, semester, subject, title, paper_year, file_url, doc_category, source_site) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     $ins_note = $db->prepare("INSERT INTO notes (chapter_id, title, filename, pdf_url, is_free_preview, doc_category) VALUES (?, ?, 'LINKED', ?, ?, ?)");
     $ins_vid = $db->prepare("INSERT INTO videos (chapter_id, title, filename, video_url, is_free_preview) VALUES (?, ?, 'LINKED', ?, ?)");
 
@@ -886,8 +895,10 @@ function auto_import_items_to_db(
         $sem = max(1, min(8, intval($item['semester'] ?? 1)));
         $type = strtolower((string)($item['type'] ?? 'organizer'));
         if ($type === 'note') $type = 'notes';
+        if (!in_array($type, ['syllabus', 'pyq', 'organizer', 'notes', 'book', 'video'], true)) $type = 'organizer';
         $subject = trim((string)($item['subject'] ?? ''));
         $year = trim((string)($item['paper_year'] ?? '2019-2025'));
+        $src_site = trim((string)($item['source'] ?? 'BEU Crawler'));
         $title = beu_clean_human_title((string)($item['title'] ?? ''), $branch, $sem, $type, $year, $subject);
         $free_flag = $mark_free_preview ? 1 : 0;
         $stats['total_processed']++;
@@ -895,7 +906,6 @@ function auto_import_items_to_db(
 
         if ($type === 'video') {
             $target_courses = find_matching_courses_for_item($all_courses, $branch, $sem, $subject, $title);
-            if (empty($target_courses)) $target_courses = [$get_or_create_study_hub($branch, $sem)];
             foreach ($target_courses as $tcid) {
                 if (!isset($existing_course_videos[$tcid . '|' . $url])) {
                     $chid = $get_or_create_chapter($tcid, "Sem $sem Video Lectures");
@@ -906,28 +916,34 @@ function auto_import_items_to_db(
                 }
             }
         } else {
-            if (in_array($type, ['pyq', 'organizer', 'syllabus'], true)) {
-                if (!isset($existing_orgs[$url])) {
-                    $ins_org->execute([$branch, $sem, $subject ?: $title, $title, $year, $url, $type]);
-                    $existing_orgs[$url] = true;
-                    if ($type === 'syllabus') $stats['imported_syllabus']++;
-                    elseif ($type === 'pyq') $stats['imported_pyqs']++;
-                    else $stats['imported_organizers']++;
-                    $did_something = true;
-                }
+            // Store ALL 5 clean library PDF categories in `organizers_db` strictly by Branch x Sem x Category (zero course spam!)
+            if (!isset($existing_orgs[$url])) {
+                $ins_org->execute([$branch, $sem, $subject ?: $title, $title, $year, $url, $type, $src_site]);
+                $existing_orgs[$url] = true;
+                if ($type === 'syllabus') $stats['imported_syllabus']++;
+                elseif ($type === 'pyq') $stats['imported_pyqs']++;
+                elseif ($type === 'notes') $stats['imported_notes']++;
+                elseif ($type === 'book') $stats['imported_books']++;
+                else $stats['imported_organizers']++;
+                $did_something = true;
             }
 
-            if ($sync_to_courses || $type === 'notes' || $type === 'book') {
+            // Only attach to EXISTING real Admin-created courses (never auto-create spam Study Hub courses)
+            if ($sync_to_courses) {
                 $matched = find_matching_courses_for_item($all_courses, $branch, $sem, $subject, $title);
-                if (empty($matched)) $matched = [$get_or_create_study_hub($branch, $sem)];
                 $chap_label = $cat_chap_titles[$type] ?? 'Study Material PDFs';
                 foreach ($matched as $tcid) {
+                    $is_spam = false;
+                    foreach ($all_courses as $c) {
+                        if ((int)$c['id'] === $tcid && floatval($c['price'] ?? 0) <= 0 && stripos($c['title'] ?? '', 'Study Hub & PYQ Pack') !== false) {
+                            $is_spam = true;
+                        }
+                    }
+                    if ($is_spam) continue;
                     if (!isset($existing_course_notes[$tcid . '|' . $url])) {
                         $chid = $get_or_create_chapter($tcid, $chap_label);
                         $ins_note->execute([$chid, $title, $url, $free_flag, $type]);
                         $existing_course_notes[$tcid . '|' . $url] = true;
-                        if ($type === 'notes') $stats['imported_notes']++;
-                        elseif ($type === 'book') $stats['imported_books']++;
                         foreach ($all_courses as $c) {
                             if ((int)$c['id'] === $tcid && floatval($c['price'] ?? 0) > 0) $stats['paid_course_links']++;
                         }
@@ -949,6 +965,15 @@ function auto_import_items_to_db(
  */
 function reclassify_existing_library_items(PDO $db, bool $resolve_drive_names = true): array {
     ensure_beu_library_schema($db);
+    try {
+        if (DB_TYPE === 'sqlite') {
+            $cols = array_column($db->query("PRAGMA table_info(organizers_db)")->fetchAll(), 'name');
+            if (!in_array('source_site', $cols, true)) $db->exec("ALTER TABLE organizers_db ADD COLUMN source_site TEXT DEFAULT ''");
+        } else {
+            $cols = array_column($db->query("SHOW COLUMNS FROM organizers_db")->fetchAll(), 'Field');
+            if (!in_array('source_site', $cols, true)) $db->exec("ALTER TABLE organizers_db ADD COLUMN source_site VARCHAR(120) DEFAULT ''");
+        }
+    } catch (Exception $e) {}
     $renamed_orgs = 0;
     $renamed_notes = 0;
     $removed_dups = 0;
@@ -1000,7 +1025,7 @@ function reclassify_existing_library_items(PDO $db, bool $resolve_drive_names = 
         }
 
         $cls = classify_beu_resource($src_title, $u, $cats_hint, 'AUTO', 0, 'auto', true);
-        $cat = in_array($cls['type'], ['pyq', 'organizer', 'syllabus'], true) ? $cls['type'] : 'organizer';
+        $cat = in_array($cls['type'], ['pyq', 'organizer', 'syllabus', 'notes', 'book'], true) ? $cls['type'] : 'organizer';
         if ($o['title'] !== $cls['title'] || $o['branch'] !== $cls['branch'] || (int)$o['semester'] !== $cls['semester'] || ($o['doc_category'] ?? '') !== $cat) {
             $up_org->execute([$cls['branch'], $cls['semester'], $cls['subject'], $cls['title'], $cat, $o['id']]);
             $renamed_orgs++;

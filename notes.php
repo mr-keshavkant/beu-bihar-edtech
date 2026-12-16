@@ -49,42 +49,57 @@ try {
         }
     }
 
-    $notes_count = (int)$db->query("SELECT COUNT(*) FROM notes WHERE doc_category = 'notes' AND is_free_preview = 1")->fetchColumn();
-    $books_count = (int)$db->query("SELECT COUNT(*) FROM notes WHERE doc_category = 'book' AND is_free_preview = 1")->fetchColumn();
+    $notes_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'notes'")->fetchColumn()
+        + (int)$db->query("SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id JOIN courses c ON c.id = ch.course_id WHERE n.doc_category = 'notes' AND n.is_free_preview = 1 AND c.title NOT LIKE '%Study Hub & PYQ Pack%'")->fetchColumn();
+    $books_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'book'")->fetchColumn()
+        + (int)$db->query("SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id JOIN courses c ON c.id = ch.course_id WHERE n.doc_category = 'book' AND n.is_free_preview = 1 AND c.title NOT LIKE '%Study Hub & PYQ Pack%'")->fetchColumn();
 
+    $seen_urls = [];
+    // 1. Primary strictly classified Library Notes / Books from organizers_db
+    if ($selected_sem <= 2) {
+        $lib_stmt = $db->prepare("SELECT id, branch, semester, subject, title, paper_year, file_url, doc_category FROM organizers_db WHERE doc_category = ? AND semester = ? AND (branch = ? OR branch = 'CSE') ORDER BY (branch = ?) DESC, id DESC");
+        $lib_stmt->execute([$doc_type, $selected_sem, $selected_branch, $selected_branch]);
+    } else {
+        $lib_stmt = $db->prepare("SELECT id, branch, semester, subject, title, paper_year, file_url, doc_category FROM organizers_db WHERE doc_category = ? AND semester = ? AND branch = ? ORDER BY id DESC");
+        $lib_stmt->execute([$doc_type, $selected_sem, $selected_branch]);
+    }
+    foreach ($lib_stmt->fetchAll() as $lr) {
+        $u = trim((string)$lr['file_url']);
+        if ($u === '' || isset($seen_urls[$u])) continue;
+        $seen_urls[$u] = true;
+        $filtered_docs[] = [
+            'is_library' => true,
+            'file_url' => $u,
+            'title' => $lr['title'],
+            'course_title' => ($lr['branch'] !== $selected_branch && $selected_sem <= 2) ? '1st Year Common (BEU)' : ($lr['branch'] . ' • Sem ' . $lr['semester'] . ' Library')
+        ];
+    }
+
+    // 2. Real Admin Video Course attached Notes / Books matching strict Branch & Sem
     $nstmt = $db->prepare("
         SELECT n.*, c.title AS course_title, c.category, ch.course_id
         FROM notes n
         JOIN chapters ch ON ch.id = n.chapter_id
         JOIN courses c ON c.id = ch.course_id
-        WHERE n.is_free_preview = 1 AND n.doc_category = ?
+        WHERE n.is_free_preview = 1 AND n.doc_category = ? AND c.title NOT LIKE '%Study Hub & PYQ Pack%'
         ORDER BY n.id DESC
     ");
     $nstmt->execute([$doc_type]);
-    $raw_docs = $nstmt->fetchAll();
-
-    // Strictly keep only items matching Selected Branch (and Semester when detected)
-    $bLower = strtolower($selected_branch);
-    $subj_keywords = array_map(fn($s) => strtolower(substr($s['name'], 0, 8)), $subjects);
-    foreach ($raw_docs as $d) {
+    foreach ($nstmt->fetchAll() as $d) {
+        $u = trim((string)($d['pdf_url'] ?? $d['filename'] ?? ''));
+        if ($u !== '' && isset($seen_urls[$u])) continue;
         $hay = strtolower(($d['title'] ?? '') . ' ' . ($d['course_title'] ?? '') . ' ' . ($d['category'] ?? ''));
         $branch_ok = false;
-        if ($selected_branch === 'CSE' && preg_match('/\bcse\b|computer|dsa|programming|pps|bee|math|english/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'CE' && preg_match('/\bce\b|civil|som|fluid|survey|bee|math/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'ME' && preg_match('/\bme\b|mechanical|thermo|manufacturing|kom|bee|pps|math/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'EE' && preg_match('/\bee\b|electrical|bee|circuit|power|math/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'ECE' && preg_match('/\bece\b|electronics|vlsi|signal|bee|math/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'AI/ML' && preg_match('/\bai\b|ml\b|cse|dsa|python|math/', $hay)) $branch_ok = true;
-
-        foreach ($subj_keywords as $sk) {
-            if ($sk !== '' && strpos($hay, $sk) !== false) $branch_ok = true;
-        }
+        if ($selected_branch === 'CSE' && preg_match('/\bcse\b|computer|dsa/', $hay)) $branch_ok = true;
+        elseif ($selected_branch === 'CE' && preg_match('/\bce\b|\bcivil\b/', $hay)) $branch_ok = true;
+        elseif ($selected_branch === 'ME' && preg_match('/\bme\b|\bmechanical\b|thermo/', $hay)) $branch_ok = true;
+        elseif ($selected_branch === 'EE' && preg_match('/\bee\b|\belectrical\b/', $hay)) $branch_ok = true;
+        elseif ($selected_branch === 'ECE' && preg_match('/\bece\b|\belectronics\b/', $hay)) $branch_ok = true;
+        elseif ($selected_branch === 'AI/ML' && preg_match('/\bai\b|\bml\b|aiml/', $hay)) $branch_ok = true;
+        elseif ($selected_sem <= 2 && preg_match('/1st\s*year|sem\s*1\s*[&\/]\s*2|\bbee\b|\bpps\b/', $hay)) $branch_ok = true;
         if (!$branch_ok) continue;
-
-        if (preg_match('/sem[- ]*([1-8])\b/', $hay, $sm) && (int)$sm[1] !== $selected_sem) {
-            // Skip explicit different semester unless it's Sem 1/2 common foundation
-            if (!($selected_sem <= 2 && preg_match('/sem\s*1\s*[&\/]\s*2/', $hay))) continue;
-        }
+        if (preg_match('/sem[- ]*([1-8])\b/', $hay, $sm) && (int)$sm[1] !== $selected_sem) continue;
+        if ($u !== '') $seen_urls[$u] = true;
         $filtered_docs[] = $d;
     }
 } catch (Exception $e) {}
@@ -160,8 +175,12 @@ try {
 
         <?php if (!empty($filtered_docs)): ?>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <?php foreach ($filtered_docs as $fn): ?>
-                    <a href="view_pdf.php?note_id=<?php echo (int)$fn['id']; ?>&course_id=<?php echo (int)$fn['course_id']; ?>"
+                <?php foreach ($filtered_docs as $fn):
+                    $doc_href = !empty($fn['is_library'])
+                        ? ('view_pdf.php?drive=' . urlencode($fn['file_url']) . '&title=' . urlencode($fn['title']))
+                        : ('view_pdf.php?note_id=' . (int)$fn['id'] . '&course_id=' . (int)$fn['course_id']);
+                ?>
+                    <a href="<?php echo htmlspecialchars($doc_href); ?>"
                        class="p-3.5 rounded-2xl bg-white/5 hover:bg-emerald-500/15 border border-white/10 flex items-center justify-between gap-3 transition min-w-0">
                         <div class="min-w-0">
                             <span class="text-[9px] font-extrabold uppercase text-emerald-300 block truncate"><?php echo htmlspecialchars($fn['course_title']); ?></span>

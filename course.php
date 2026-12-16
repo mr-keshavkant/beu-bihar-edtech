@@ -16,10 +16,10 @@ if (!empty($user_id)) {
 
 $categories = [];
 try {
-    $categories = $db->query("SELECT DISTINCT category FROM courses WHERE category IS NOT NULL AND category != '' ORDER BY category ASC")->fetchAll(PDO::FETCH_COLUMN);
+    $categories = $db->query("SELECT DISTINCT category FROM courses WHERE category IS NOT NULL AND category != '' AND title NOT LIKE '%Study Hub & PYQ Pack%' ORDER BY category ASC")->fetchAll(PDO::FETCH_COLUMN);
 } catch (Exception $e) {}
 
-$sql = "SELECT * FROM courses WHERE 1=1";
+$sql = "SELECT * FROM courses WHERE title NOT LIKE '%Study Hub & PYQ Pack%'";
 $params = [];
 if ($category !== '') {
     $sql .= " AND category = ?";

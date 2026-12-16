@@ -38,6 +38,10 @@
             <i class="fab fa-telegram w-8 text-sky-600 text-sm"></i> Telegram &amp; WhatsApp Bot
         </a>
 
+        <a href="chat_control.php" class="flex items-center px-6 py-3 bg-violet-50 text-violet-700 hover:bg-violet-100 font-black uppercase tracking-wide">
+            <i class="fas fa-user-shield w-8 text-violet-600 text-sm"></i> Chat &amp; Moderation
+        </a>
+
         <a href="course.php" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-100 font-bold uppercase tracking-wide">
             <i class="fas fa-graduation-cap w-8 text-[#0284C7] text-sm"></i> Manage Courses
         </a>

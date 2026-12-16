@@ -34,6 +34,7 @@
             ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices (Live)'],
             ['href' => 'notices.php?tab=calendar', 'icon' => 'fa-calendar-alt', 'color' => 'text-cyan-300', 'label' => 'Calendar & Holidays 2026'],
             ['href' => 'results.php', 'icon' => 'fa-calculator', 'color' => 'text-yellow-400', 'label' => 'Results & CGPA Tools'],
+            ['href' => 'chat.php', 'icon' => 'fa-comments', 'color' => 'text-emerald-400', 'label' => 'BEU Connect Chat'],
             ['href' => 'profile.php', 'icon' => 'fa-user-cog', 'color' => 'text-sky-400', 'label' => 'My Profile'],
             ['href' => 'help.php', 'icon' => 'fa-headset', 'color' => 'text-teal-400', 'label' => 'Help & Support'],
         ];
