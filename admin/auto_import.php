@@ -1,9 +1,13 @@
 <?php
 // /admin/auto_import.php — Multi-Site BEU Scraper, Topic Web/Drive Finder, Universal Site Extractor & Bulk Link Auto-Organizer
-require_once __DIR__ . '/common/header.php';
+require_once __DIR__ . '/../common/config.php';
 require_once __DIR__ . '/../common/beu_crawler.php';
 
 if (($_GET['download'] ?? '') === 'json_backup') {
+    if (!is_admin_logged_in()) {
+        http_response_code(403);
+        exit('Admin login required');
+    }
     $dump = generate_beu_full_json_backup($db);
     header('Content-Type: application/json; charset=utf-8');
     header('Content-Disposition: attachment; filename="beu_bihar_db_backup_' . date('Y-m-d_Hi') . '.json"');
@@ -11,6 +15,7 @@ if (($_GET['download'] ?? '') === 'json_backup') {
     exit;
 }
 
+require_once __DIR__ . '/common/header.php';
 $af_cfg = get_autofetch_settings($db);
 
 $success_msg = '';
