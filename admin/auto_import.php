@@ -47,6 +47,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $active_tab = 'web';
                 $pg = purge_auto_study_hub_clutter($db);
                 $success_msg = "Purged Spam Clutter: removed {$pg['courses_removed']} auto-generated Study Hub courses and {$pg['notes_removed']} mismatched note links (Paid/Manual courses untouched!).";
+            } elseif ($action === 'audit_links') {
+                $active_tab = 'web';
+                $au = audit_broken_links_in_db($db, true);
+                $success_msg = "Broken Link Audit Complete: scanned {$au['checked']} links, found & cleanly removed {$au['removed']} broken/dead/invalid records!";
+            } elseif ($action === 'add_watchlist_site') {
+                $active_tab = 'web';
+                $new_u = trim((string)($_POST['watchlist_new_url'] ?? ''));
+                if (preg_match('/^https?:\/\//i', $new_u)) {
+                    $cur = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $af_cfg['autofetch_custom_sites']))));
+                    if (!in_array($new_u, $cur, true)) $cur[] = $new_u;
+                    save_bot_automation_config($db, ['autofetch_custom_sites' => implode("\n", $cur)]);
+                    $af_cfg = get_autofetch_settings($db);
+                    $success_msg = "Saved '$new_u' to default auto-crawler watchlist!";
+                } else {
+                    $error_msg = 'Enter a valid http:// or https:// website URL.';
+                }
+            } elseif ($action === 'remove_watchlist_site') {
+                $active_tab = 'web';
+                $rem_u = trim((string)($_POST['rem_url'] ?? ''));
+                $cur = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $af_cfg['autofetch_custom_sites'])), fn($x) => $x !== '' && $x !== $rem_u));
+                save_bot_automation_config($db, ['autofetch_custom_sites' => implode("\n", $cur)]);
+                $af_cfg = get_autofetch_settings($db);
+                $success_msg = "Removed '$rem_u' from watchlist.";
             } elseif ($action === 'web_crawl_run' || $action === 'save_autofetch_cfg') {
                 $active_tab = 'web';
                 $srcs = $_POST['af_sources'] ?? ['beubihar_org', 'beubihar_in', 'github_pyq', 'github_syllabus', 'curated'];
@@ -312,9 +335,26 @@ $af_cron_url = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'beu-bihar-app.vercel.app'
                     </label>
                     <p class="text-[10px] text-slate-500 font-mono truncate" title="<?php echo htmlspecialchars($af_cron_url); ?>">Cron: <?php echo htmlspecialchars($af_cron_url); ?></p>
                 </div>
-                <div>
-                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Permanent Extra BEU Websites (1 URL per line)</label>
-                    <textarea name="autofetch_custom_sites" rows="2" placeholder="https://www.beuzone.in/" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_custom_sites']); ?></textarea>
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label class="block text-[10px] font-black uppercase text-slate-400">Saved Watchlist Websites (Auto-Checked Every Crawl)</label>
+                    <textarea name="autofetch_custom_sites" rows="2" placeholder="https://www.beuzone.in/" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_custom_sites']); ?></textarea>
+                    <?php
+                    $saved_sites_list = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $af_cfg['autofetch_custom_sites']))));
+                    if (!empty($saved_sites_list)): ?>
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <?php foreach ($saved_sites_list as $su): ?>
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-[10px] font-bold">
+                                    <span><?php echo htmlspecialchars(parse_url($su, PHP_URL_HOST) ?: $su); ?></span>
+                                    <button type="submit" formnovalidate name="action" value="remove_watchlist_site" onclick="this.form.rem_url.value='<?php echo htmlspecialchars($su, ENT_QUOTES); ?>'" class="text-rose-600 hover:text-rose-800 font-black">&times;</button>
+                                </span>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <input type="hidden" name="rem_url" value="">
+                    <div class="flex gap-2 pt-1">
+                        <input type="url" name="watchlist_new_url" placeholder="Add new site URL (https://...)" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+                        <button type="submit" formnovalidate name="action" value="add_watchlist_site" class="px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-[10px] font-black uppercase shrink-0">+ Save Site</button>
+                    </div>
                 </div>
             </div>
 
@@ -327,19 +367,25 @@ $af_cron_url = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'beu-bihar-app.vercel.app'
             </div>
         </form>
 
-        <!-- 1-Click DB Repair & Spam Cleanup -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- 1-Click DB Repair, Broken Link Auditor & Spam Cleanup -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <form method="POST" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="reclassify_library">
-                <div class="text-xs"><strong class="text-amber-900 font-black uppercase">Re-Audit &amp; Fix All Semesters / Titles</strong><p class="text-amber-800 mt-0.5">Fixes misplaced Sem 1–8 PDFs, strips SEO spam, &amp; purges non-B.Tech junk.</p></div>
-                <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Fix All DB</button>
+                <div class="text-xs"><strong class="text-amber-900 font-black uppercase">Fix Semesters / Titles</strong><p class="text-amber-800 mt-0.5">Normalizes titles &amp; purges junk.</p></div>
+                <button type="submit" class="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Fix DB</button>
+            </form>
+            <form method="POST" class="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="action" value="audit_links">
+                <div class="text-xs"><strong class="text-sky-900 font-black uppercase">Audit Broken Links</strong><p class="text-sky-800 mt-0.5">Finds &amp; deletes dead 404/trashed PDFs.</p></div>
+                <button type="submit" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Sweep 404s</button>
             </form>
             <form method="POST" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="action" value="purge_clutter">
-                <div class="text-xs"><strong class="text-rose-900 font-black uppercase">Purge Spam Study Hub Courses</strong><p class="text-rose-800 mt-0.5">Removes auto-created $0 spam courses while keeping real courses safe.</p></div>
-                <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Purge Spam</button>
+                <div class="text-xs"><strong class="text-rose-900 font-black uppercase">Purge Spam Courses</strong><p class="text-rose-800 mt-0.5">Removes $0 Study Hub duplicates.</p></div>
+                <button type="submit" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Purge</button>
             </form>
         </div>
     </div>

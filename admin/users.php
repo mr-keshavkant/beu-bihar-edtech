@@ -49,6 +49,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $error_msg = 'Password must be at least 6 characters.';
             }
+        } elseif ($action === 'update_user_meta') {
+            $uid = intval($_POST['user_id'] ?? 0);
+            $br = trim($_POST['branch'] ?? 'CSE');
+            $sem = max(1, min(8, intval($_POST['semester'] ?? 1)));
+            $col = trim($_POST['college_name'] ?? '');
+            $ban = !empty($_POST['chat_banned']) ? 1 : 0;
+            $db->prepare("UPDATE users SET branch = ?, semester = ?, college_name = ?, profile_approved = 1, chat_banned = ? WHERE id = ?")
+               ->execute([$br, $sem, $col, $ban, $uid]);
+            $success_msg = 'Student profile & permissions updated!';
+        } elseif ($action === 'revoke_course') {
+            $uid = intval($_POST['user_id'] ?? 0);
+            $cid = intval($_POST['course_id'] ?? 0);
+            $db->prepare("DELETE FROM orders WHERE user_id = ? AND course_id = ?")->execute([$uid, $cid]);
+            $success_msg = 'Course access revoked for student.';
+        } elseif ($action === 'delete_user') {
+            $uid = intval($_POST['user_id'] ?? 0);
+            if ($uid > 0) {
+                $db->prepare("DELETE FROM orders WHERE user_id = ?")->execute([$uid]);
+                $db->prepare("DELETE FROM users WHERE id = ?")->execute([$uid]);
+                $success_msg = 'Student account deleted.';
+            }
         }
     }
 }
@@ -140,13 +161,38 @@ $courses = $db->query("SELECT id, title FROM courses ORDER BY title ASC")->fetch
                         </form>
                     <?php endif; ?>
 
-                    <form method="POST" action="users.php" class="flex gap-2">
+                    <form method="POST" action="users.php" class="grid grid-cols-3 gap-1.5 text-[10px]">
                         <?php echo csrf_field(); ?>
-                        <input type="hidden" name="action" value="reset_password">
+                        <input type="hidden" name="action" value="update_user_meta">
                         <input type="hidden" name="user_id" value="<?php echo $u['id']; ?>">
-                        <input type="password" name="new_password" minlength="6" required placeholder="New password (6+)" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px]">
-                        <button type="submit" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-[10px] font-bold">Reset PW</button>
+                        <select name="branch" class="bg-slate-50 border rounded-lg px-2 py-1 font-bold">
+                            <?php foreach (['CSE','CE','ME','EE','ECE','AI/ML','Other'] as $br): ?>
+                                <option value="<?php echo $br; ?>" <?php echo (($u['branch'] ?? '') === $br) ? 'selected' : ''; ?>><?php echo $br; ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <select name="semester" class="bg-slate-50 border rounded-lg px-2 py-1 font-bold">
+                            <?php for ($s = 1; $s <= 8; $s++): ?><option value="<?php echo $s; ?>" <?php echo ((int)($u['semester'] ?? 1) === $s) ? 'selected' : ''; ?>>Sem <?php echo $s; ?></option><?php endfor; ?>
+                        </select>
+                        <button type="submit" class="bg-indigo-600 text-white rounded-lg font-black uppercase">Save Info</button>
+                        <input type="text" name="college_name" value="<?php echo htmlspecialchars($u['college_name'] ?? ''); ?>" placeholder="College Name" class="col-span-2 bg-slate-50 border rounded-lg px-2 py-1">
+                        <label class="inline-flex items-center justify-center gap-1 bg-rose-50 text-rose-700 rounded-lg px-2 font-bold cursor-pointer"><input type="checkbox" name="chat_banned" value="1" <?php echo !empty($u['chat_banned']) ? 'checked' : ''; ?>> Ban Chat</label>
                     </form>
+
+                    <div class="flex gap-2">
+                        <form method="POST" action="users.php" class="flex gap-1.5 flex-1">
+                            <?php echo csrf_field(); ?>
+                            <input type="hidden" name="action" value="reset_password">
+                            <input type="hidden" name="user_id" value="<?php echo $u['id']; ?>">
+                            <input type="password" name="new_password" minlength="6" required placeholder="New password (6+)" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px]">
+                            <button type="submit" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-[10px] font-bold">Reset PW</button>
+                        </form>
+                        <form method="POST" action="users.php" onsubmit="return confirm('Delete this user permanently?')">
+                            <?php echo csrf_field(); ?>
+                            <input type="hidden" name="action" value="delete_user">
+                            <input type="hidden" name="user_id" value="<?php echo $u['id']; ?>">
+                            <button type="submit" class="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-[10px] font-black uppercase">Delete</button>
+                        </form>
+                    </div>
                 </div>
             <?php endforeach; ?>
         <?php else: ?>

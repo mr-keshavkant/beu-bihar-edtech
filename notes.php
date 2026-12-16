@@ -118,16 +118,11 @@ try {
                 <h1 class="text-lg sm:text-xl font-extrabold text-white"><?php echo htmlspecialchars($active_meta['name']); ?></h1>
                 <p class="text-xs text-slate-300 mt-0.5">Semester <?php echo $selected_sem; ?> &bull; Handwritten Notes &amp; Books only. Looking for PYQs? <a href="organizers.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="font-bold text-amber-300 underline">Open PYQs &amp; Organizers &rarr;</a></p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <?php if ($matched_branch_course): ?>
-                    <a href="course_detail.php?id=<?php echo (int)$matched_branch_course['id']; ?>" class="btn-glow px-4 py-2.5 rounded-2xl text-xs font-extrabold uppercase tracking-wider text-center">
-                        Explore <?php echo htmlspecialchars($active_meta['short']); ?> Batch
-                    </a>
-                <?php endif; ?>
-                <button type="button" onclick="beuSyncLatest(this)" title="Fetch Latest" class="w-9 h-9 rounded-xl glass-pill text-cyan-300 hover:bg-white/15 flex items-center justify-center transition">
-                    <i class="fas fa-sync-alt text-xs"></i>
-                </button>
-            </div>
+            <?php if ($matched_branch_course): ?>
+                <a href="course_detail.php?id=<?php echo (int)$matched_branch_course['id']; ?>" class="btn-glow px-4 py-2.5 rounded-2xl text-xs font-extrabold uppercase tracking-wider shrink-0 text-center">
+                    Explore <?php echo htmlspecialchars($active_meta['short']); ?> Batch
+                </a>
+            <?php endif; ?>
         </div>
     </div>
 

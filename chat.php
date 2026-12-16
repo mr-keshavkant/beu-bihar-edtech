@@ -14,9 +14,22 @@ $cfg = get_chat_admin_settings($db);
 $chat_enabled = ($cfg['chat_enabled'] ?? '1') === '1';
 
 $me = [];
-if ($user_id) {
+$chat_uid = intval($user_id ?? 0);
+if ($chat_uid <= 0 && is_admin_logged_in()) {
+    $adm_row = $db->query("SELECT id FROM users WHERE email = 'admin@beubihar.org.in' LIMIT 1")->fetch();
+    if ($adm_row) {
+        $chat_uid = (int)$adm_row['id'];
+    } else {
+        try {
+            $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, college_name, bio, profile_completed, profile_approved, email_verified) VALUES ('BEU Admin Mentor', '9999999999', 'admin@beubihar.org.in', ?, 'CSE', 1, 'BEU Patna Admin', 'Official Admin & Mentor', 1, 1, 1)")
+               ->execute([password_hash('AdminChat#' . bin2hex(random_bytes(6)), PASSWORD_DEFAULT)]);
+            $chat_uid = (int)$db->lastInsertId();
+        } catch (Exception $e) {}
+    }
+}
+if ($chat_uid > 0) {
     $st = $db->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
-    $st->execute([$user_id]);
+    $st->execute([$chat_uid]);
     $me = $st->fetch() ?: [];
 }
 $profile_done = user_has_complete_profile($me);
@@ -192,6 +205,7 @@ $is_banned = intval($me['chat_banned'] ?? 0) === 1;
 
     <script>
     let state = { roomType: 'group', groupId: 0, peerId: 0, data: null };
+    const peerCache = new Map();
 
     async function loadInitState() {
         const res = await fetch('api/chat_api.php?action=init_state');
@@ -300,10 +314,11 @@ $is_banned = intval($me['chat_banned'] ?? 0) === 1;
             return;
         }
         (d.users || []).forEach(u => {
+            peerCache.set(Number(u.id), u);
             const card = document.createElement('div');
             card.className = 'p-2.5 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between gap-2';
             let actionHtml = `<button type="button" onclick="sendFriendReq(${u.id})" class="px-2.5 py-1.5 rounded-xl btn-glow text-[10px] font-black shrink-0">Add Friend</button>`;
-            if (u.relation === 'accepted') actionHtml = `<button type="button" onclick='openDmChat(${JSON.stringify(u).replace(/'/g,"&#39;")})' class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[10px] font-black shrink-0">Message</button>`;
+            if (u.relation === 'accepted') actionHtml = `<button type="button" onclick="openDmById(${u.id})" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[10px] font-black shrink-0">Message</button>`;
             else if (u.relation === 'outgoing') actionHtml = `<span class="text-[10px] font-bold text-amber-300 shrink-0">Pending</span>`;
             else if (u.relation === 'pending') actionHtml = `<button type="button" onclick="respondFriend(${u.id}, 'accept')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[10px] font-black shrink-0">Accept</button>`;
             const dot = u.is_online ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900 absolute -bottom-0.5 -right-0.5"></span>' : '';
@@ -313,11 +328,17 @@ $is_banned = intval($me['chat_banned'] ?? 0) === 1;
         });
     }
 
+    function openDmById(pid) {
+        const u = peerCache.get(Number(pid)) || (state.data?.friends || []).find(f => Number(f.id) === Number(pid));
+        if (u) openDmChat(u);
+    }
+
     async function viewPeerProfile(uid) {
         const res = await fetch('api/chat_api.php?action=get_user_profile&user_id=' + encodeURIComponent(uid));
         const d = await res.json();
         if (!d.ok) return showToast(d.error || 'Profile unavailable', 'error');
         const p = d.profile;
+        peerCache.set(Number(p.id), p);
         const av = p.avatar_url
             ? `<img src="${esc(p.avatar_url)}" class="w-16 h-16 rounded-2xl object-cover border border-white/20 mx-auto">`
             : `<div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white keep-white font-black text-2xl flex items-center justify-center mx-auto">${esc((p.name||'S')[0])}</div>`;
@@ -325,7 +346,7 @@ $is_banned = intval($me['chat_banned'] ?? 0) === 1;
         let btn = `<button type="button" onclick="sendFriendReq(${p.id}); viewPeerProfile(${p.id})" class="w-full btn-glow py-2.5 rounded-xl text-xs font-black uppercase">Send Friend Request</button>`;
         if (p.relation === 'accepted') {
             btn = `<div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick='closePeerProfile(); openDmChat(${JSON.stringify(p).replace(/'/g,"&#39;")})' class="btn-glow py-2.5 rounded-xl text-xs font-black uppercase">Message</button>
+                <button type="button" onclick="closePeerProfile(); openDmById(${p.id})" class="btn-glow py-2.5 rounded-xl text-xs font-black uppercase">Message</button>
                 <button type="button" onclick="respondFriend(${p.id}, 'remove'); closePeerProfile()" class="py-2.5 rounded-xl bg-rose-600/20 border border-rose-400/35 text-rose-300 text-xs font-black uppercase">Unfriend</button>
             </div>`;
         } else if (p.relation === 'outgoing') {
@@ -559,7 +580,13 @@ $is_banned = intval($me['chat_banned'] ?? 0) === 1;
         fd.append('invite_ids', inv);
         const r = await (await fetch('api/chat_api.php', { method: 'POST', body: fd })).json();
         showToast(r.message || r.error, r.ok ? 'success' : 'error');
-        if (r.ok) { closeCreateGroupModal(); loadInitState(); }
+        if (r.ok) {
+            document.getElementById('cg_name').value = '';
+            document.getElementById('cg_desc').value = '';
+            closeCreateGroupModal();
+            await loadInitState();
+            if (r.group && r.status === 'approved') openGroupChat(r.group);
+        }
     });
 
     function esc(s) {

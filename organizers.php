@@ -83,13 +83,10 @@ try {
                 </h1>
                 <p class="text-xs text-slate-300 mt-0.5">Strictly separated Exam Papers vs Solved Organizers &mdash; branch &amp; semester wise. Looking for Handwritten Notes? <a href="notes.php" class="font-bold text-cyan-300 underline">Open Notes &amp; Books &rarr;</a></p>
             </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex flex-wrap gap-2 shrink-0">
                 <span class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-cyan-300">
                     <?php echo count($organizers); ?> Shown
                 </span>
-                <button type="button" onclick="beuSyncLatest(this)" title="Fetch Latest" class="w-9 h-9 rounded-xl glass-pill text-cyan-300 hover:bg-white/15 flex items-center justify-center transition">
-                    <i class="fas fa-sync-alt text-xs"></i>
-                </button>
             </div>
         </div>
     </div>

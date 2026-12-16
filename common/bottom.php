@@ -77,24 +77,6 @@ function dismissCommunityBanner() {
     try { localStorage.setItem('beu_tg_wa_dismissed', String(Date.now())); } catch (e) {}
 }
 
-async function beuSyncLatest(btn) {
-    if (!btn || btn.dataset.busy === '1') return;
-    btn.dataset.busy = '1';
-    const ic = btn.querySelector('i');
-    if (ic) ic.classList.add('fa-spin');
-    try {
-        const res = await fetch('api/cron_autofetch.php?auto=1&ui=1');
-        const d = await res.json();
-        if (window.showToast) window.showToast(d.skipped ? 'Library already up to date!' : 'Synced latest BEU files!', 'success');
-        if (!d.skipped) setTimeout(() => window.location.reload(), 650);
-    } catch (e) {
-        if (window.showToast) window.showToast('Sync check finished.', 'info');
-    } finally {
-        if (ic) ic.classList.remove('fa-spin');
-        btn.dataset.busy = '0';
-    }
-}
-
 document.addEventListener('DOMContentLoaded', () => {
     const scrollers = document.querySelectorAll('.snap-x');
     scrollers.forEach(s => {

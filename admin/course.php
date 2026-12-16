@@ -1,433 +1,343 @@
 <?php
-// /admin/course.php
+// /admin/course.php — Full-Power Course Inventory & Custom Category Manager
+require_once __DIR__ . '/../common/config.php';
+require_once __DIR__ . '/../common/telegram_helper.php';
 
-// Handle AJAX POST Operations early, before any HTML headers or content is sent
+function ensure_course_categories_list(PDO $db): array {
+    ensure_bot_config_schema($db);
+    $default_cats = [
+        'BEU Sem 1 & 2 (Common)',
+        'BEU CSE / IT',
+        'BEU Civil',
+        'BEU Mechanical',
+        'BEU Electrical / ECE',
+        'BEU AI / ML',
+        'GATE / Placement',
+        'Free Starter'
+    ];
+    $cfg_row = $db->query("SELECT v FROM bot_automation_config WHERE k = 'custom_course_categories' LIMIT 1")->fetchColumn();
+    $cats = $cfg_row ? json_decode((string)$cfg_row, true) : null;
+    if (!is_array($cats) || empty($cats)) {
+        $cats = $default_cats;
+    }
+    try {
+        foreach ($db->query("SELECT DISTINCT category FROM courses WHERE category IS NOT NULL AND category != '' AND title NOT LIKE '%Study Hub & PYQ Pack%'")->fetchAll(PDO::FETCH_COLUMN) as $dc) {
+            $dc = trim((string)$dc);
+            if ($dc !== '' && !in_array($dc, $cats, true)) $cats[] = $dc;
+        }
+    } catch (Exception $e) {}
+    return array_values(array_unique($cats));
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_action'])) {
-    require_once __DIR__ . '/../common/config.php';
-    
-    // Check if admin is logged in
     if (!isset($_SESSION['admin_id'])) {
         header('Content-Type: application/json');
         echo json_encode(['status' => 'error', 'message' => 'Unauthorized access. Please log in.']);
         exit;
     }
-
     header('Content-Type: application/json');
     $action = $_POST['ajax_action'];
 
-    if ($action === 'add') {
-        $title = trim($_POST['title'] ?? '');
-        $category = trim($_POST['category'] ?? 'Development');
-        $mrp = floatval($_POST['mrp'] ?? 0);
-        $price = floatval($_POST['price'] ?? 0);
-        $description = trim($_POST['description'] ?? '');
-
-        if (empty($title) || $mrp < 0 || $price < 0) {
-            echo json_encode(['status' => 'error', 'message' => 'Please fill in a valid Title, MRP, and Price (0 or higher).']);
-            exit;
-        }
-
-        if (!isset($_FILES['thumbnail']) || $_FILES['thumbnail']['error'] !== UPLOAD_ERR_OK) {
-            echo json_encode(['status' => 'error', 'message' => 'Please select a valid thumbnail image.']);
-            exit;
-        }
-
-        $file_tmp = $_FILES['thumbnail']['tmp_name'];
-        $file_name = $_FILES['thumbnail']['name'];
-        $file_ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
-        $allowed_exts = ['jpg', 'jpeg', 'png', 'webp'];
-
-        if (!in_array($file_ext, $allowed_exts)) {
-            echo json_encode(['status' => 'error', 'message' => 'Only JPG, JPEG, PNG, and WEBP files are allowed.']);
-            exit;
-        }
-
-        $new_filename = 'course_' . time() . '_' . uniqid() . '.' . $file_ext;
-        $upload_path = __DIR__ . '/../uploads/courses/' . $new_filename;
-
-        if (move_uploaded_file($file_tmp, $upload_path)) {
-            try {
-                $stmt = $db->prepare("INSERT INTO courses (title, mrp, price, category, description, image) VALUES (?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$title, $mrp, $price, $category, $description, $new_filename]);
-                echo json_encode(['status' => 'success', 'message' => 'Course added successfully!']);
-            } catch (Exception $e) {
-                echo json_encode(['status' => 'error', 'message' => 'Database insertion failed: ' . $e->getMessage()]);
-            }
-        } else {
-            echo json_encode(['status' => 'error', 'message' => 'Failed to move thumbnail file to destination.']);
-        }
-        exit;
-    }
-
-    if ($action === 'edit') {
+    if ($action === 'add' || $action === 'edit') {
         $id = intval($_POST['id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
-        $category = trim($_POST['category'] ?? 'Development');
-        $mrp = floatval($_POST['mrp'] ?? 0);
-        $price = floatval($_POST['price'] ?? 0);
+        $new_cat = trim($_POST['custom_category'] ?? '');
+        $category = $new_cat !== '' ? $new_cat : trim($_POST['category'] ?? 'BEU CSE / IT');
+        $mrp = max(0, floatval($_POST['mrp'] ?? 0));
+        $price = max(0, floatval($_POST['price'] ?? 0));
         $description = trim($_POST['description'] ?? '');
 
-        if ($id <= 0 || empty($title) || $mrp < 0 || $price < 0) {
-            echo json_encode(['status' => 'error', 'message' => 'Please fill in a valid Title, MRP, and Price (0 or higher).']);
+        if ($title === '') {
+            echo json_encode(['status' => 'error', 'message' => 'Course Title is required.']);
             exit;
+        }
+
+        // Persist custom category automatically
+        $cats = ensure_course_categories_list($db);
+        if ($category !== '' && !in_array($category, $cats, true)) {
+            $cats[] = $category;
+            save_bot_automation_config($db, ['custom_course_categories' => json_encode($cats, JSON_UNESCAPED_UNICODE)]);
+        }
+
+        $new_filename = null;
+        if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] === UPLOAD_ERR_OK) {
+            $ext = strtolower(pathinfo($_FILES['thumbnail']['name'], PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                echo json_encode(['status' => 'error', 'message' => 'Only JPG, PNG, and WEBP thumbnails allowed.']);
+                exit;
+            }
+            $dir = __DIR__ . '/../uploads/courses';
+            if (!is_dir($dir)) @mkdir($dir, 0775, true);
+            $cand = 'course_' . time() . '_' . uniqid() . '.' . $ext;
+            if (@move_uploaded_file($_FILES['thumbnail']['tmp_name'], $dir . '/' . $cand)) {
+                $new_filename = $cand;
+            }
         }
 
         try {
-            // Check if uploading new thumbnail
-            if (isset($_FILES['thumbnail']) && $_FILES['thumbnail']['error'] === UPLOAD_ERR_OK) {
-                $file_tmp = $_FILES['thumbnail']['tmp_name'];
-                $file_name = $_FILES['thumbnail']['name'];
-                $file_ext = strtolower(pathinfo($file_name, PATHINFO_EXTENSION));
-                $allowed_exts = ['jpg', 'jpeg', 'png', 'webp'];
-
-                if (!in_array($file_ext, $allowed_exts)) {
-                    echo json_encode(['status' => 'error', 'message' => 'Only JPG, JPEG, PNG, and WEBP files are allowed.']);
-                    exit;
-                }
-
-                $new_filename = 'course_' . time() . '_' . uniqid() . '.' . $file_ext;
-                $upload_path = __DIR__ . '/../uploads/courses/' . $new_filename;
-
-                if (move_uploaded_file($file_tmp, $upload_path)) {
-                    // Fetch and delete old image
-                    $stmt_fetch = $db->prepare("SELECT image FROM courses WHERE id = ?");
-                    $stmt_fetch->execute([$id]);
-                    $old_image = $stmt_fetch->fetchColumn();
-                    if ($old_image) {
-                        @unlink(__DIR__ . '/../uploads/courses/' . $old_image);
-                    }
-
-                    $stmt = $db->prepare("UPDATE courses SET title = ?, mrp = ?, price = ?, category = ?, description = ?, image = ? WHERE id = ?");
-                    $stmt->execute([$title, $mrp, $price, $category, $description, $new_filename, $id]);
-                } else {
-                    echo json_encode(['status' => 'error', 'message' => 'Failed to upload new thumbnail.']);
-                    exit;
-                }
+            if ($action === 'add') {
+                $img = $new_filename ?: 'dsa_cover.jpg';
+                $stmt = $db->prepare("INSERT INTO courses (title, mrp, price, category, description, image) VALUES (?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$title, $mrp, $price, $category, $description, $img]);
+                $cid = (int)$db->lastInsertId();
+                // Create default Chapter 1 automatically so Admin can upload videos/PDFs right away!
+                $db->prepare("INSERT INTO chapters (course_id, title) VALUES (?, ?)")->execute([$cid, 'Module 1: Introduction & Core Concepts']);
+                echo json_encode(['status' => 'success', 'course_id' => $cid, 'message' => 'Course created! Opening Course Studio or ready below.']);
             } else {
-                $stmt = $db->prepare("UPDATE courses SET title = ?, mrp = ?, price = ?, category = ?, description = ? WHERE id = ?");
-                $stmt->execute([$title, $mrp, $price, $category, $description, $id]);
+                if ($id <= 0) {
+                    echo json_encode(['status' => 'error', 'message' => 'Invalid course ID.']);
+                    exit;
+                }
+                if ($new_filename) {
+                    $db->prepare("UPDATE courses SET title=?, mrp=?, price=?, category=?, description=?, image=? WHERE id=?")
+                       ->execute([$title, $mrp, $price, $category, $description, $new_filename, $id]);
+                } else {
+                    $db->prepare("UPDATE courses SET title=?, mrp=?, price=?, category=?, description=? WHERE id=?")
+                       ->execute([$title, $mrp, $price, $category, $description, $id]);
+                }
+                echo json_encode(['status' => 'success', 'message' => 'Course updated cleanly!']);
             }
-
-            echo json_encode(['status' => 'success', 'message' => 'Course updated successfully!']);
         } catch (Exception $e) {
-            echo json_encode(['status' => 'error', 'message' => 'Database update failed: ' . $e->getMessage()]);
+            echo json_encode(['status' => 'error', 'message' => 'Database error: ' . $e->getMessage()]);
         }
         exit;
     }
 
     if ($action === 'delete') {
         $id = intval($_POST['id'] ?? 0);
-
         if ($id <= 0) {
             echo json_encode(['status' => 'error', 'message' => 'Invalid course ID.']);
             exit;
         }
-
         try {
-            // Fetch filename to delete
-            $stmt_fetch = $db->prepare("SELECT image FROM courses WHERE id = ?");
-            $stmt_fetch->execute([$id]);
-            $image = $stmt_fetch->fetchColumn();
-            if ($image) {
-                @unlink(__DIR__ . '/../uploads/courses/' . $image);
+            $chIds = $db->prepare("SELECT id FROM chapters WHERE course_id = ?");
+            $chIds->execute([$id]);
+            foreach ($chIds->fetchAll(PDO::FETCH_COLUMN) as $chid) {
+                $db->prepare("DELETE FROM videos WHERE chapter_id = ?")->execute([$chid]);
+                $db->prepare("DELETE FROM notes WHERE chapter_id = ?")->execute([$chid]);
             }
-
-            // Also delete all related video files on disk!
-            $stmt_vids = $db->prepare("SELECT filename FROM videos WHERE chapter_id IN (SELECT id FROM chapters WHERE course_id = ?)");
-            $stmt_vids->execute([$id]);
-            $filenames = $stmt_vids->fetchAll(PDO::FETCH_COLUMN);
-            foreach ($filenames as $fn) {
-                @unlink(__DIR__ . '/../uploads/videos/' . $fn);
-            }
-
-            $stmt = $db->prepare("DELETE FROM courses WHERE id = ?");
-            $stmt->execute([$id]);
-            echo json_encode(['status' => 'success', 'message' => 'Course and syllabus deleted successfully!']);
+            $db->prepare("DELETE FROM chapters WHERE course_id = ?")->execute([$id]);
+            $db->prepare("DELETE FROM assignments WHERE course_id = ?")->execute([$id]);
+            $db->prepare("DELETE FROM courses WHERE id = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Course and its chapters deleted cleanly!']);
         } catch (Exception $e) {
-            echo json_encode(['status' => 'error', 'message' => 'Failed to delete course: ' . $e->getMessage()]);
+            echo json_encode(['status' => 'error', 'message' => 'Failed to delete: ' . $e->getMessage()]);
         }
+        exit;
+    }
+
+    if ($action === 'save_categories') {
+        $raw = trim((string)($_POST['categories_lines'] ?? ''));
+        $lines = array_values(array_unique(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $raw)))));
+        if (empty($lines)) $lines = ['BEU CSE / IT', 'General'];
+        save_bot_automation_config($db, ['custom_course_categories' => json_encode($lines, JSON_UNESCAPED_UNICODE)]);
+        echo json_encode(['status' => 'success', 'message' => 'Saved ' . count($lines) . ' categories!']);
         exit;
     }
 }
 
 require_once __DIR__ . '/common/header.php';
+$categories = ensure_course_categories_list($db);
 
-$success_msg = '';
-$error_msg = '';
-
-// Fetch all courses
+$courses = [];
 try {
-    $stmt = $db->query("SELECT * FROM courses ORDER BY id DESC");
-    $courses = $stmt->fetchAll();
-} catch (Exception $e) {
-    $courses = [];
-}
+    $courses = $db->query("
+        SELECT c.*,
+            (SELECT COUNT(*) FROM chapters ch WHERE ch.course_id = c.id) AS chap_cnt,
+            (SELECT COUNT(*) FROM videos v JOIN chapters ch ON ch.id = v.chapter_id WHERE ch.course_id = c.id) AS vid_cnt,
+            (SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id WHERE ch.course_id = c.id) AS note_cnt
+        FROM courses c
+        ORDER BY c.id DESC
+    ")->fetchAll();
+} catch (Exception $e) {}
 ?>
 
-<!-- Courses Manager Main Section -->
-<div id="courses_admin_main" class="p-4 space-y-6 max-w-md mx-auto pb-16">
-    <!-- Header Page Info -->
-    <div class="flex justify-between items-center">
+<div class="max-w-6xl mx-auto p-4 md:p-6 space-y-6 pb-20">
+    <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <h1 class="text-sm font-black uppercase tracking-widest text-[#0284C7]">Course Inventory</h1>
-            <p class="text-[10px] text-gray-400 uppercase tracking-wider mt-0.5"><?php echo count($courses); ?> courses cataloged</p>
+            <h1 class="text-xl font-black text-slate-900">Full-Power Course Builder &amp; Categories</h1>
+            <p class="text-xs text-slate-500">Create/rename courses, manage custom categories freely, and open any Course Studio to add Videos, Notes, Assignments &amp; Quizzes in one place.</p>
         </div>
-        <a href="index.php" class="text-xs font-bold text-gray-500 uppercase tracking-wider">
-            <i class="fas fa-arrow-left mr-1"></i> Dashboard
-        </a>
+        <div class="flex gap-2">
+            <button type="button" onclick="document.getElementById('cat_mgr_modal').classList.remove('hidden')" class="px-4 py-2.5 bg-violet-50 border border-violet-200 text-violet-700 rounded-xl text-xs font-black uppercase">
+                <i class="fas fa-tags mr-1"></i> Edit Categories
+            </button>
+            <a href="index.php" class="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold uppercase">Dashboard</a>
+        </div>
     </div>
 
-    <!-- Alert Box for AJAX Actions -->
-    <div id="course_alert" class="p-3 text-xs font-bold uppercase tracking-wider hidden text-center"></div>
+    <div id="course_alert" class="hidden p-3.5 rounded-2xl text-xs font-bold text-center"></div>
 
-    <!-- ADD/EDIT FORM CONTAINER -->
-    <div id="add_course_anchor" class="bg-white border border-gray-150 p-6 shadow-sm">
-        <h2 id="form_mode_title" class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">Add New Course</h2>
-        
+    <!-- Course Create / Edit Card -->
+    <div id="add_course_anchor" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+            <h2 id="form_mode_title" class="text-sm font-black uppercase tracking-wider text-slate-900">Create New Course / Batch</h2>
+            <button type="button" id="cancel_edit_btn" onclick="resetCourseForm()" class="hidden px-3 py-1.5 bg-slate-100 text-slate-700 rounded-lg text-[11px] font-black uppercase">Cancel Edit</button>
+        </div>
+
         <form id="course_crud_form" class="space-y-4">
-            <!-- AJAX Action triggers -->
             <input type="hidden" name="ajax_action" id="form_action_input" value="add">
             <input type="hidden" name="id" id="form_course_id" value="">
 
-            <div>
-                <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Course Title</label>
-                <input type="text" name="title" id="form_title" required class="w-full bg-gray-50 border border-gray-200 text-xs py-2.5 px-3 focus:outline-none focus:border-[#0284C7] font-bold text-gray-700" placeholder="e.g. Master React in 30 Days">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Course Title *</label>
+                    <input type="text" name="title" id="form_title" required placeholder="e.g. BEU Sem 3 Complete CSE Masterclass (DSA + OOP)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Thumbnail (optional)</label>
+                    <input type="file" name="thumbnail" id="form_thumbnail" accept="image/*" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-[11px]">
+                </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
                 <div>
-                    <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Category / BEU Branch</label>
-                    <select name="category" id="form_category" class="w-full bg-gray-50 border border-gray-200 text-xs py-2.5 px-2 focus:outline-none focus:border-[#0284C7] font-bold text-gray-700">
-                        <option value="BEU Sem 1 & 2 (Common)">BEU Sem 1 &amp; 2 (Common)</option>
-                        <option value="BEU CSE / IT">BEU CSE / IT</option>
-                        <option value="BEU Civil">BEU Civil</option>
-                        <option value="BEU Mechanical">BEU Mechanical</option>
-                        <option value="BEU Electrical / ECE">BEU Electrical / ECE</option>
-                        <option value="GATE / Placement">GATE / Placement</option>
-                        <option value="Free Starter">Free Starter</option>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Pick Existing Category</label>
+                    <select name="category" id="form_category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold">
+                        <?php foreach ($categories as $cat): ?>
+                            <option value="<?php echo htmlspecialchars($cat); ?>"><?php echo htmlspecialchars($cat); ?></option>
+                        <?php endforeach; ?>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Thumbnail</label>
-                    <input type="file" name="thumbnail" id="form_thumbnail" accept="image/*" class="w-full bg-gray-50 border border-gray-200 text-[10px] py-2 px-1 focus:outline-none">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">MRP (₹)</label>
-                    <input type="number" name="mrp" id="form_mrp" required class="w-full bg-gray-50 border border-gray-200 text-xs py-2.5 px-3 focus:outline-none focus:border-[#0284C7] font-bold text-gray-700" placeholder="3999">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Or Type Custom Category</label>
+                    <input type="text" name="custom_category" id="form_custom_category" placeholder="e.g. BEU Sem 5 AI/ML" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold">
                 </div>
                 <div>
-                    <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Selling Price (₹)</label>
-                    <input type="number" name="price" id="form_price" required class="w-full bg-gray-50 border border-gray-200 text-xs py-2.5 px-3 focus:outline-none focus:border-[#0284C7] font-bold text-gray-700" placeholder="499">
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">MRP (₹)</label>
+                    <input type="number" name="mrp" id="form_mrp" required value="999" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-black">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Selling Price (0 = Free)</label>
+                    <input type="number" name="price" id="form_price" required value="299" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-black">
                 </div>
             </div>
 
             <div>
-                <label class="block text-[9px] font-black uppercase tracking-widest text-gray-400 mb-1">Description</label>
-                <textarea name="description" id="form_description" rows="4" class="w-full bg-gray-50 border border-gray-200 text-xs py-2.5 px-3 focus:outline-none focus:border-[#0284C7] font-bold text-gray-700" placeholder="Enter comprehensive course description..."></textarea>
+                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Course Description / Syllabus Overview</label>
+                <textarea name="description" id="form_description" rows="2" placeholder="Complete video lectures, chapter PDFs, assignments & quizzes..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs"></textarea>
             </div>
 
-            <div class="flex space-x-3">
-                <button type="submit" id="form_submit_btn" class="w-full bg-[#0284C7] text-white py-3 text-xs font-black uppercase tracking-widest hover:bg-sky-700 transition-colors shadow-sm">
-                    Create Course <i class="fas fa-plus ml-1"></i>
-                </button>
-                <button type="button" id="form_cancel_btn" class="w-1/3 bg-gray-100 text-gray-600 py-3 text-xs font-black uppercase tracking-widest hover:bg-gray-200 transition-colors hidden">
-                    Cancel
-                </button>
-            </div>
+            <button type="submit" id="submit_btn" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm">
+                <i class="fas fa-plus-circle mr-1.5"></i> Save &amp; Create Course
+            </button>
         </form>
     </div>
 
-    <!-- Active Courses Inventory Grid -->
-    <div class="space-y-4">
-        <h2 class="text-xs font-black uppercase tracking-widest text-gray-400 px-1">Current Courses Listing</h2>
-
-        <?php if (!empty($courses)): ?>
-            <div class="grid grid-cols-1 gap-4">
-                <?php foreach ($courses as $c): ?>
-                    <div id="course_row_<?php echo $c['id']; ?>" class="bg-white border border-gray-150 shadow-sm flex flex-col">
-                        <!-- Click goes to Manage Chapters / Syllabus -->
-                        <a href="chapter.php?course_id=<?php echo $c['id']; ?>" class="flex flex-row h-24 hover:bg-gray-50 transition-colors">
-                            <div class="w-1/3 aspect-[16/9] bg-gray-100 flex-shrink-0">
-                                <img src="../uploads/courses/<?php echo htmlspecialchars($c['image']); ?>" class="w-full h-full object-cover" alt="Course image" referrerpolicy="no-referrer">
-                            </div>
-                            <div class="w-2/3 p-3 flex flex-col justify-between">
-                                <div>
-                                    <span class="text-[8px] font-black text-sky-500 uppercase tracking-widest block mb-0.5"><?php echo htmlspecialchars($c['category']); ?></span>
-                                    <h3 class="font-bold text-xs text-gray-800 line-clamp-2 leading-tight"><?php echo htmlspecialchars($c['title']); ?></h3>
-                                </div>
-                                <div class="flex items-baseline space-x-1.5">
-                                    <span class="text-xs font-black text-gray-900">₹<?php echo number_format($c['price']); ?></span>
-                                    <span class="text-[9px] text-gray-400 line-through">₹<?php echo number_format($c['mrp']); ?></span>
-                                </div>
-                            </div>
-                        </a>
-                        <!-- Course Row Action Buttons -->
-                        <div class="px-4 py-2 bg-gray-50 border-t border-gray-100 flex flex-wrap justify-between items-center gap-2 text-[10px] font-black uppercase tracking-wider">
-                            <div class="flex items-center gap-3">
-                                <a href="chapter.php?course_id=<?php echo $c['id']; ?>" class="text-[#0284C7] hover:underline">
-                                    <i class="fas fa-folder-open mr-1"></i> Chapters
-                                </a>
-                                <a href="notes.php?course_id=<?php echo $c['id']; ?>" class="text-emerald-600 hover:underline">
-                                    <i class="fas fa-file-pdf mr-1"></i> PDFs
-                                </a>
-                                <a href="quiz.php?course_id=<?php echo $c['id']; ?>" class="text-violet-600 hover:underline">
-                                    <i class="fas fa-question-circle mr-1"></i> Quiz
-                                </a>
-                            </div>
-                            <div class="flex space-x-4">
-                                <button onclick='startEditCourse(<?php echo json_encode($c); ?>)' class="text-amber-600 hover:underline">
-                                    <i class="fas fa-edit mr-1"></i> Edit
-                                </button>
-                                <button onclick="deleteCourse(<?php echo $c['id']; ?>)" class="text-red-600 hover:underline">
-                                    <i class="fas fa-trash-alt mr-1"></i> Delete
-                                </button>
-                            </div>
-                        </div>
+    <!-- Courses Inventory Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <?php foreach ($courses as $c): ?>
+            <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black uppercase truncate"><?php echo htmlspecialchars($c['category'] ?? 'General'); ?></span>
+                        <span class="text-xs font-black text-emerald-700 shrink-0"><?php echo floatval($c['price']) <= 0 ? 'FREE' : '₹' . number_format((float)$c['price']); ?></span>
                     </div>
-                <?php endforeach; ?>
+                    <h3 class="text-sm font-black text-slate-900 leading-snug"><?php echo htmlspecialchars($c['title']); ?></h3>
+                    <p class="text-[11px] text-slate-500 line-clamp-2"><?php echo htmlspecialchars($c['description'] ?? ''); ?></p>
+                    <div class="flex flex-wrap gap-2 pt-1 text-[10px] font-black text-slate-600">
+                        <span class="px-2 py-1 rounded-lg bg-slate-100"><i class="fas fa-layer-group text-indigo-500 mr-1"></i> <?php echo (int)$c['chap_cnt']; ?> Chapters</span>
+                        <span class="px-2 py-1 rounded-lg bg-slate-100"><i class="fas fa-video text-rose-500 mr-1"></i> <?php echo (int)$c['vid_cnt']; ?> Videos</span>
+                        <span class="px-2 py-1 rounded-lg bg-slate-100"><i class="fas fa-file-pdf text-emerald-500 mr-1"></i> <?php echo (int)$c['note_cnt']; ?> PDFs</span>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-2 border-t border-slate-100">
+                    <a href="course_studio.php?course_id=<?php echo (int)$c['id']; ?>" class="block w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase text-center transition">
+                        <i class="fas fa-sliders-h mr-1.5 text-cyan-400"></i> Open Content Studio (Videos/PDF/Quiz)
+                    </a>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick='editCourseRow(<?php echo json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT); ?>)' class="py-2 bg-sky-50 text-sky-700 rounded-xl text-[11px] font-black uppercase hover:bg-sky-100">
+                            <i class="fas fa-edit mr-1"></i> Edit / Rename
+                        </button>
+                        <button type="button" onclick="deleteCourse(<?php echo (int)$c['id']; ?>)" class="py-2 bg-rose-50 text-rose-700 rounded-xl text-[11px] font-black uppercase hover:bg-rose-100">
+                            <i class="fas fa-trash mr-1"></i> Delete
+                        </button>
+                    </div>
+                </div>
             </div>
-        <?php else: ?>
-            <div class="text-center py-10 px-4 bg-white border border-dashed border-gray-200 text-xs text-gray-400 font-bold uppercase tracking-wider">
-                No courses cataloged yet. Fill in the form above to add your first course.
-            </div>
-        <?php endif; ?>
+        <?php endforeach; ?>
     </div>
 </div>
 
-<!-- AJAX JavaScript Block -->
+<!-- Category Manager Modal -->
+<div id="cat_mgr_modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black text-slate-900">Manage Course Categories (1 per line)</h3>
+            <button type="button" onclick="document.getElementById('cat_mgr_modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700"><i class="fas fa-times"></i></button>
+        </div>
+        <textarea id="cat_lines_inp" rows="8" class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-bold"><?php echo htmlspecialchars(implode("\n", $categories)); ?></textarea>
+        <button type="button" onclick="saveCategoryList()" class="w-full py-3 bg-indigo-600 text-white rounded-xl text-xs font-black uppercase">Save Categories List</button>
+    </div>
+</div>
+
 <script>
-    const alertBox = document.getElementById('course_alert');
-    const crudForm = document.getElementById('course_crud_form');
-    const actionInput = document.getElementById('form_action_input');
-    const courseIdInput = document.getElementById('form_course_id');
-    const submitBtn = document.getElementById('form_submit_btn');
-    const cancelBtn = document.getElementById('form_cancel_btn');
-    const modeTitle = document.getElementById('form_mode_title');
-    const fileInput = document.getElementById('form_thumbnail');
+function showAlert(msg, ok = true) {
+    const el = document.getElementById('course_alert');
+    el.textContent = msg;
+    el.className = 'p-3.5 rounded-2xl text-xs font-bold text-center ' + (ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200');
+}
 
-    // Form inputs
-    const formTitle = document.getElementById('form_title');
-    const formCategory = document.getElementById('form_category');
-    const formMrp = document.getElementById('form_mrp');
-    const formPrice = document.getElementById('form_price');
-    const formDescription = document.getElementById('form_description');
-
-    function showAlert(message, type) {
-        alertBox.textContent = message;
-        alertBox.className = "p-3 text-xs font-bold uppercase tracking-wider text-center border mb-4 block";
-        if (type === 'error') {
-            alertBox.classList.add('bg-red-50', 'text-red-700', 'border-red-100');
+document.getElementById('course_crud_form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submit_btn');
+    btn.disabled = true;
+    const fd = new FormData(this);
+    const d = await (await fetch('course.php', { method: 'POST', body: fd })).json();
+    btn.disabled = false;
+    if (d.status === 'success') {
+        showAlert(d.message, true);
+        if (d.course_id) {
+            setTimeout(() => window.location.href = 'course_studio.php?course_id=' + d.course_id, 600);
         } else {
-            alertBox.classList.add('bg-green-50', 'text-green-700', 'border-green-100');
+            setTimeout(() => window.location.reload(), 650);
         }
+    } else {
+        showAlert(d.message || 'Error saving course', false);
     }
+});
 
-    function hideAlert() {
-        alertBox.className = "hidden";
-    }
+function editCourseRow(c) {
+    document.getElementById('form_mode_title').textContent = 'Edit / Rename Course #' + c.id;
+    document.getElementById('form_action_input').value = 'edit';
+    document.getElementById('form_course_id').value = c.id;
+    document.getElementById('form_title').value = c.title || '';
+    document.getElementById('form_category').value = c.category || '';
+    document.getElementById('form_custom_category').value = '';
+    document.getElementById('form_mrp').value = c.mrp || 0;
+    document.getElementById('form_price').value = c.price || 0;
+    document.getElementById('form_description').value = c.description || '';
+    document.getElementById('submit_btn').innerHTML = '<i class="fas fa-save mr-1.5"></i> Update Course';
+    document.getElementById('cancel_edit_btn').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-    // Populate form to switch to EDIT state
-    function startEditCourse(course) {
-        modeTitle.textContent = "Edit Course Details";
-        actionInput.value = "edit";
-        courseIdInput.value = course.id;
-        
-        formTitle.value = course.title;
-        formCategory.value = course.category;
-        formMrp.value = course.mrp;
-        formPrice.value = course.price;
-        formDescription.value = course.description;
-        
-        // Thumbnail is optional on edit
-        fileInput.removeAttribute('required');
+function resetCourseForm() {
+    document.getElementById('course_crud_form').reset();
+    document.getElementById('form_mode_title').textContent = 'Create New Course / Batch';
+    document.getElementById('form_action_input').value = 'add';
+    document.getElementById('form_course_id').value = '';
+    document.getElementById('submit_btn').innerHTML = '<i class="fas fa-plus-circle mr-1.5"></i> Save & Create Course';
+    document.getElementById('cancel_edit_btn').classList.add('hidden');
+}
 
-        submitBtn.innerHTML = 'Save Changes <i class="fas fa-save ml-1"></i>';
-        cancelBtn.classList.remove('hidden');
+async function deleteCourse(id) {
+    if (!confirm('Delete this course along with its chapters, videos, and assignments?')) return;
+    const fd = new FormData();
+    fd.append('ajax_action', 'delete'); fd.append('id', id);
+    const d = await (await fetch('course.php', { method: 'POST', body: fd })).json();
+    showAlert(d.message, d.status === 'success');
+    if (d.status === 'success') setTimeout(() => window.location.reload(), 600);
+}
 
-        // Scroll smoothly to form
-        document.getElementById('add_course_anchor').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    // Revert form back to ADD state
-    function resetFormState() {
-        modeTitle.textContent = "Add New Course";
-        actionInput.value = "add";
-        courseIdInput.value = "";
-        
-        crudForm.reset();
-        fileInput.setAttribute('required', 'required');
-
-        submitBtn.innerHTML = 'Create Course <i class="fas fa-plus ml-1"></i>';
-        cancelBtn.classList.add('hidden');
-        hideAlert();
-    }
-
-    cancelBtn.addEventListener('click', resetFormState);
-
-    // AJAX Course Submit handler
-    crudForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        hideAlert();
-
-        const formData = new FormData(crudForm);
-        
-        fetch('course.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.status === 'success') {
-                showAlert(data.message, 'success');
-                setTimeout(() => {
-                    window.location.reload();
-                }, 1000);
-            } else {
-                showAlert(data.message, 'error');
-            }
-        })
-        .catch(err => {
-            showAlert('Operation failed. Please try again.', 'error');
-            console.error(err);
-        });
-    });
-
-    // Delete Course handler
-    function deleteCourse(id) {
-        if (!confirm('WARNING: Deleting this course will permanently destroy all chapters, uploaded videos, and student progress! Are you sure you want to continue?')) {
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append('ajax_action', 'delete');
-        formData.append('id', id);
-
-        fetch('course.php', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.status === 'success') {
-                showAlert(data.message, 'success');
-                const row = document.getElementById(`course_row_${id}`);
-                if (row) {
-                    row.remove();
-                }
-            } else {
-                showAlert(data.message, 'error');
-            }
-        })
-        .catch(err => {
-            showAlert('Failed to delete course.', 'error');
-            console.error(err);
-        });
-    }
+async function saveCategoryList() {
+    const fd = new FormData();
+    fd.append('ajax_action', 'save_categories');
+    fd.append('categories_lines', document.getElementById('cat_lines_inp').value);
+    const d = await (await fetch('course.php', { method: 'POST', body: fd })).json();
+    if (d.status === 'success') window.location.reload();
+}
 </script>
 
-<?php 
-require_once __DIR__ . '/common/bottom.php';
-?>
+<?php require_once __DIR__ . '/common/bottom.php'; ?>

@@ -79,7 +79,7 @@ function beu_fetch_drive_file_title(string $file_id): string {
 }
 
 function beu_is_non_btech_junk(string $text): bool {
-    return (bool)preg_match('/\b(bihar\s*agricultural\s*university|agriculture|agronomy|horticulture|b\.?\s*c\.?\s*a\b|b\.?\s*b\.?\s*a\b|m\.?\s*b\.?\s*a\b|m\.?\s*c\.?\s*a\b|b\.?\s*pharm|mbbs|nursing|b\.?\s*sc\b|b\.?\s*com\b|railway|ssc\s+cgl|upsc)\b/i', $text);
+    return (bool)preg_match('/\b(bihar\s*agricultural\s*university|agriculture|agronomy|horticulture|b\.?\s*c\.?\s*a\b|b\.?\s*b\.?\s*a\b|m\.?\s*b\.?\s*a\b|m\.?\s*c\.?\s*a\b|b\.?\s*pharm|mbbs|nursing|b\.?\s*sc\b|b\.?\s*com\b|railway|ssc\s+cgl|upsc|wendycode\.html)\b/i', $text);
 }
 
 function beu_strip_seo_noise(string $raw): string {
@@ -197,7 +197,8 @@ function beu_match_official_subject_map(string $text): ?array {
         ['/\b(concrete\s*technology|rcc|design\s*of\s*concrete)\b/i', 'CE', 5, 'Design of Concrete Structures'],
         ['/\b(hydrology|water\s*resources?|irrigation)\b/i', 'CE', 6, 'Hydrology & Water Resources'],
         ['/\b(transportation\s*eng|highway\s*eng)\b/i', 'CE', 6, 'Transportation Engineering'],
-        ['/\b(environmental\s*eng|water\s*supply)\b/i', 'CE', 6, 'Environmental Engineering'],
+        ['/\b(environmental\s*eng|water\s*supply|solid\s*and\s*hazardous\s*waste)\b/i', 'CE', 7, 'Environmental & Solid Waste Engineering'],
+        ['/\b(prestressed\s*concr|contract\s*22|construction\s*engineering\s*materials|economics\s*policies\s*in\s*india)\b/i', 'CE', 8, 'Civil Elective Paper'],
 
         // Mechanical Engineering (ME) Sem 3–8
         ['/\b(applied\s*thermodynamics)\b/i', 'ME', 4, 'Applied Thermodynamics'],

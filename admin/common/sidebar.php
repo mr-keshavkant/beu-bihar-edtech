@@ -36,7 +36,10 @@
 
         <p class="px-6 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-400">Courses &amp; Sales</p>
         <a href="course.php" class="flex items-center px-6 py-2.5 text-gray-700 hover:bg-gray-100 font-bold uppercase tracking-wide">
-            <i class="fas fa-graduation-cap w-8 text-[#0284C7] text-sm"></i> Video Courses
+            <i class="fas fa-graduation-cap w-8 text-[#0284C7] text-sm"></i> Courses &amp; Categories
+        </a>
+        <a href="course_studio.php" class="flex items-center px-6 py-2.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-black uppercase tracking-wide">
+            <i class="fas fa-sliders-h w-8 text-emerald-600 text-sm"></i> Content Builder Studio
         </a>
         <a href="notes.php" class="flex items-center px-6 py-2.5 text-gray-700 hover:bg-gray-100 font-bold uppercase tracking-wide">
             <i class="fas fa-file-pdf w-8 text-[#0284C7] text-sm"></i> Course Notes

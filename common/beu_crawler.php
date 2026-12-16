@@ -286,3 +286,90 @@ function generate_beu_full_json_backup(PDO $db): array {
     }
     return $dump;
 }
+
+/**
+ * Audits all URLs in `organizers_db` & `notes` using concurrent curl_multi + local file verification
+ * Removes broken 404/trashed/missing-local/non-PDF junk links cleanly when $remove_broken = true.
+ */
+function audit_broken_links_in_db(PDO $db, bool $remove_broken = true): array {
+    $rows = $db->query("SELECT id, title, file_url FROM organizers_db ORDER BY id ASC")->fetchAll();
+    $checked = 0;
+    $removed = 0;
+    $broken_list = [];
+    $del_stmt = $db->prepare("DELETE FROM organizers_db WHERE id = ?");
+
+    $local_root = realpath(__DIR__ . '/../uploads/notes');
+    $remote_batch = [];
+
+    foreach ($rows as $r) {
+        $checked++;
+        $u = trim((string)($r['file_url'] ?? ''));
+        $t = trim((string)($r['title'] ?? ''));
+
+        if ($u === '' || preg_match('/wendycode\.html/i', $u . ' ' . $t)) {
+            $broken_list[] = "#{$r['id']}: {$t} ($u)";
+            if ($remove_broken) { $del_stmt->execute([$r['id']]); $removed++; }
+            continue;
+        }
+
+        if (!preg_match('/^https?:\/\//i', $u)) {
+            $fpath = $local_root ? ($local_root . DIRECTORY_SEPARATOR . basename($u)) : '';
+            if (!$fpath || !is_file($fpath) || filesize($fpath) < 200) {
+                $broken_list[] = "#{$r['id']} (Missing local PDF): {$t} -> $u";
+                if ($remove_broken) { $del_stmt->execute([$r['id']]); $removed++; }
+            }
+            continue;
+        }
+
+        $remote_batch[] = $r;
+    }
+
+    $ca_file = null;
+    foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', 'C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt', 'C:/Program Files/Git/usr/ssl/certs/ca-bundle.crt'] as $ca) {
+        if (is_file($ca)) { $ca_file = $ca; break; }
+    }
+
+    foreach (array_chunk($remote_batch, 30) as $chunk) {
+        $mh = curl_multi_init();
+        $handles = [];
+        foreach ($chunk as $idx => $r) {
+            $u = trim($r['file_url']);
+            // Check Google Drive /view metadata cleanly for 404 or deleted file
+            $probe = preg_replace('~/preview$~', '/view', $u);
+            $ch = curl_init($probe);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 4);
+            curl_setopt($ch, CURLOPT_TIMEOUT, 7);
+            if (defined('CURL_IPRESOLVE_V4')) curl_setopt($ch, CURLOPT_IPRESOLVE, CURL_IPRESOLVE_V4);
+            curl_setopt($ch, CURLOPT_RANGE, '0-6500');
+            curl_setopt($ch, CURLOPT_HTTPHEADER, ['User-Agent: Mozilla/5.0']);
+            if ($ca_file) curl_setopt($ch, CURLOPT_CAINFO, $ca_file);
+            curl_multi_add_handle($mh, $ch);
+            $handles[$idx] = ['ch' => $ch, 'row' => $r];
+        }
+        do {
+            $st = curl_multi_exec($mh, $active);
+            if ($active) curl_multi_select($mh, 0.25);
+        } while ($active && $st == CURLM_OK);
+
+        foreach ($handles as $h) {
+            $code = (int)curl_getinfo($h['ch'], CURLINFO_HTTP_CODE);
+            $body = (string)curl_multi_getcontent($h['ch']);
+            $r = $h['row'];
+            $is_dead = ($code === 404 || $code === 410 || $code >= 500);
+            if (stripos($body, 'Sorry, the file you have requested does not exist') !== false
+                || stripos($body, 'file is in owner\'s trash') !== false) {
+                $is_dead = true;
+            }
+            if ($is_dead) {
+                $broken_list[] = "#{$r['id']} (HTTP $code): {$r['title']}";
+                if ($remove_broken) { $del_stmt->execute([$r['id']]); $removed++; }
+            }
+            curl_multi_remove_handle($mh, $h['ch']);
+        }
+        curl_multi_close($mh);
+    }
+
+    return ['checked' => $checked, 'broken_count' => count($broken_list), 'removed' => $removed, 'sample_broken' => array_slice($broken_list, 0, 20)];
+}

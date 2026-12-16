@@ -21,8 +21,11 @@ function extract_drive_preview_url(string $url): ?string {
     if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/', $url, $m)) {
         return 'https://drive.google.com/file/d/' . $m[1] . '/preview';
     }
-    if (preg_match('/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/', $url, $m)) {
+    if (preg_match('/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([a-zA-Z0-9_-]+)/', $url, $m)) {
         return 'https://drive.google.com/file/d/' . $m[1] . '/preview';
+    }
+    if (preg_match('/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/|folderview\?id=)([a-zA-Z0-9_-]{12,})/', $url, $m)) {
+        return 'https://drive.google.com/embeddedfolderview?id=' . $m[1] . '#list';
     }
     return null;
 }

@@ -137,12 +137,7 @@ try {
             <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">
                 <?php echo htmlspecialchars($active_meta['short']); ?> &bull; Sem <?php echo $disp_sem; ?> Library<?php echo $disp_sem <= 2 ? ' (Includes 1st Yr Common)' : ''; ?>
             </h2>
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="beuSyncLatest(this)" title="Fetch Latest" class="w-7 h-7 rounded-lg glass-pill text-cyan-300 hover:bg-white/15 flex items-center justify-center transition">
-                    <i class="fas fa-sync-alt text-[10px]"></i>
-                </button>
-                <a href="syllabus.php?mode=official_pdfs" class="text-[11px] font-bold text-cyan-300 hover:underline">34 Branches <i class="fas fa-chevron-right text-[9px]"></i></a>
-            </div>
+            <a href="syllabus.php?mode=official_pdfs" class="text-[11px] font-bold text-cyan-300 hover:underline">All 34 Branches <i class="fas fa-chevron-right text-[9px]"></i></a>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -272,19 +267,5 @@ try {
     </div>
     <?php endif; ?>
 </div>
-
-<script>
-// Silent background BEU auto-fetch trigger (max once every 45 mins per browser, throttled server-side too)
-(function() {
-    try {
-        var k = 'beu_autofetch_ping';
-        var last = parseInt(localStorage.getItem(k) || '0', 10);
-        if (Date.now() - last > 45 * 60 * 1000) {
-            localStorage.setItem(k, String(Date.now()));
-            fetch('api/cron_autofetch.php?auto=1').catch(function(){});
-        }
-    } catch (e) {}
-})();
-</script>
 
 <?php require_once __DIR__ . '/common/bottom.php'; ?>

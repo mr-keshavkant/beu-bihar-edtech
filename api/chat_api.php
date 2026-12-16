@@ -8,7 +8,7 @@ require_once __DIR__ . '/../common/chat_helper.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
-if (!is_student_logged_in()) {
+if (!is_student_logged_in() && !is_admin_logged_in()) {
     http_response_code(401);
     echo json_encode(['ok' => false, 'error' => 'Please login first.']);
     exit;
@@ -17,7 +17,27 @@ if (!is_student_logged_in()) {
 ensure_chat_schema($db);
 seed_default_branch_rooms($db);
 
-$uid = intval($_SESSION['user_id']);
+$uid = intval($_SESSION['user_id'] ?? 0);
+if ($uid <= 0 && is_admin_logged_in()) {
+    // Allow Admin Studio account to use BEU Connect seamlessly with an auto-linked Moderator profile
+    $adm_row = $db->query("SELECT id FROM users WHERE email = 'admin@beubihar.org.in' LIMIT 1")->fetch();
+    if ($adm_row) {
+        $uid = (int)$adm_row['id'];
+    } else {
+        try {
+            $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, college_name, bio, profile_completed, profile_approved, email_verified) VALUES ('BEU Admin Mentor', '9999999999', 'admin@beubihar.org.in', ?, 'CSE', 1, 'BEU Patna Admin', 'Official Admin & Mentor', 1, 1, 1)")
+               ->execute([password_hash('AdminChat#' . bin2hex(random_bytes(6)), PASSWORD_DEFAULT)]);
+            $uid = (int)$db->lastInsertId();
+        } catch (Exception $e) {
+            $uid = (int)$db->query("SELECT id FROM users ORDER BY id ASC LIMIT 1")->fetchColumn();
+        }
+    }
+}
+if ($uid <= 0) {
+    http_response_code(401);
+    echo json_encode(['ok' => false, 'error' => 'Student profile session not found. Please log in.']);
+    exit;
+}
 touch_user_online_presence($db, $uid);
 
 $cfg = get_chat_admin_settings($db);
@@ -159,7 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['ok' => false, 'error' => 'Group name must be at least 3 characters.']);
             exit;
         }
-        $status = (($cfg['chat_require_group_approval'] ?? '1') === '1') ? 'pending' : 'approved';
+        $status = (($cfg['chat_require_group_approval'] ?? '0') === '1') ? 'pending' : 'approved';
         $db->prepare("INSERT INTO chat_groups (name, description, branch, semester, is_official, created_by, status) VALUES (?, ?, ?, ?, 0, ?, ?)")
            ->execute([$name, $desc, $br, $sem, $uid, $status]);
         $gid = (int)$db->lastInsertId();
@@ -169,12 +189,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare("INSERT INTO chat_group_members (group_id, user_id, role) VALUES (?, ?, 'member')")->execute([$gid, $iid]);
             }
         }
+        $g_row = $db->prepare("SELECT g.*, (SELECT COUNT(*) FROM chat_group_members m WHERE m.group_id = g.id) AS member_count FROM chat_groups g WHERE g.id = ? LIMIT 1");
+        $g_row->execute([$gid]);
 
         echo json_encode([
             'ok' => true,
+            'group' => $g_row->fetch() ?: ['id' => $gid, 'name' => $name, 'description' => $desc, 'branch' => $br, 'status' => $status],
             'group_id' => $gid,
             'status' => $status,
-            'message' => $status === 'pending' ? 'Group submitted cleanly! Admin approval pending.' : 'Group created and active now!'
+            'message' => $status === 'pending' ? 'Group submitted! Waiting Admin approval.' : 'Group created cleanly!'
         ]);
         exit;
     }
@@ -200,7 +223,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         $cur = $get_friendship($uid, $target);
-        if ($cur === 'none') {
+        if ($cur === 'none' || $cur === 'blocked') {
+            $db->prepare("DELETE FROM chat_friends WHERE (user_a = ? AND user_b = ?) OR (user_a = ? AND user_b = ?)")->execute([$uid, $target, $target, $uid]);
             $db->prepare("INSERT INTO chat_friends (user_a, user_b, status) VALUES (?, ?, 'pending')")->execute([$uid, $target]);
             echo json_encode(['ok' => true, 'relation' => 'outgoing', 'message' => 'Friend request sent!']);
         } elseif ($cur === 'pending') {

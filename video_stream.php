@@ -7,6 +7,7 @@ if ($user_id <= 0 && !is_admin_logged_in()) {
     http_response_code(401);
     die("Unauthorized: Please sign in.");
 }
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 $video_id = intval($_GET['video_id'] ?? 0);
 
 if ($video_id <= 0) {
