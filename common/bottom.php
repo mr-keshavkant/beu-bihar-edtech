@@ -7,10 +7,10 @@ $banner_enabled = true;
 $banner_delay_ms = 5000;
 try {
     if (isset($db)) {
-        foreach ($db->query("SELECT k, v FROM bot_automation_config WHERE k IN ('tg_wa_banner_enabled','tg_wa_banner_delay_sec')")->fetchAll() as $br) {
-            if ($br['k'] === 'tg_wa_banner_enabled') $banner_enabled = ($br['v'] === '1');
-            elseif ($br['k'] === 'tg_wa_banner_delay_sec') $banner_delay_ms = max(1, intval($br['v'])) * 1000;
-        }
+        if (!function_exists('get_chat_admin_settings')) require_once __DIR__ . '/chat_helper.php';
+        $ch_cfg = get_chat_admin_settings($db);
+        $banner_enabled = ($ch_cfg['tg_wa_banner_enabled'] ?? '1') === '1';
+        $banner_delay_ms = max(1, intval($ch_cfg['tg_wa_banner_delay_sec'] ?? 5)) * 1000;
     }
 } catch (Exception $e) {}
 
@@ -75,6 +75,24 @@ function dismissCommunityBanner() {
         setTimeout(() => b.classList.add('hidden'), 280);
     }
     try { localStorage.setItem('beu_tg_wa_dismissed', String(Date.now())); } catch (e) {}
+}
+
+async function beuSyncLatest(btn) {
+    if (!btn || btn.dataset.busy === '1') return;
+    btn.dataset.busy = '1';
+    const ic = btn.querySelector('i');
+    if (ic) ic.classList.add('fa-spin');
+    try {
+        const res = await fetch('api/cron_autofetch.php?auto=1&ui=1');
+        const d = await res.json();
+        if (window.showToast) window.showToast(d.skipped ? 'Library already up to date!' : 'Synced latest BEU files!', 'success');
+        if (!d.skipped) setTimeout(() => window.location.reload(), 650);
+    } catch (e) {
+        if (window.showToast) window.showToast('Sync check finished.', 'info');
+    } finally {
+        if (ic) ic.classList.remove('fa-spin');
+        btn.dataset.busy = '0';
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -140,8 +140,8 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
     if ($migrated && !$force) return;
 
-    $flag_file = sys_get_temp_dir() . '/beu_schema_v4_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
-    if (!$force && file_exists($flag_file)) {
+    $flag_file = sys_get_temp_dir() . '/beu_schema_v5_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if (!$force && (!empty($_SESSION['beu_schema_v5_ok']) || file_exists($flag_file))) {
         $migrated = true;
         return;
     }
@@ -292,8 +292,17 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
         $addColumn('notices_db', 'pdf_url', 'TEXT DEFAULT NULL');
+        try {
+            if (DB_TYPE === 'sqlite') {
+                $db->exec("CREATE INDEX IF NOT EXISTS idx_org_cat_br_sem ON organizers_db (doc_category, branch, semester)");
+            } else {
+                $idx = $db->query("SHOW INDEX FROM organizers_db WHERE Key_name = 'idx_org_cat_br_sem'")->fetch();
+                if (!$idx) $db->exec("ALTER TABLE organizers_db ADD INDEX idx_org_cat_br_sem (doc_category, branch, semester)");
+            }
+        } catch (Exception $e) {}
         if ($all_ok) {
             @file_put_contents($flag_file, 'ok');
+            $_SESSION['beu_schema_v5_ok'] = 1;
         }
     } catch (Exception $e) {
         // Ignore if tables cannot be created yet
@@ -302,8 +311,10 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
 
 ensure_schema_migrations($db);
 
-// Global settings helper
+// Global settings helper (with per-request in-memory cache)
 function get_settings($db) {
+    static $cached = null;
+    if ($cached !== null) return $cached;
     $defaults = [
         'app_name' => 'BEU Bihar',
         'support_email' => 'support@beubihar.org.in',
@@ -350,11 +361,14 @@ function get_settings($db) {
         $stmt = $db->query("SELECT * FROM settings LIMIT 1");
         $settings = $stmt->fetch();
         if (!$settings) {
-            return $applyEnvFallbacks($defaults);
+            $cached = $applyEnvFallbacks($defaults);
+            return $cached;
         }
-        return $applyEnvFallbacks(array_merge($defaults, $settings));
+        $cached = $applyEnvFallbacks(array_merge($defaults, $settings));
+        return $cached;
     } catch (Exception $e) {
-        return $applyEnvFallbacks($defaults);
+        $cached = $applyEnvFallbacks($defaults);
+        return $cached;
     }
 }
 

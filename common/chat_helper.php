@@ -7,33 +7,40 @@ require_once __DIR__ . '/telegram_helper.php';
 
 function ensure_chat_schema(PDO $db): void {
     static $done = false;
-    if ($done) return;
+    $flag = sys_get_temp_dir() . '/beu_chat_schema_v3_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if ($done || !empty($_SESSION['chat_schema_v3']) || file_exists($flag)) {
+        $done = true;
+        return;
+    }
     $done = true;
 
     ensure_bot_config_schema($db);
 
-    $addUserCol = function(string $col, string $sqDef, string $myDef) use ($db) {
-        try {
-            if (DB_TYPE === 'sqlite') {
-                $cols = array_column($db->query("PRAGMA table_info(users)")->fetchAll(), 'name');
-                if (!in_array($col, $cols, true)) $db->exec("ALTER TABLE users ADD COLUMN $col $sqDef");
-            } else {
-                $cols = array_column($db->query("SHOW COLUMNS FROM users")->fetchAll(), 'Field');
-                if (!in_array($col, $cols, true)) $db->exec("ALTER TABLE users ADD COLUMN $col $myDef");
+    try {
+        if (DB_TYPE === 'sqlite') {
+            $cols = array_column($db->query("PRAGMA table_info(users)")->fetchAll(), 'name');
+        } else {
+            $cols = array_column($db->query("SHOW COLUMNS FROM users")->fetchAll(), 'Field');
+        }
+        $needed = [
+            'college_name' => ["TEXT DEFAULT ''", "VARCHAR(180) DEFAULT ''"],
+            'reg_no' => ["TEXT DEFAULT ''", "VARCHAR(50) DEFAULT ''"],
+            'bio' => ["TEXT DEFAULT ''", "VARCHAR(280) DEFAULT ''"],
+            'avatar_file_id' => ["INTEGER DEFAULT 0", "INT DEFAULT 0"],
+            'avatar_status' => ["TEXT DEFAULT 'approved'", "VARCHAR(20) DEFAULT 'approved'"],
+            'profile_completed' => ["INTEGER DEFAULT 0", "TINYINT(1) DEFAULT 0"],
+            'profile_approved' => ["INTEGER DEFAULT 1", "TINYINT(1) DEFAULT 1"],
+            'privacy_json' => ["TEXT DEFAULT ''", "TEXT"],
+            'chat_banned' => ["INTEGER DEFAULT 0", "TINYINT(1) DEFAULT 0"],
+            'chat_strikes' => ["INTEGER DEFAULT 0", "INT DEFAULT 0"],
+            'last_seen_at' => ["INTEGER DEFAULT 0", "BIGINT DEFAULT 0"]
+        ];
+        foreach ($needed as $col => [$sqDef, $myDef]) {
+            if (!in_array($col, $cols, true)) {
+                $db->exec("ALTER TABLE users ADD COLUMN $col " . (DB_TYPE === 'sqlite' ? $sqDef : $myDef));
             }
-        } catch (Exception $e) {}
-    };
-
-    $addUserCol('college_name', "TEXT DEFAULT ''", "VARCHAR(180) DEFAULT ''");
-    $addUserCol('reg_no', "TEXT DEFAULT ''", "VARCHAR(50) DEFAULT ''");
-    $addUserCol('bio', "TEXT DEFAULT ''", "VARCHAR(280) DEFAULT ''");
-    $addUserCol('avatar_file_id', "INTEGER DEFAULT 0", "INT DEFAULT 0");
-    $addUserCol('avatar_status', "TEXT DEFAULT 'approved'", "VARCHAR(20) DEFAULT 'approved'");
-    $addUserCol('profile_completed', "INTEGER DEFAULT 0", "TINYINT(1) DEFAULT 0");
-    $addUserCol('profile_approved', "INTEGER DEFAULT 1", "TINYINT(1) DEFAULT 1");
-    $addUserCol('privacy_json', "TEXT DEFAULT ''", "TEXT");
-    $addUserCol('chat_banned', "INTEGER DEFAULT 0", "TINYINT(1) DEFAULT 0");
-    $addUserCol('chat_strikes', "INTEGER DEFAULT 0", "INT DEFAULT 0");
+        }
+    } catch (Exception $e) {}
 
     try {
         if (DB_TYPE === 'sqlite') {
@@ -155,10 +162,20 @@ function ensure_chat_schema(PDO $db): void {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
+        if (DB_TYPE === 'sqlite') {
+            $db->exec("CREATE INDEX IF NOT EXISTS idx_chat_msg_room ON chat_messages (room_type, group_id, recipient_id)");
+        } else {
+            $idx = $db->query("SHOW INDEX FROM chat_messages WHERE Key_name = 'idx_chat_msg_room'")->fetch();
+            if (!$idx) $db->exec("ALTER TABLE chat_messages ADD INDEX idx_chat_msg_room (room_type, group_id, recipient_id)");
+        }
+        @file_put_contents($flag, 'ok');
+        $_SESSION['chat_schema_v3'] = 1;
     } catch (Exception $e) {}
 }
 
-function get_chat_admin_settings(PDO $db): array {
+function get_chat_admin_settings(PDO $db, bool $refresh = false): array {
+    static $cached = null;
+    if ($cached !== null && !$refresh) return $cached;
     ensure_chat_schema($db);
     $cfg = [
         'chat_enabled' => '1',
@@ -181,6 +198,7 @@ function get_chat_admin_settings(PDO $db): array {
             }
         }
     } catch (Exception $e) {}
+    $cached = $cfg;
     return $cfg;
 }
 
@@ -373,6 +391,25 @@ function get_user_privacy_map(array $u): array {
     return $def;
 }
 
+function touch_user_online_presence(PDO $db, int $uid): void {
+    if ($uid <= 0) return;
+    $now = time();
+    if (($now - intval($_SESSION['last_seen_ping'] ?? 0)) < 45) return;
+    $_SESSION['last_seen_ping'] = $now;
+    try {
+        $db->prepare("UPDATE users SET last_seen_at = ? WHERE id = ?")->execute([$now, $uid]);
+    } catch (Exception $e) {}
+}
+
+function format_last_seen_label(int $last_seen): string {
+    if ($last_seen <= 0) return 'Offline';
+    $diff = time() - $last_seen;
+    if ($diff <= 150) return 'Online';
+    if ($diff < 3600) return max(1, (int)floor($diff / 60)) . 'm ago';
+    if ($diff < 86400) return (int)floor($diff / 3600) . 'h ago';
+    return date('d M', $last_seen);
+}
+
 function apply_user_privacy_mask(array $u, bool $is_friend = false, bool $is_self_or_admin = false): array {
     $priv = get_user_privacy_map($u);
     $canSee = function(string $field) use ($priv, $is_friend, $is_self_or_admin): bool {
@@ -384,6 +421,7 @@ function apply_user_privacy_mask(array $u, bool $is_friend = false, bool $is_sel
     };
 
     $av_ok = ((int)($u['avatar_file_id'] ?? 0) > 0) && (($u['avatar_status'] ?? 'approved') === 'approved' || $is_self_or_admin);
+    $ls = intval($u['last_seen_at'] ?? 0);
 
     return [
         'id' => (int)($u['id'] ?? 0),
@@ -397,6 +435,8 @@ function apply_user_privacy_mask(array $u, bool $is_friend = false, bool $is_sel
         'phone' => $canSee('phone') ? ($u['phone'] ?? '') : '',
         'avatar_url' => $av_ok ? ('api/chat_file.php?id=' . (int)$u['avatar_file_id']) : '',
         'avatar_pending' => ((int)($u['avatar_file_id'] ?? 0) > 0 && ($u['avatar_status'] ?? '') === 'pending'),
-        'is_friend' => $is_friend
+        'is_friend' => $is_friend,
+        'is_online' => ($ls > 0 && (time() - $ls) <= 150),
+        'last_seen_label' => format_last_seen_label($ls)
     ];
 }

@@ -78,57 +78,152 @@ function beu_fetch_drive_file_title(string $file_id): string {
     return '';
 }
 
+function beu_is_non_btech_junk(string $text): bool {
+    return (bool)preg_match('/\b(bihar\s*agricultural\s*university|agriculture|agronomy|horticulture|b\.?\s*c\.?\s*a\b|b\.?\s*b\.?\s*a\b|m\.?\s*b\.?\s*a\b|m\.?\s*c\.?\s*a\b|b\.?\s*pharm|mbbs|nursing|b\.?\s*sc\b|b\.?\s*com\b|railway|ssc\s+cgl|upsc)\b/i', $text);
+}
+
+function beu_strip_seo_noise(string $raw): string {
+    $t = html_entity_decode(trim($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    // Normalize any fancy dashes/bullets cleanly first
+    $t = str_replace(["\u{2022}", "\u{00B7}", "\u{2014}", "\u{2013}"], ['|', '|', '-', '-'], $t);
+    // Unwind any repeated previously-prepended prefixes (with /u UTF-8 flag!)
+    for ($i = 0; $i < 10; $i++) {
+        $prev = $t;
+        $t = preg_replace('/^(?:AKU\s*\/\s*BEU|BEU|AKU|\/)?\s*(?:CSE|CE|ME|EE|ECE|AI\/ML|ALL)?\s*Sem[-\s]*\d+\s*[|:\-]+\s*/iu', '', $t);
+        $t = preg_replace('/^\/\s*(?:CSE|CE|ME|EE|ECE|AI\/ML)\s+Sem[-\s]*\d+\s*[|:\-]?\s*/iu', '', $t);
+        if ($t === $prev) break;
+    }
+    // Strip blog SEO pipe spam ("| Free pdf Download | Previous years solved question papers | ...")
+    $t = preg_replace('/\s*\|\s*(?:Notes\s*Free|Free\s*pdf|Previous\s*years?|MCQs?|Question\s*Banks?|Syllabus|Videos|BEU|AKU).*$/isu', '', $t);
+    $t = preg_replace('/\s*\|\|\s*(?:BEU|AKU)\s+Previous\s+Year.*$/isu', '', $t);
+    $t = preg_replace('/\s*:\s*BEU\s+BIHAR\s*$/iu', '', $t);
+    $t = str_ireplace(['_CompressPdf', '.pdf', 'Oraganizer', 'Organiser', 'Syllbaus', 'progrmming'], ['', '', 'Organizer', 'Organizer', 'Syllabus', 'Programming'], $t);
+    $t = preg_replace('/^btech[- ]\d+[- ]sem[- ]/i', '', $t);
+    $t = preg_replace('/\s*[-]+\s*(?:PYQ Paper|Solved Organizer|Organizer|Handwritten Notes|Notes|Reference Book|Book|Official Syllabus|Syllabus|Study PDF|Lecture Notes|PYQ)\s*$/iu', '', $t);
+    $t = preg_replace('/\s*\(\s*(?:1|2)\s*\)\s*$/', '', $t);
+    $t = preg_replace('/\bDownload\s*$/i', '', $t);
+    return trim(preg_replace('/\s+/', ' ', $t), " \t\n\r:-|,/");
+}
+
 function beu_needs_title_cleanup(string $title): bool {
-    $t = trim($title);
-    if ($t === '' || mb_strlen($t) < 15) return true;
+    $t = beu_strip_seo_noise($title);
+    if ($t === '' || mb_strlen($t) < 12) return true;
     if (stripos($t, 'beu previous year question paper with answer') !== false) return true;
-    if (preg_match('/^(?:download|click here|pdf|open|view|link|untitled|beu resource|1stchem)/i', $t)) return true;
-    if (preg_match('/(?:_CompressPdf|^btech-\d+-sem-|Oraganizer)/i', $t)) return true;
+    if (preg_match('/^(?:download|click here|pdf|open|view|link|untitled|beu resource|1stchem|doc[\s_-]*\d+|aku b\.?tech)/i', $t)) return true;
+    if (preg_match('/^BEU PYQ Solution Civil Engineering 8th Sem$/i', $t)) return true;
     return false;
 }
 
 function beu_clean_human_title(string $raw_title, string $branch, int $sem, string $type, string $year = '', string $subject = ''): string {
-    $t = html_entity_decode(trim($raw_title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $t = str_ireplace(['_CompressPdf', '.pdf', 'Oraganizer', 'Organiser'], ['', '', 'Organizer', 'Organizer'], $t);
-    $t = preg_replace('/^btech[- ]\d+[- ]sem[- ]/i', '', $t);
-    $t = preg_replace('/\s*\|\|\s*beu\s+previous\s+year.*$/i', '', $t);
-    $t = preg_replace('/\bDownload\s*$/i', '', $t);
+    $t = beu_strip_seo_noise($raw_title);
     $t = preg_replace('/[-_]+/', ' ', $t);
     $t = preg_replace('/\s+/', ' ', trim($t));
 
     // Expand common short abbreviations
-    $t = preg_replace('/\b1stchem\b/i', 'Engineering Chemistry (1st Sem)', $t);
+    $t = preg_replace('/\b1stchem\b/i', 'Engineering Chemistry', $t);
     $t = preg_replace('/\bBee\b/', 'Basic Electrical Engineering (BEE)', $t);
     $t = preg_replace('/\bPps\b/i', 'Programming for Problem Solving (C)', $t);
     $t = preg_replace('/\bEgd\b/i', 'Engineering Graphics & Design', $t);
-    $t = preg_replace('/\s*\(1\)\s*$/', '', $t);
-
-    // Strip already-prepended normalized prefix to keep idempotency
-    $t = preg_replace('/^(?:BEU|AKU)\s+[A-Z\/]+\s+Sem-\d+\s*[•·\-]\s*/i', '', $t);
-    $t = preg_replace('/\s*[—–-]\s*(?:PYQ Paper|Solved Organizer|Handwritten Notes|Reference Book|Official Syllabus)\s*$/i', '', $t);
-    $t = trim($t, " \t\n\r:-–|,•");
+    $t = preg_replace('/\bMechanicalEngg\b/i', 'Mechanical Engineering', $t);
+    $t = trim($t, " \t\n\r:-–|,•/");
 
     if ($t === '' || mb_strlen($t) < 3) {
-        $t = $subject !== '' ? $subject : "Subject Resource";
+        $t = $subject !== '' ? $subject : 'Study Resource';
     }
 
+    // Keep clean, non-redundant human title (NEVER repeat branch/sem loops, use BEU Patna consistently!)
     $typeLabels = [
-        'pyq' => 'PYQ Paper',
-        'organizer' => 'Solved Organizer',
-        'notes' => 'Handwritten Notes',
-        'book' => 'Reference Book',
-        'syllabus' => 'Official Syllabus',
-        'video' => 'Video Lecture'
+        'pyq' => 'PYQ',
+        'organizer' => 'Organizer',
+        'notes' => 'Notes',
+        'book' => 'Book',
+        'syllabus' => 'Syllabus',
+        'video' => 'Video'
     ];
-    $tag = $typeLabels[$type] ?? 'Study PDF';
-    $era = (stripos($t, 'AKU') !== false || ($year !== '' && preg_match('/201[89]|202[012]/', $year))) ? 'AKU/BEU' : 'BEU';
-
-    $out = "$era $branch Sem-$sem • $t";
-    if ($year !== '' && strpos($out, $year) === false && $year !== '2019-2025') {
+    $tag = $typeLabels[$type] ?? 'PDF';
+    $out = $t;
+    if ($year !== '' && $year !== '2019-2025' && stripos($out, $year) === false) {
         $out .= " ($year)";
     }
-    $out .= " — $tag";
-    return mb_substr($out, 0, 220);
+    if (stripos($out, $tag) === false) {
+        $out .= " — $tag";
+    }
+    return mb_substr($out, 0, 200);
+}
+
+/**
+ * Official BEU Curriculum Subject -> Branch & Exact Semester Knowledge Map
+ */
+function beu_match_official_subject_map(string $text): ?array {
+    $rules = [
+        // Common Sem 1 & 2 (BEU Foundation)
+        ['/\b(basic\s*electrical|\bbee\b|100101)\b/i', 'EE', 1, 'Basic Electrical Engineering'],
+        ['/\b(math(?:ematics)?[\s\-]*(?:i|1)\b|calculus.*linear\s*algebra|10[01235]102)\b/i', 'CSE', 1, 'Engineering Mathematics I'],
+        ['/\b(physics.*(?:mechanics|electromagnetism|optics|semiconductor|eee)|10[012]101)\b/i', 'CSE', 1, 'Engineering Physics'],
+        ['/\b(chemistry|1stchem|100[12]03)\b/i', 'CSE', 2, 'Engineering Chemistry'],
+        ['/\b(programming\s*for\s*problem\s*solving|\bpps\b|100204)\b/i', 'CSE', 2, 'Programming for Problem Solving (C)'],
+        ['/\b(engineering\s*graphics|egd\b|100[12]02)\b/i', 'ME', 1, 'Engineering Graphics & Design'],
+        ['/\b(workshop\s*(?:&?\s*manufacturing|practice)|wmp\b|100[12]05)\b/i', 'ME', 2, 'Workshop Manufacturing Practices'],
+        ['/\b(math(?:ematics)?[\s\-]*(?:ii|2)\b|differential\s*equation.*linear|10[01235]202)\b/i', 'CSE', 2, 'Engineering Mathematics II'],
+        ['/\b(english\s*paper|100[12]06)\b/i', 'CSE', 2, 'Communicative English'],
+        ['/\bengineering\s*mechanics\b/i', 'ME', 2, 'Engineering Mechanics'],
+
+        // CSE Exact Semester 3–8
+        ['/\b(data\s*structures?\s*(?:and|&)?\s*algorithms?|\bdsa\b|105301)\b/i', 'CSE', 3, 'Data Structures & Algorithms'],
+        ['/\b(object\s*oriented\s*programming|\boop\b|105302)\b/i', 'CSE', 3, 'Object Oriented Programming (C++)'],
+        ['/\b(computer\s*organization\s*(?:and|&)?\s*architecture|\bcoa\b|105401)\b/i', 'CSE', 4, 'Computer Organization & Architecture'],
+        ['/\b(operating\s*systems?|\bos\b|105403)\b/i', 'CSE', 4, 'Operating Systems'],
+        ['/\b(database\s*management|\bdbms\b|105402)\b/i', 'CSE', 4, 'Database Management Systems'],
+        ['/\b(discrete\s*mathematics?|105404)\b/i', 'CSE', 4, 'Discrete Mathematics'],
+        ['/\b(design\s*(?:and|&)?\s*analysis\s*of\s*algorithms?|\bdaa\b|105502)\b/i', 'CSE', 5, 'Design & Analysis of Algorithms'],
+        ['/\b(formal\s*language.*automata|\bflat\b|theory\s*of\s*computation|105501)\b/i', 'CSE', 5, 'Formal Language & Automata Theory'],
+        ['/\b(software\s*engineering|105602)\b/i', 'CSE', 6, 'Software Engineering'],
+        ['/\b(computer\s*networks?|\bcn\b|105601)\b/i', 'CSE', 6, 'Computer Networks'],
+        ['/\b(compiler\s*design|105603)\b/i', 'CSE', 6, 'Compiler Design'],
+        ['/\b(machine\s*learning|artificial\s*intelligence|deep\s*learning|neural\s*network|cse\s*\(?\s*ai)\b/i', 'AI/ML', 5, 'AI & Machine Learning'],
+
+        // Common Sem 3 Humanities / Bio / Math-III
+        ['/\b(effective\s*technical\s*communication|technical\s*writing|humanities\s*[–\-]?\s*i)\b/i', 'CSE', 3, 'Effective Technical Communication'],
+        ['/\b(biology\s*for\s*engineers?)\b/i', 'CSE', 3, 'Biology for Engineers'],
+        ['/\b(math(?:ematics)?[\s\-]*(?:iii|3)\b|mathematics\s*3rd\s*sem)\b/i', 'ME', 3, 'Mathematics III'],
+
+        // Civil Engineering (CE) Sem 3–8
+        ['/\b(surveying\s*(?:and|&)?\s*geomatics?|geomatics)\b/i', 'CE', 3, 'Surveying & Geomatics'],
+        ['/\b(computer\s*aided\s*civil|autocad)\b/i', 'CE', 3, 'Computer Aided Civil Engineering Drawing'],
+        ['/\b(introduction\s*to\s*civil\s*engineering)\b/i', 'CE', 3, 'Introduction to Civil Engineering'],
+        ['/\b(strength\s*of\s*materials|\bsom\b|solid\s*mechanics)\b/i', 'CE', 4, 'Strength of Materials'],
+        ['/\b(structural\s*analysis)\b/i', 'CE', 5, 'Structural Analysis'],
+        ['/\b(geotech(?:nical)?|soil\s*mechanics|foundation\s*eng)\b/i', 'CE', 5, 'Geotechnical Engineering'],
+        ['/\b(concrete\s*technology|rcc|design\s*of\s*concrete)\b/i', 'CE', 5, 'Design of Concrete Structures'],
+        ['/\b(hydrology|water\s*resources?|irrigation)\b/i', 'CE', 6, 'Hydrology & Water Resources'],
+        ['/\b(transportation\s*eng|highway\s*eng)\b/i', 'CE', 6, 'Transportation Engineering'],
+        ['/\b(environmental\s*eng|water\s*supply)\b/i', 'CE', 6, 'Environmental Engineering'],
+
+        // Mechanical Engineering (ME) Sem 3–8
+        ['/\b(applied\s*thermodynamics)\b/i', 'ME', 4, 'Applied Thermodynamics'],
+        ['/\b(thermodynamics)\b/i', 'ME', 3, 'Engineering Thermodynamics'],
+        ['/\b(kinematics\s*of\s*machin|\bkom\b)\b/i', 'ME', 4, 'Kinematics of Machines'],
+        ['/\b(dynamics\s*of\s*machin|\bdom\b)\b/i', 'ME', 5, 'Dynamics of Machines'],
+        ['/\b(heat\s*transfer)\b/i', 'ME', 5, 'Heat & Mass Transfer'],
+        ['/\b(design\s*of\s*machine\s*elements)\b/i', 'ME', 6, 'Design of Machine Elements'],
+        ['/\b(manufacturing\s*technology)\b/i', 'ME', 5, 'Manufacturing Technology'],
+        ['/\b(renewable\s*energy|automation\s*of\s*manufacturing)\b/i', 'ME', 6, 'ME Core Elective'],
+
+        // Electrical & Electronics (EE / ECE) Sem 3–6
+        ['/\b(network\s*theory|electric\s*circuits?)\b/i', 'EE', 3, 'Network Theory & Circuit Analysis'],
+        ['/\b(analog\s*electronic\s*circuits?|analog\s*electronics|analogpart)\b/i', 'ECE', 3, 'Analog Electronic Circuits'],
+        ['/\b(basic\s*electronics)\b/i', 'ECE', 3, 'Basic Electronics'],
+        ['/\b(signals\s*(?:and|&)?\s*systems)\b/i', 'ECE', 3, 'Signals & Systems'],
+        ['/\b(digital\s*(?:electronic|logic)|microprocessor)\b/i', 'ECE', 4, 'Digital Circuits & Microprocessors'],
+        ['/\b(electrical\s*machines?|power\s*system|power\s*electronics)\b/i', 'EE', 4, 'Electrical Machines & Power Systems']
+    ];
+
+    foreach ($rules as $r) {
+        if (preg_match($r[0], $text)) {
+            return ['branch' => $r[1], 'sem' => $r[2], 'subject' => $r[3]];
+        }
+    }
+    return null;
 }
 
 function classify_beu_resource(
@@ -141,71 +236,78 @@ function classify_beu_resource(
     bool $format_clean_title = false
 ): array {
     $norm = beu_normalize_media_url($url);
-    $haystack = strtolower(trim($title . ' ' . $hint_cats));
+    $clean_src = beu_strip_seo_noise($title);
+    // Normalize CamelCase into spaced words so regex matches MechanicalEngg -> Mechanical Engg cleanly
+    $spaced_src = preg_replace('/([a-z])([A-Z])/', '$1 $2', $clean_src . ' ' . $hint_cats);
+    $haystack = strtolower(trim($spaced_src));
 
-    // 1. Detect Branch (CSE, CE, ME, EE, ECE, AI/ML)
+    $official = beu_match_official_subject_map($haystack);
+
+    // 1. Detect Branch (BEU Codes + Keywords + Official Curriculum Match)
     $branch = strtoupper(trim($default_branch));
     if ($branch === '' || $branch === 'AUTO') {
         $branch = '';
-        if (preg_match('/\b(ai\s*\/?\s*ml|aiml|artificial intelligence|machine learning|deep learning|neural network|nlp|data science)\b/i', $haystack) || preg_match('/\b15[137]\d{3}\b/', $haystack)) {
+        if (preg_match('/\b(ai\s*\/?\s*ml|aiml|artificial intelligence|machine learning|deep learning|data science|iot.*cyber)\b/i', $haystack) || preg_match('/\b15[137]\d{3}\b/', $haystack)) {
             $branch = 'AI/ML';
-        } elseif (preg_match('/\b(ece|ec\s*engineering|electronics\s*&?\s*comm|vlsi|microprocessor|analog\s*comm|digital\s*comm|signal|microwave|antenna|radar|electromagnetic|emft|control\s*system)\b/i', $haystack) || preg_match('/\b104\d{3}\b|\b159\d{3}\b|\b163\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(ece|electronics\s*&?\s*comm|vlsi|microprocessor|analog\s*comm|digital\s*comm|microwave|antenna|emft)\b/i', $haystack) || preg_match('/\b104\d{3}\b|\b159\d{3}\b|\b163\d{3}\b|\(104\)/', $haystack)) {
             $branch = 'ECE';
-        } elseif (preg_match('/\b(ee\b|eee\b|ee\s*branch|electrical|power\s*system|power\s*electronics|electrical\s*machine|switchgear|high\s*voltage|circuit\s*analysis)\b/i', $haystack) || preg_match('/\b103\d{3}\b|\b110\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(eee?\b|electrical|power\s*system|power\s*electronics|electrical\s*machine|switchgear|high\s*voltage)\b/i', $haystack) || preg_match('/\b103\d{3}\b|\b110\d{3}\b|\(103\)/', $haystack)) {
             $branch = 'EE';
-        } elseif (preg_match('/\b(me\b|mech|mechanical|thermodynamics|fluid\s*machin|heat\s*transfer|manufacturing|machine\s*element|kinematics|dynamics\s*of\s*machine|kom|dom|som|ic\s*engine|power\s*plant|automobile|cad\/?cam|automation\s*of\s*manufacturing|renewable\s*energy|workshop)\b/i', $haystack) || preg_match('/\b102\d{3}\b|\b16[012]\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(me\b|mech(?:anical)?|thermodynamics|manufacturing|machine\s*element|kinematics|dynamics\s*of\s*machine|kom|dom|ic\s*engine|power\s*plant|automobile|renewable\s*energy|workshop)\b/i', $haystack) || preg_match('/\b102\d{3}\b|\b16[012]\d{3}\b|\(102\)/', $haystack)) {
             $branch = 'ME';
-        } elseif (preg_match('/\b(ce\b|civil|ceca|geotech|structural|concrete|steel\s*structure|surveying|transportation|hydrology|irrigation|environmental\s*eng|hydraulic|building\s*planning|soil\s*mechanic|earthquake)\b/i', $haystack) || preg_match('/\b101\d{3}\b|\b119\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(ce\b|civil|ceca|geotech|structural|concrete|surveying|transportation|hydrology|irrigation|environmental\s*eng|autocad|soil\s*mechanic)\b/i', $haystack) || preg_match('/\b101\d{3}\b|\b119\d{3}\b|\(101\)/', $haystack)) {
             $branch = 'CE';
-        } elseif (preg_match('/\b(cse|cs\b|it\b|computer\s*science|data\s*structure|dsa|dbms|database|operating\s*system|os\b|compiler|automata|flat|software\s*eng|computer\s*network|coa\b|discrete\s*math|object\s*oriented|oop|programming\s*for\s*problem\s*solving|pps|c\s*program|python|java)\b/i', $haystack) || preg_match('/\b105\d{3}\b|\b106\d{3}\b/', $haystack)) {
+        } elseif (preg_match('/\b(cse|computer\s*science|data\s*structure|dsa|dbms|operating\s*system|compiler|automata|flat|software\s*eng|computer\s*network|coa\b|discrete\s*math|oop|pps|c\s*program)\b/i', $haystack) || preg_match('/\b105\d{3}\b|\b106\d{3}\b|\(105\)/', $haystack)) {
+            $branch = 'CSE';
+        } elseif ($official) {
+            $branch = $official['branch'];
+        } else {
             $branch = 'CSE';
         }
-        if ($branch === '') $branch = 'CSE';
     }
 
-    // 2. Detect Semester (1..8)
+    // 2. Detect Semester (1..8) — Prefer Official Subject Map for specific core subjects unless explicit 1-8 range or Xth sem!
     $sem = ($default_sem >= 1 && $default_sem <= 8) ? $default_sem : 0;
     if ($sem === 0) {
-        if (preg_match('/\b([1-8])\s*(?:st|nd|rd|th)?\s*sem(?:ester)?\b/i', $haystack, $sm)) {
+        if (preg_match('/\b1\s*(?:st)?\s*(?:to|[-–\s])\s*8\s*(?:th)?\s*sem|\ball\s*sem/i', $haystack)) {
+            $sem = 1;
+        } elseif ($official) {
+            $sem = (int)$official['sem'];
+        } elseif (preg_match('/\b([1-8])\s*(?:st|nd|rd|th)?\s*sem(?:ester)?\b/i', $haystack, $sm)) {
             $sem = (int)$sm[1];
         } elseif (preg_match('/\bsem(?:ester)?\s*[-_:#]?\s*([1-8])\b/i', $haystack, $sm)) {
             $sem = (int)$sm[1];
         } elseif (preg_match('/\b(?:10[0-6]|110|119|15[1-9]|16[0-3])([1-8])\d{2}\b/', $haystack, $sm)) {
             $sem = (int)$sm[1];
-        } elseif (preg_match('/\b1st\s*year\b|\b1stchem\b|\b(math(?:ematics)?[\s\-]*(?:i|1)\b|chemistry|basic electrical|bee\b|english)\b/i', $haystack)) {
-            $sem = 1;
-        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:ii|2)\b|pps\b|programming for problem solving|workshop|engineering graphics|egd\b)\b/i', $haystack)) {
-            $sem = 2;
-        } elseif (preg_match('/\b(math(?:ematics)?[\s\-]*(?:iii|3)\b|data structure|dsa\b|discrete)\b/i', $haystack)) {
-            $sem = 3;
         }
     }
     if ($sem < 1 || $sem > 8) $sem = 1;
 
     // 3. Detect Year / Session
     $paper_year = '2019-2025';
-    if (preg_match('/\b(20(?:1[8-9]|2[0-9])(?:\s*[-–]\s*20(?:1[8-9]|2[0-9]|30))?)\b/', $title . ' ' . $hint_cats, $ym)) {
+    if (preg_match('/\b(20(?:1[8-9]|2[0-9])(?:\s*[-–]\s*20(?:1[8-9]|2[0-9]|30))?)\b/', $clean_src . ' ' . $hint_cats, $ym)) {
         $paper_year = str_replace(' ', '', $ym[1]);
     }
 
-    // 4. Strictly Separate into: syllabus | pyq | organizer | notes | book | video
+    // 4. Strictly Separate Category from clean non-SEO title first!
     $type = strtolower(trim($default_type));
     if ($type === 'note') $type = 'notes';
 
     if ($norm['kind'] === 'youtube' || $norm['kind'] === 'video_url') {
         $type = 'video';
     } elseif ($type === '' || $type === 'auto') {
-        $has_syllabus = (bool)preg_match('/\b(syllabus|curriculum|regulation|course\s*structure|scheme)\b/i', $haystack);
-        $has_book = (bool)preg_match('/\b(books?|textbooks?|reference\s*books?|handbooks?|editions?|volumes?|authors?|grewal|cormen|galvin|korth|tanenbaum|pressman|rajput|khurmi)\b/i', $haystack);
-        $has_notes = (bool)preg_match('/\b(handwritten|notes?|units?\s*\d+|modules?\s*\d+|lecture\s*(?:pdfs?|notes?)|cheat\s*sheets?|formulas?|revision|assignments?|lab\s*manuals?)\b/i', $haystack);
-        $has_solved = (bool)preg_match('/\b(solutions?|solved|o?ra?gani[zs]ers?|answers?|ans\b|question\s*bank)\b/i', $haystack);
-        $has_pyq_paper = (bool)preg_match('/\b(pyqs?|question\s*papers?|previous\s*years?|mid\s*sem|end\s*sem|exam\s*papers?|backlogs?|\b10\d{4}\b|\b20(?:19|2[0-5])\s*batch)\b/i', $haystack);
+        $clean_low = strtolower($clean_src);
+        $has_syllabus = (bool)preg_match('/\b(syllabus|curriculum|regulation|course\s*structure|scheme|1\s*to\s*8th?\s*sem|1\s+8\s*sem)\b/i', $clean_low . ' ' . $hint_cats);
+        $has_book = (bool)preg_match('/\b(books?|textbooks?|workbook|reference\s*books?|handbooks?|editions?|volumes?|authors?|grewal|cormen|galvin|korth|tanenbaum|pressman|rajput|khurmi)\b/i', $clean_low);
+        $has_solved = (bool)preg_match('/\b(solutions?|solved|organizer|answers?|question\s*bank)\b/i', $clean_low);
+        $has_notes = (bool)preg_match('/\b(handwritten|lecture\s*notes?|notes?\b|units?\s*\d+|modules?\s*\d+|assignments?|lab\s*manuals?)\b/i', $clean_low);
+        $has_pyq_paper = (bool)preg_match('/\b(pyqs?|question\s*papers?|previous\s*years?|mid\s*sem|end\s*sem|exam\s*papers?|\b10\d{4}\b)\b/i', $clean_low . ' ' . $hint_cats);
 
         if ($has_syllabus && !$has_solved && !$has_notes) {
             $type = 'syllabus';
-        } elseif ($has_book && !$has_pyq_paper && !$has_solved) {
+        } elseif ($has_book && !$has_solved) {
             $type = 'book';
-        } elseif ($has_notes && !$has_pyq_paper && !$has_solved) {
+        } elseif ($has_notes && !$has_solved && stripos($clean_low, 'question paper') === false) {
             $type = 'notes';
         } elseif ($has_solved) {
             $type = 'organizer';
@@ -216,25 +318,20 @@ function classify_beu_resource(
         }
     }
 
-    // 5. Clean Subject & Human Title
-    $raw_decoded = html_entity_decode(trim($title), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $subject = preg_replace('/^btech[- ]\d+[- ]sem[- ]/i', '', $raw_decoded);
-    $subject = str_ireplace(['_CompressPdf', '.pdf', 'Oraganizer', 'Organiser'], ['', '', 'Organizer', 'Organizer'], $subject);
-    $subject = preg_replace('/\s*[:|–-]\s*(?:BEU|AKU).*$/i', '', (string)$subject);
-    $subject = preg_replace('/\b(?:BEU|AKUBihar|AKU|Previous Year|Question Paper|Solution|Solved|Organizer|Handwritten|Notes|Reference|Book|Official|Syllabus|PDF|Download|Batch|Special|20\d{2})\b/i', '', (string)$subject);
-    $subject = preg_replace('/^(?:BEU|AKU)\s+[A-Z\/]+\s+Sem-\d+\s*[•·\-]\s*/i', '', (string)$subject);
-    $subject = preg_replace('/[-_]+/', ' ', (string)$subject);
-    $subject = trim(preg_replace('/\s+/', ' ', (string)$subject), " \t\n\r:-–|,()•");
+    // 5. Clean Subject Name
+    $subject = $official['subject'] ?? $clean_src;
+    $subject = preg_replace('/\b(?:BEU|AKU|Patna|Bihar|Engineering|Previous Year|Question Paper|Solution|Solved|Organizer|Handwritten|Notes|Reference|Book|Official|Syllabus|PDF|Download|Batch|20\d{2})\b/i', '', (string)$subject);
+    $subject = trim(preg_replace('/\s+/', ' ', (string)$subject), " \t\n\r:-–|,()•/");
     if (mb_strlen($subject) < 3) {
-        $subject = "BEU $branch Sem-$sem Paper";
+        $subject = $official['subject'] ?? "BEU $branch Sem-$sem";
     }
-    if (mb_strlen($subject) > 100) {
-        $subject = mb_substr($subject, 0, 100);
+    if (mb_strlen($subject) > 90) {
+        $subject = mb_substr($subject, 0, 90);
     }
 
     $final_title = $format_clean_title
-        ? beu_clean_human_title($raw_decoded, $branch, $sem, $type, $paper_year, $subject)
-        : mb_substr(preg_replace('/\s+/', ' ', $raw_decoded) ?: "BEU $branch Sem-$sem " . ucfirst($type), 0, 220);
+        ? beu_clean_human_title($clean_src, $branch, $sem, $type, $paper_year, $subject)
+        : mb_substr(preg_replace('/\s+/', ' ', $clean_src) ?: "BEU $branch Sem-$sem " . ucfirst($type), 0, 200);
 
     return [
         'title' => $final_title,
@@ -242,7 +339,7 @@ function classify_beu_resource(
         'branch' => $branch,
         'semester' => $sem,
         'paper_year' => $paper_year,
-        'type' => $type, // 'syllabus' | 'pyq' | 'organizer' | 'notes' | 'book' | 'video'
+        'type' => $type,
         'doc_category' => ($type === 'video' ? 'notes' : $type),
         'url' => $norm['url'],
         'kind' => $norm['kind'],
@@ -891,6 +988,7 @@ function auto_import_items_to_db(
     foreach ($classified_items as $item) {
         if (empty($item['url'])) continue;
         $url = trim($item['url']);
+        if (beu_is_non_btech_junk((string)($item['title'] ?? '') . ' ' . (string)($item['cats'] ?? ''))) continue;
         $branch = in_array($item['branch'] ?? '', ['CSE','CE','ME','EE','ECE','AI/ML'], true) ? $item['branch'] : 'CSE';
         $sem = max(1, min(8, intval($item['semester'] ?? 1)));
         $type = strtolower((string)($item['type'] ?? 'organizer'));
@@ -1007,26 +1105,29 @@ function reclassify_existing_library_items(PDO $db, bool $resolve_drive_names = 
         }
         $seen_org_urls[$u] = true;
 
-        $src_title = $o['title'];
-        $cats_hint = $o['subject'] . ' ' . $o['branch'] . ' Sem ' . $o['semester'];
-        if (isset($curated_by_url[$u])) {
-            if (!empty($curated_by_url[$u]['title']) && beu_needs_title_cleanup($src_title)) {
-                $src_title = $curated_by_url[$u]['title'];
-            }
-            $cats_hint .= ' ' . ($curated_by_url[$u]['cats'] ?? '');
+        if (beu_is_non_btech_junk($o['title'] . ' ' . $o['subject'])) {
+            $del_org->execute([$o['id']]);
+            $removed_dups++;
+            continue;
         }
-        if ($resolve_drive_names && beu_needs_title_cleanup($src_title) && $drive_lookups < 25) {
+
+        $src_title = beu_strip_seo_noise($o['title']);
+        // Do NOT feed old possibly-wrong branch/semester back into classifier!
+        $cats_hint = isset($curated_by_url[$u]) ? ($curated_by_url[$u]['cats'] ?? '') : '';
+        // Resolve real Google Drive filename whenever title is missing, noisy, or generic multi-file post name!
+        $looks_generic_batch = preg_match('/(?:Notes PDF|Question paper solution|Question Papers|Civil Engineering 8th Sem)/i', $src_title);
+        if ($resolve_drive_names && (beu_needs_title_cleanup($src_title) || $looks_generic_batch) && $drive_lookups < 45) {
             $nm = beu_normalize_media_url($u);
             if ($nm['kind'] === 'drive_pdf' && !empty($nm['file_id'])) {
                 $dt = beu_fetch_drive_file_title($nm['file_id']);
-                if ($dt !== '') $src_title = $dt;
+                if ($dt !== '' && !beu_is_non_btech_junk($dt)) $src_title = $dt;
                 $drive_lookups++;
             }
         }
 
         $cls = classify_beu_resource($src_title, $u, $cats_hint, 'AUTO', 0, 'auto', true);
         $cat = in_array($cls['type'], ['pyq', 'organizer', 'syllabus', 'notes', 'book'], true) ? $cls['type'] : 'organizer';
-        if ($o['title'] !== $cls['title'] || $o['branch'] !== $cls['branch'] || (int)$o['semester'] !== $cls['semester'] || ($o['doc_category'] ?? '') !== $cat) {
+        if ($o['title'] !== $cls['title'] || $o['branch'] !== $cls['branch'] || (int)$o['semester'] !== $cls['semester'] || ($o['doc_category'] ?? '') !== $cat || $o['subject'] !== $cls['subject']) {
             $up_org->execute([$cls['branch'], $cls['semester'], $cls['subject'], $cls['title'], $cat, $o['id']]);
             $renamed_orgs++;
         }

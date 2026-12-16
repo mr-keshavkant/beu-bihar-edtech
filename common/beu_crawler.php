@@ -138,13 +138,13 @@ function purge_auto_study_hub_clutter(PDO $db): array {
     try {
         $spam = $db->query("
             SELECT c.id FROM courses c
-            WHERE c.price = 0
+            WHERE c.price <= 0
               AND c.title LIKE 'BEU % Study Hub & PYQ Pack'
-              AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.course_id = c.id)
         ")->fetchAll(PDO::FETCH_COLUMN);
 
         foreach ($spam as $cid) {
             $cid = intval($cid);
+            $db->prepare("DELETE FROM orders WHERE course_id = ? AND amount <= 0")->execute([$cid]);
             $chIds = $db->prepare("SELECT id FROM chapters WHERE course_id = ?");
             $chIds->execute([$cid]);
             foreach ($chIds->fetchAll(PDO::FETCH_COLUMN) as $chid) {

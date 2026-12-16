@@ -15,7 +15,7 @@ function beu_bot_base_url(): string {
 
 function ensure_bot_config_schema(PDO $db): void {
     static $done = false;
-    if ($done) return;
+    if ($done || !empty($_SESSION['beu_bot_cfg_v1'])) return;
     $done = true;
     try {
         if (DB_TYPE === 'sqlite') {
@@ -29,10 +29,13 @@ function ensure_bot_config_schema(PDO $db): void {
                 v TEXT NOT NULL
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
+        $_SESSION['beu_bot_cfg_v1'] = 1;
     } catch (Exception $e) {}
 }
 
-function get_bot_automation_config(PDO $db): array {
+function get_bot_automation_config(PDO $db, bool $refresh = false): array {
+    static $cache = null;
+    if ($cache !== null && !$refresh) return $cache;
     ensure_bot_config_schema($db);
     $cfg = [
         'telegram_bot_token' => getenv('TELEGRAM_BOT_TOKEN') ?: '',
@@ -55,6 +58,7 @@ function get_bot_automation_config(PDO $db): array {
             }
         }
     } catch (Exception $e) {}
+    $cache = $cfg;
     return $cfg;
 }
 

@@ -18,7 +18,7 @@ $disp_sem = max(1, min(8, intval($_GET['sem'] ?? ($user_sem_hdr ?: 1))));
 $active_meta = $branches[$disp_br];
 
 // Live resource counts for active Branch x Sem (strictly separated!)
-$cnt_pyq = 0; $cnt_org = 0; $cnt_notes = 0; $cnt_books = 0;
+$cnt_pyq = 0; $cnt_org = 0; $cnt_notes = 0; $cnt_books = 0; $online_now = 1;
 try {
     if ($disp_sem <= 2) {
         $st = $db->prepare("SELECT doc_category, COUNT(*) as c FROM organizers_db WHERE semester = ? AND (branch = ? OR branch IN ('CSE', 'EE')) GROUP BY doc_category");
@@ -33,6 +33,8 @@ try {
         elseif ($r['doc_category'] === 'notes') $cnt_notes = (int)$r['c'];
         elseif ($r['doc_category'] === 'book') $cnt_books = (int)$r['c'];
     }
+    $cutoff = time() - 150;
+    $online_now = max(1, (int)$db->query("SELECT COUNT(*) FROM users WHERE last_seen_at >= $cutoff")->fetchColumn());
 } catch (Exception $e) {}
 
 // Personalized Continue Learning + Clean Featured Video Courses (NO spam Study Hub rows)
@@ -135,7 +137,12 @@ try {
             <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300">
                 <?php echo htmlspecialchars($active_meta['short']); ?> &bull; Sem <?php echo $disp_sem; ?> Library<?php echo $disp_sem <= 2 ? ' (Includes 1st Yr Common)' : ''; ?>
             </h2>
-            <a href="syllabus.php?mode=official_pdfs" class="text-[11px] font-bold text-cyan-300 hover:underline">All 34 Branches <i class="fas fa-chevron-right text-[9px]"></i></a>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="beuSyncLatest(this)" title="Fetch Latest" class="w-7 h-7 rounded-lg glass-pill text-cyan-300 hover:bg-white/15 flex items-center justify-center transition">
+                    <i class="fas fa-sync-alt text-[10px]"></i>
+                </button>
+                <a href="syllabus.php?mode=official_pdfs" class="text-[11px] font-bold text-cyan-300 hover:underline">34 Branches <i class="fas fa-chevron-right text-[9px]"></i></a>
+            </div>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -183,14 +190,19 @@ try {
 
     <!-- Clean Campus Tools Bar (Chat, Results/CGPA, Live Notices/Holidays) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <a href="chat.php" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:border-cyan-400/45 transition">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white keep-white flex items-center justify-center shrink-0">
-                <i class="fas fa-comments"></i>
+        <a href="chat.php" class="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-2 hover:border-cyan-400/45 transition">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white keep-white flex items-center justify-center shrink-0">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white">BEU Connect Chat</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Groups, Friends &amp; Docs</p>
+                </div>
             </div>
-            <div class="min-w-0">
-                <h3 class="text-xs font-extrabold text-white">BEU Connect Chat</h3>
-                <p class="text-[10px] text-slate-400 truncate">Groups, Friends &amp; Study Docs</p>
-            </div>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-black shrink-0 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span><?php echo $online_now; ?> Online
+            </span>
         </a>
 
         <a href="results.php" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:border-amber-400/45 transition">

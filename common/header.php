@@ -31,6 +31,12 @@ if ($user_id) {
         $user_branch_hdr = trim((string)($u_row['branch'] ?? ''));
         $user_sem_hdr = intval($u_row['semester'] ?? 0);
     }
+    if ((time() - intval($_SESSION['last_seen_ping'] ?? 0)) >= 45) {
+        $_SESSION['last_seen_ping'] = time();
+        try {
+            $db->prepare("UPDATE users SET last_seen_at = ? WHERE id = ?")->execute([time(), (int)$user_id]);
+        } catch (Exception $e) {}
+    }
 }
 $user_streak = $user_streak ?? 0;
 $user_xp = $user_xp ?? 0;

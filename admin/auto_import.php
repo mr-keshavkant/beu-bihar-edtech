@@ -1,5 +1,8 @@
 <?php
-// /admin/auto_import.php — Multi-Site BEU Scraper, Topic Web/Drive Finder, Universal Site Extractor & Bulk Link Auto-Organizer
+// /admin/auto_import.php — 3-Mode BEU Smart Automation Studio:
+// 1) Auto BEU & Web Crawler (Sites + BEU Keyword Finder + Schedule + Clean DB)
+// 2) Google Drive Folder & Permanent Vault Sync
+// 3) Multi-Link Smart Bulk Importer
 require_once __DIR__ . '/../common/config.php';
 require_once __DIR__ . '/../common/beu_crawler.php';
 
@@ -22,8 +25,8 @@ $success_msg = '';
 $error_msg = '';
 $warning_msgs = [];
 $preview_items = [];
-$search_sources_meta = [];
-$active_tab = $_POST['active_tab'] ?? ($_GET['tab'] ?? 'scraper');
+$active_tab = $_POST['active_tab'] ?? ($_GET['tab'] ?? 'web');
+if (!in_array($active_tab, ['web', 'drive', 'multi'], true)) $active_tab = 'web';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf()) {
@@ -35,188 +38,153 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         try {
             if ($action === 'reclassify_library') {
-                $active_tab = 'scraper';
+                $active_tab = 'web';
                 $db->beginTransaction();
                 $rc = reclassify_existing_library_items($db, true);
                 $db->commit();
-                $success_msg = "Audited, Renamed & Separated Library: {$rc['reclassified_organizers']} library files normalized, {$rc['reclassified_notes']} course notes updated, {$rc['duplicates_removed']} duplicates removed!";
+                $success_msg = "Re-Classified & Normalized DB: {$rc['reclassified_organizers']} library records updated cleanly into exact BEU Branches/Semesters/Categories, {$rc['duplicates_removed']} duplicates/non-BEU rows removed!";
             } elseif ($action === 'purge_clutter') {
-                $active_tab = 'scraper';
+                $active_tab = 'web';
                 $pg = purge_auto_study_hub_clutter($db);
-                $success_msg = "Purged Spam Clutter: removed {$pg['courses_removed']} auto-generated Study Hub courses and {$pg['notes_removed']} mismatched note links cleanly (Paid/Manual courses untouched!).";
-            } elseif ($action === 'save_autofetch_cfg' || $action === 'run_autofetch_now') {
-                $active_tab = 'autofetch';
+                $success_msg = "Purged Spam Clutter: removed {$pg['courses_removed']} auto-generated Study Hub courses and {$pg['notes_removed']} mismatched note links (Paid/Manual courses untouched!).";
+            } elseif ($action === 'web_crawl_run' || $action === 'save_autofetch_cfg') {
+                $active_tab = 'web';
                 $srcs = $_POST['af_sources'] ?? ['beubihar_org', 'beubihar_in', 'github_pyq', 'github_syllabus', 'curated'];
                 $clean_srcs = array_map(fn($s) => preg_replace('/[^a-z0-9_]/', '', (string)$s), (array)$srcs);
                 save_bot_automation_config($db, [
                     'autofetch_enabled' => !empty($_POST['autofetch_enabled']) ? '1' : '0',
                     'autofetch_interval_mins' => (string)max(15, intval($_POST['autofetch_interval_mins'] ?? 60)),
                     'autofetch_sources' => implode(',', array_filter($clean_srcs)),
-                    'autofetch_drive_folders' => trim((string)($_POST['autofetch_drive_folders'] ?? '')),
                     'autofetch_custom_sites' => trim((string)($_POST['autofetch_custom_sites'] ?? ''))
                 ]);
-                if ($action === 'run_autofetch_now') {
-                    $run = run_beu_autofetch_cycle($db, true);
-                    $success_msg = 'Auto-Fetch Engine Complete: ' . ($run['summary'] ?? 'Done!');
-                } else {
-                    $success_msg = 'Auto-Fetch & Storage Vault configuration saved!';
-                }
                 $af_cfg = get_autofetch_settings($db);
-            } elseif ($action === 'run_web_scraper') {
-                $active_tab = 'scraper';
-                $inc_beubihar = !empty($_POST['src_beubihar']);
-                $inc_github = !empty($_POST['src_github']);
-                $inc_curated = !empty($_POST['src_curated']);
-                $custom_url = trim($_POST['custom_source_url'] ?? '');
-                $mode = $_POST['submit_mode'] ?? 'import';
 
-                $raw = scrape_beu_pyq_sources($inc_beubihar, $inc_github, $inc_curated, $custom_url);
-                $classified = [];
-                foreach ($raw as $r) {
-                    $c = classify_beu_resource($r['title'], $r['url'], $r['cats'] ?? '', 'AUTO', 0, 'auto', true);
-                    $c['source'] = $r['source'] ?? 'BEU Source';
-                    $classified[] = $c;
-                }
-
-                if ($mode === 'preview') {
-                    $preview_items = $classified;
-                    $success_msg = 'Scraped, renamed & auto-classified ' . count($classified) . ' real BEU resources! Review below or click Confirm & Import.';
+                if ($action === 'save_autofetch_cfg') {
+                    $success_msg = 'BEU Auto-Crawler settings & custom websites saved!';
                 } else {
-                    $db->beginTransaction();
-                    $last_stats = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
-                    $db->commit();
-                    $success_msg = "Auto-Scraper Imported: {$last_stats['imported_syllabus']} Syllabus, {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books across {$last_stats['courses_created']} Auto-Courses ({$last_stats['paid_course_links']} attached to Paid Courses, {$last_stats['skipped_duplicates']} already synced).";
-                }
-            } elseif ($action === 'topic_search_scrape') {
-                $active_tab = 'topic';
-                $topic_q = trim($_POST['topic_query'] ?? '');
-                $def_branch = trim($_POST['topic_branch'] ?? 'AUTO');
-                $def_sem = intval($_POST['topic_sem'] ?? 0);
-                $def_type = trim($_POST['topic_type'] ?? 'auto');
-                $mode = $_POST['submit_mode'] ?? 'preview';
+                    $keyword = trim((string)($_POST['beu_keyword'] ?? ''));
+                    $extra_url = trim((string)($_POST['extra_site_url'] ?? ''));
+                    $mode = $_POST['submit_mode'] ?? 'import';
 
-                if ($topic_q === '') {
-                    $error_msg = 'Enter a subject or topic name (e.g., Thermodynamics, DSA, Surveying).';
-                } else {
-                    $res = search_web_beu_drive_resources($topic_q, 35);
-                    $search_sources_meta = $res['sources'] ?? [];
-                    $warning_msgs = $res['warnings'] ?? [];
-                    $classified = [];
-                    foreach (($res['items'] ?? []) as $it) {
-                        $c = classify_beu_resource($it['title'], $it['url'], $it['cats'] ?? $topic_q, $def_branch, $def_sem, $def_type, true);
-                        $c['source'] = $it['source'] ?? 'Web Search';
-                        $classified[] = $c;
-                    }
-                    if (empty($classified)) {
-                        $error_msg = 'No downloadable Drive/PDF links found for "' . htmlspecialchars($topic_q) . '". Try a broader subject keyword.';
-                    } elseif ($mode === 'preview') {
-                        $preview_items = $classified;
-                        $success_msg = 'Found ' . count($classified) . ' free Drive/PDF resources for "' . htmlspecialchars($topic_q) . '"!';
-                    } else {
-                        $db->beginTransaction();
-                        $last_stats = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
-                        $db->commit();
-                        $success_msg = "Topic Scraper Saved ({$topic_q}): {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books!";
-                    }
-                }
-            } elseif ($action === 'universal_site_scrape') {
-                $active_tab = 'site';
-                $site_url = trim($_POST['site_target_url'] ?? '');
-                $max_pages = max(1, min(10, intval($_POST['max_subpages'] ?? 4)));
-                $def_branch = trim($_POST['site_branch'] ?? 'AUTO');
-                $def_sem = intval($_POST['site_sem'] ?? 0);
-                $def_type = trim($_POST['site_type'] ?? 'auto');
-                $mode = $_POST['submit_mode'] ?? 'preview';
-
-                if (!preg_match('~^https?://~i', $site_url)) {
-                    $error_msg = 'Please enter a valid http:// or https:// website URL.';
-                } else {
-                    $raw = scrape_any_webpage_resources($site_url, $max_pages, true);
-                    if (empty($raw)) {
-                        $error_msg = 'No Google Drive files/folders or PDFs found on that webpage (check if site requires login or blocks bots).';
-                    } else {
+                    if ($mode === 'preview' || $keyword !== '' || $extra_url !== '') {
                         $classified = [];
-                        foreach ($raw as $r) {
-                            $c = classify_beu_resource($r['title'], $r['url'], $r['cats'] ?? '', $def_branch, $def_sem, $def_type, true);
-                            $c['source'] = $r['source'] ?? parse_url($site_url, PHP_URL_HOST);
-                            $classified[] = $c;
+                        $seen = [];
+                        $add_cls = function(array $raw_list, string $src_lbl = 'Web Crawler') use (&$classified, &$seen) {
+                            foreach ($raw_list as $r) {
+                                $u = trim((string)($r['url'] ?? ''));
+                                if ($u === '' || isset($seen[$u])) continue;
+                                $seen[$u] = true;
+                                $c = classify_beu_resource($r['title'] ?? '', $u, $r['cats'] ?? '', 'AUTO', 0, 'auto', true);
+                                $c['source'] = $r['source'] ?? $src_lbl;
+                                $classified[] = $c;
+                            }
+                        };
+
+                        if ($keyword !== '') {
+                            $tr = search_web_beu_drive_resources($keyword, 35);
+                            $warning_msgs = $tr['warnings'] ?? [];
+                            $add_cls($tr['items'] ?? [], 'BEU Keyword Search');
                         }
+                        if ($extra_url !== '') {
+                            $add_cls(scrape_any_webpage_resources($extra_url, 3, true), parse_url($extra_url, PHP_URL_HOST) ?: 'Site Crawl');
+                        }
+                        if ($keyword === '' && $extra_url === '') {
+                            // Full BEU portals crawl for preview
+                            if (in_array('curated', $clean_srcs, true) && function_exists('get_beu_curated_pyq_catalog')) $add_cls(get_beu_curated_pyq_catalog(), 'BEU Curated');
+                            if (in_array('beubihar_org', $clean_srcs, true)) $add_cls(scrape_blogger_json_feed('https://www.beubihar.org.in', 3), 'beubihar.org.in');
+                            if (in_array('beubihar_in', $clean_srcs, true)) $add_cls(scrape_beubihar_in(), 'beubihar.in');
+                            if (in_array('github_pyq', $clean_srcs, true)) $add_cls(scrape_github_beu_pyq_app(), 'BEU-PYQ-App');
+                            if (in_array('github_syllabus', $clean_srcs, true)) $add_cls(scrape_github_beu_syllabus_app(), 'BEU-Syllabus-App');
+                        }
+
                         if ($mode === 'preview') {
                             $preview_items = $classified;
-                            $success_msg = 'Extracted ' . count($classified) . ' Drive/PDF resources with exact names from ' . htmlspecialchars($site_url);
+                            $success_msg = 'Crawled & auto-classified ' . count($classified) . ' BEU resource(s)! Review table below or click Confirm & Import.';
                         } else {
                             $db->beginTransaction();
-                            $last_stats = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
+                            $st = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
                             $db->commit();
-                            $success_msg = "Site Extractor Imported: {$last_stats['imported_syllabus']} Syllabus, {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books!";
+                            $success_msg = "Web Crawler Imported: {$st['imported_syllabus']} Syllabus, {$st['imported_pyqs']} PYQ, {$st['imported_organizers']} Organizers, {$st['imported_notes']} Notes, {$st['imported_books']} Books ({$st['skipped_duplicates']} existing).";
                         }
+                    } else {
+                        $run = run_beu_autofetch_cycle($db, true);
+                        $af_cfg = get_autofetch_settings($db);
+                        $success_msg = 'Full BEU Auto-Crawler Sync Complete: ' . ($run['summary'] ?? 'Done!');
                     }
                 }
-            } elseif ($action === 'import_drive_folder') {
+            } elseif ($action === 'import_drive_folder' || $action === 'save_drive_vault') {
                 $active_tab = 'drive';
-                $folder_url = trim($_POST['drive_folder_url'] ?? '');
-                $def_branch = trim($_POST['folder_branch'] ?? 'AUTO');
-                $def_sem = intval($_POST['folder_sem'] ?? 0);
-                $def_type = trim($_POST['folder_type'] ?? 'auto');
-                $mode = $_POST['submit_mode'] ?? 'import';
-
-                if (empty($folder_url)) {
-                    $error_msg = 'Please paste a Google Drive Folder URL or ID.';
+                if ($action === 'save_drive_vault') {
+                    save_bot_automation_config($db, [
+                        'autofetch_drive_folders' => trim((string)($_POST['autofetch_drive_folders'] ?? ''))
+                    ]);
+                    $af_cfg = get_autofetch_settings($db);
+                    $success_msg = 'Permanent Google Drive Backup Vault folders saved! Background auto-sync will monitor them automatically.';
                 } else {
-                    $raw = scrape_google_drive_folder($folder_url, 1);
-                    if (empty($raw)) {
-                        $error_msg = 'No readable PDF/Video files found inside that Drive folder. Make sure folder sharing is set to "Anyone with the link can view".';
+                    $folder_url = trim((string)($_POST['drive_folder_url'] ?? ''));
+                    $def_branch = trim((string)($_POST['folder_branch'] ?? 'AUTO'));
+                    $def_sem = intval($_POST['folder_sem'] ?? 0);
+                    $def_type = trim((string)($_POST['folder_type'] ?? 'auto'));
+                    $mode = $_POST['submit_mode'] ?? 'import';
+
+                    if ($folder_url === '') {
+                        $error_msg = 'Paste a Google Drive Folder URL or ID first.';
                     } else {
-                        $classified = [];
-                        foreach ($raw as $r) {
-                            $c = classify_beu_resource($r['title'], $r['url'], $r['cats'] ?? '', $def_branch, $def_sem, $def_type, true);
-                            $c['source'] = 'Google Drive Folder';
-                            $classified[] = $c;
-                        }
-                        if ($mode === 'preview') {
-                            $preview_items = $classified;
-                            $success_msg = 'Scanned Drive Folder: found ' . count($classified) . ' file(s) & auto-classified cleanly!';
+                        $raw = scrape_google_drive_folder($folder_url, 2);
+                        if (empty($raw)) {
+                            $error_msg = 'No readable PDF/Video files found inside that Drive folder. Ensure sharing is set to "Anyone with the link can view".';
                         } else {
-                            $db->beginTransaction();
-                            $last_stats = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
-                            $db->commit();
-                            $success_msg = "Drive Folder Auto-Organized: {$last_stats['imported_syllabus']} Syllabus, {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books!";
+                            $classified = [];
+                            foreach ($raw as $r) {
+                                $c = classify_beu_resource($r['title'], $r['url'], $r['cats'] ?? '', $def_branch, $def_sem, $def_type, true);
+                                $c['source'] = 'Google Drive Folder';
+                                $classified[] = $c;
+                            }
+                            if ($mode === 'preview') {
+                                $preview_items = $classified;
+                                $success_msg = 'Scanned Drive Folder recursively: found ' . count($classified) . ' file(s) cleanly classified!';
+                            } else {
+                                $db->beginTransaction();
+                                $st = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
+                                $db->commit();
+                                $success_msg = "Drive Folder Imported: {$st['imported_syllabus']} Syllabus, {$st['imported_pyqs']} PYQs, {$st['imported_organizers']} Organizers, {$st['imported_notes']} Notes, {$st['imported_books']} Books ({$st['skipped_duplicates']} existing)!";
+                            }
                         }
                     }
                 }
             } elseif ($action === 'bulk_paste_import') {
-                $active_tab = 'drive';
-                $bulk_raw = trim($_POST['bulk_links_text'] ?? '');
-                $def_branch = trim($_POST['bulk_branch'] ?? 'AUTO');
+                $active_tab = 'multi';
+                $bulk_raw = trim((string)($_POST['bulk_links_text'] ?? ''));
+                $def_branch = trim((string)($_POST['bulk_branch'] ?? 'AUTO'));
                 $def_sem = intval($_POST['bulk_sem'] ?? 0);
-                $def_type = trim($_POST['bulk_type'] ?? 'auto');
+                $def_type = trim((string)($_POST['bulk_type'] ?? 'auto'));
                 $mode = $_POST['submit_mode'] ?? 'import';
 
-                if (empty($bulk_raw)) {
-                    $error_msg = 'Paste one or more Google Drive, PDF, or YouTube links first.';
+                if ($bulk_raw === '') {
+                    $error_msg = 'Paste one or more Drive/PDF/YouTube links first.';
                 } else {
                     $classified = parse_bulk_links_input($bulk_raw, $def_branch, $def_sem, $def_type, true);
                     if (empty($classified)) {
-                        $error_msg = 'No valid Drive, PDF, Folder, or YouTube URLs detected in your pasted text.';
+                        $error_msg = 'No valid URLs detected in your pasted links.';
                     } elseif ($mode === 'preview') {
                         $preview_items = $classified;
-                        $success_msg = 'Parsed & Auto-Classified ' . count($classified) . ' link(s)!';
+                        $success_msg = 'Parsed & Classified ' . count($classified) . ' multi-link entries cleanly!';
                     } else {
                         $db->beginTransaction();
-                        $last_stats = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
+                        $st = auto_import_items_to_db($db, $classified, $sync_to_courses, $mark_free);
                         $db->commit();
-                        $success_msg = "Bulk Auto-Organizer Saved: {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books ({$last_stats['skipped_duplicates']} skipped duplicates)!";
+                        $success_msg = "Multi-Link Import Done: {$st['imported_syllabus']} Syllabus, {$st['imported_pyqs']} PYQs, {$st['imported_organizers']} Organizers, {$st['imported_notes']} Notes, {$st['imported_books']} Books ({$st['skipped_duplicates']} existing)!";
                     }
                 }
             } elseif ($action === 'commit_preview_json') {
                 $decoded = json_decode((string)($_POST['preview_payload'] ?? ''), true);
                 if (is_array($decoded) && !empty($decoded)) {
                     $db->beginTransaction();
-                    $last_stats = auto_import_items_to_db($db, $decoded, $sync_to_courses, $mark_free);
+                    $st = auto_import_items_to_db($db, $decoded, $sync_to_courses, $mark_free);
                     $db->commit();
-                    $success_msg = "Imported all previewed resources: {$last_stats['imported_syllabus']} Syllabus, {$last_stats['imported_pyqs']} PYQs, {$last_stats['imported_organizers']} Organizers, {$last_stats['imported_notes']} Notes, {$last_stats['imported_books']} Books ({$last_stats['paid_course_links']} attached to Paid Courses)!";
+                    $success_msg = "Imported all previewed resources: {$st['imported_syllabus']} Syllabus, {$st['imported_pyqs']} PYQs, {$st['imported_organizers']} Organizers, {$st['imported_notes']} Notes, {$st['imported_books']} Books ({$st['skipped_duplicates']} existing)!";
                 } else {
-                    $error_msg = 'Nothing to commit.';
+                    $error_msg = 'Nothing to import.';
                 }
             }
         } catch (Exception $e) {
@@ -227,387 +195,231 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$org_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db")->fetchColumn();
-$note_count = (int)$db->query("SELECT COUNT(*) FROM notes")->fetchColumn();
-$course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
+$cat_counts = ['syllabus' => 0, 'pyq' => 0, 'organizer' => 0, 'notes' => 0, 'book' => 0];
+try {
+    foreach ($db->query("SELECT doc_category, COUNT(*) as c FROM organizers_db GROUP BY doc_category")->fetchAll() as $cr) {
+        $cat_counts[$cr['doc_category']] = (int)$cr['c'];
+    }
+} catch (Exception $e) {}
+$en_srcs = explode(',', $af_cfg['autofetch_sources']);
+$af_cron_url = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'beu-bihar-app.vercel.app') . '/api/cron_autofetch.php?secret=' . urlencode(get_bot_automation_config($db)['cron_secret']) . '&force=1';
 ?>
 
 <div class="max-w-6xl mx-auto p-4 md:p-6 space-y-5 pb-20">
+    <!-- Top Header & Quick Actions -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-indigo-100 text-indigo-700 mb-1">
-                <i class="fas fa-robot mr-1"></i> Zero-Manual Automation Studio
+                <i class="fas fa-bolt mr-1"></i> BEU Patna • 3-Mode Smart Scraper Studio
             </span>
-            <h1 class="text-xl font-black text-slate-900">BEU Smart Scraper, Topic Drive Finder &amp; Auto-Organizer</h1>
-            <p class="text-xs text-slate-500">Scrape any website's Google Drive links, search open Drive/GitHub/Archive resources by topic (e.g. <em>Thermodynamics</em>), or rename &amp; separate your full library automatically.</p>
+            <h1 class="text-xl font-black text-slate-900">1) Web BEU Crawler &bull; 2) Google Drive Vault &bull; 3) Multi-Link Import</h1>
+            <p class="text-xs text-slate-500">BEU &amp; legacy AKU files automatically separated into exact Semester &times; Branch &times; Category cleanly.</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
             <a href="auto_import.php?download=json_backup" class="px-3.5 py-2 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs font-black uppercase"><i class="fas fa-download mr-1"></i> Backup DB JSON</a>
-            <a href="chat_control.php" class="px-3.5 py-2 bg-violet-50 border border-violet-200 text-violet-700 rounded-xl text-xs font-black uppercase"><i class="fas fa-comments mr-1"></i> Chat Controls</a>
-            <a href="broadcast.php" class="px-3.5 py-2 bg-sky-50 border border-sky-200 text-sky-700 rounded-xl text-xs font-black uppercase"><i class="fab fa-telegram-plane mr-1"></i> Bot &amp; Broadcast</a>
             <a href="index.php" class="px-3.5 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold uppercase"><i class="fas fa-arrow-left mr-1"></i> Dashboard</a>
         </div>
     </div>
 
-    <!-- Live Inventory Strip -->
-    <div class="grid grid-cols-3 gap-3">
-        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between">
-            <div><p class="text-[10px] font-black uppercase text-slate-400">PYQs &amp; Organizers</p><p class="text-lg font-black text-slate-900"><?php echo $org_count; ?></p></div>
-            <i class="fas fa-file-invoice text-amber-500 text-xl"></i>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between">
-            <div><p class="text-[10px] font-black uppercase text-slate-400">Notes, Books &amp; Course PDFs</p><p class="text-lg font-black text-slate-900"><?php echo $note_count; ?></p></div>
-            <i class="fas fa-file-pdf text-rose-500 text-xl"></i>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between">
-            <div><p class="text-[10px] font-black uppercase text-slate-400">Courses Live</p><p class="text-lg font-black text-slate-900"><?php echo $course_count; ?></p></div>
-            <i class="fas fa-graduation-cap text-indigo-500 text-xl"></i>
-        </div>
+    <!-- Clean Category Inventory Strip -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <?php foreach ([
+            ['Syllabus', $cat_counts['syllabus'], 'fa-book-open', 'text-violet-600'],
+            ['PYQ Papers', $cat_counts['pyq'], 'fa-file-alt', 'text-indigo-600'],
+            ['Organizers', $cat_counts['organizer'], 'fa-check-double', 'text-amber-600'],
+            ['Handwritten Notes', $cat_counts['notes'], 'fa-sticky-note', 'text-emerald-600'],
+            ['Reference Books', $cat_counts['book'], 'fa-book', 'text-rose-600']
+        ] as [$lbl, $cnt, $ic, $cls]): ?>
+            <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm flex items-center justify-between">
+                <div><p class="text-[10px] font-black uppercase text-slate-400"><?php echo $lbl; ?></p><p class="text-lg font-black text-slate-900"><?php echo $cnt; ?></p></div>
+                <i class="fas <?php echo $ic . ' ' . $cls; ?> text-lg"></i>
+            </div>
+        <?php endforeach; ?>
     </div>
 
     <?php if ($success_msg): ?>
         <div class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold rounded-2xl flex items-center gap-2">
-            <i class="fas fa-check-circle text-emerald-600 text-base"></i>
-            <span><?php echo htmlspecialchars($success_msg); ?></span>
+            <i class="fas fa-check-circle text-emerald-600 text-base"></i> <span><?php echo htmlspecialchars($success_msg); ?></span>
         </div>
     <?php endif; ?>
     <?php if ($error_msg): ?>
         <div class="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold rounded-2xl flex items-center gap-2">
-            <i class="fas fa-exclamation-triangle text-rose-600 text-base"></i>
-            <span><?php echo htmlspecialchars($error_msg); ?></span>
+            <i class="fas fa-exclamation-triangle text-rose-600 text-base"></i> <span><?php echo htmlspecialchars($error_msg); ?></span>
         </div>
     <?php endif; ?>
     <?php foreach ($warning_msgs as $wm): ?>
         <div class="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold rounded-xl"><i class="fas fa-info-circle mr-1"></i><?php echo htmlspecialchars($wm); ?></div>
     <?php endforeach; ?>
 
-    <!-- Mode Switcher Tabs -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
-        <button type="button" onclick="switchAutoTab('scraper')" id="tabbtn_scraper" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='scraper' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-spider mr-1"></i> BEU Scraper
+    <!-- Clean 3-Tab Switcher -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-100 p-1.5 rounded-2xl">
+        <button type="button" onclick="switch3Tab('web')" id="tabbtn_web" class="py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition <?php echo $active_tab==='web' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
+            <i class="fas fa-globe mr-1.5"></i> 1. BEU &amp; Web Crawler
         </button>
-        <button type="button" onclick="switchAutoTab('autofetch')" id="tabbtn_autofetch" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='autofetch' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-sync-alt mr-1"></i> Auto-Fetch &amp; Vault
+        <button type="button" onclick="switch3Tab('drive')" id="tabbtn_drive" class="py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition <?php echo $active_tab==='drive' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
+            <i class="fab fa-google-drive mr-1.5"></i> 2. Google Drive Vault
         </button>
-        <button type="button" onclick="switchAutoTab('topic')" id="tabbtn_topic" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='topic' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-search mr-1"></i> Topic Finder
-        </button>
-        <button type="button" onclick="switchAutoTab('site')" id="tabbtn_site" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='site' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fas fa-globe mr-1"></i> Any-Site URL
-        </button>
-        <button type="button" onclick="switchAutoTab('drive')" id="tabbtn_drive" class="py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition <?php echo $active_tab==='drive' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
-            <i class="fab fa-google-drive mr-1"></i> Drive &amp; Bulk
+        <button type="button" onclick="switch3Tab('multi')" id="tabbtn_multi" class="py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition <?php echo $active_tab==='multi' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'; ?>">
+            <i class="fas fa-list-ul mr-1.5"></i> 3. Multi-Link Importer
         </button>
     </div>
 
-    <!-- TAB 1: Multi-Site BEU Scraper & Library Renamer -->
-    <div id="pane_scraper" class="space-y-4 <?php echo $active_tab==='scraper' ? '' : 'hidden'; ?>">
+    <!-- TAB 1: Unified BEU & Web Crawler (BEU Portals + Any Website + Topic Search + Auto-Schedule + DB Audit) -->
+    <div id="pane_web" class="space-y-4 <?php echo $active_tab==='web' ? '' : 'hidden'; ?>">
         <form method="POST" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
             <?php echo csrf_field(); ?>
-            <input type="hidden" name="action" value="run_web_scraper">
-            <input type="hidden" name="active_tab" value="scraper">
-            <div>
-                <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">1-Click Multi-Site BEU/AKU Scraper</h2>
-                <p class="text-xs text-slate-500 mt-1">Scrapes BEU &amp; AKU question papers, organizers &amp; notes, resolves real Google Drive filenames cleanly, and sorts into Syllabus / PYQ / Organizer / Notes / Books.</p>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer">
-                    <input type="checkbox" name="src_curated" value="1" checked class="mt-0.5 accent-indigo-600">
-                    <div><p class="font-extrabold text-slate-800">Cleaned 140+ BEU/AKU Index</p><p class="text-[11px] text-slate-500">Resolved Drive filenames, fixed typos.</p></div>
-                </label>
-                <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer">
-                    <input type="checkbox" name="src_beubihar" value="1" checked class="mt-0.5 accent-indigo-600">
-                    <div><p class="font-extrabold text-slate-800">beubihar.org.in Live Feed</p><p class="text-[11px] text-slate-500">Crawls latest BEU posts &amp; Drive PDFs.</p></div>
-                </label>
-                <label class="flex items-start gap-2.5 p-3.5 rounded-2xl border border-slate-200 bg-slate-50 cursor-pointer">
-                    <input type="checkbox" name="src_github" value="1" checked class="mt-0.5 accent-indigo-600">
-                    <div><p class="font-extrabold text-slate-800">GitHub BEU-PYQ-App</p><p class="text-[11px] text-slate-500">Sem 1–8 subject PYQ PDFs.</p></div>
-                </label>
-            </div>
-            <div>
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Optional Custom Site or Drive Folder URL</label>
-                <input type="url" name="custom_source_url" placeholder="https://www.akubihar.com/ or https://drive.google.com/drive/folders/..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs">
-            </div>
-            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-                <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="sync_to_courses" value="1" checked class="accent-indigo-600"> Sync into matching Free &amp; Paid Courses</label>
-                <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="mark_free" value="1" checked class="accent-indigo-600"> Mark as Free Preview</label>
-            </div>
-            <div class="flex flex-wrap gap-3">
-                <button type="submit" name="submit_mode" value="import" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm"><i class="fas fa-magic mr-1.5"></i> Scrape &amp; Auto-Upload All</button>
-                <button type="submit" name="submit_mode" value="preview" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-black uppercase tracking-wider"><i class="fas fa-eye mr-1.5"></i> Preview First</button>
-            </div>
-        </form>
-
-        <form method="POST" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <?php echo csrf_field(); ?>
-            <input type="hidden" name="action" value="reclassify_library">
-            <div class="text-xs">
-                <strong class="text-amber-900 font-black uppercase">1-Click Audit, Rename Messy Titles &amp; Separate All DB Records</strong>
-                <p class="text-amber-800 mt-0.5">Resolves generic titles via Google Drive, removes duplicates, separates <strong>Syllabus / PYQ / Organizer / Handwritten Notes / Books</strong>, and syncs to Paid Courses.</p>
-            </div>
-            <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Clean &amp; Re-Organize DB</button>
-        </form>
-
-        <form method="POST" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <?php echo csrf_field(); ?>
-            <input type="hidden" name="action" value="purge_clutter">
-            <div class="text-xs">
-                <strong class="text-rose-900 font-black uppercase">Purge Duplicate Auto-Created "Study Hub" Course Spam</strong>
-                <p class="text-rose-800 mt-0.5">Removes auto-spam free Study Hub cards from Courses Catalog &amp; cleans mixed PYQ rows out of Course Notes. Paid/Manual Courses stay 100% safe.</p>
-            </div>
-            <button type="submit" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase shrink-0"><i class="fas fa-trash-alt mr-1"></i> Clean Clutter</button>
-        </form>
-    </div>
-
-    <!-- TAB 5: Continuous Auto-Fetch & Google Drive Vault Storage -->
-    <?php
-    $en_srcs = explode(',', $af_cfg['autofetch_sources']);
-    $af_cron_url = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'beu-bihar-app.vercel.app') . '/api/cron_autofetch.php?secret=' . urlencode(get_bot_automation_config($db)['cron_secret']) . '&force=1';
-    ?>
-    <div id="pane_autofetch" class="space-y-4 <?php echo $active_tab==='autofetch' ? '' : 'hidden'; ?>">
-        <form method="POST" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
-            <?php echo csrf_field(); ?>
-            <input type="hidden" name="active_tab" value="autofetch">
+            <input type="hidden" name="active_tab" value="web">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Always-Fresh Multi-Site Auto-Fetch &amp; Drive Vault</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Automatically crawls BEU sites &amp; your Google Drive backup folders, deduplicates, and organizes PDFs strictly by Branch &times; Semester.</p>
+                    <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">1. Unified BEU &amp; Any-Website Auto-Crawler</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Crawls BEU portals or any BEU website/keyword, removes SEO noise, detects real Drive filenames &amp; routes to exact Branch &times; Semester.</p>
                 </div>
-                <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-black">Last: <?php echo htmlspecialchars($af_cfg['last_autofetch_summary']); ?></span>
+                <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black">Last Sync: <?php echo htmlspecialchars($af_cfg['last_autofetch_summary']); ?></span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200 font-bold cursor-pointer">
-                    <input type="checkbox" name="autofetch_enabled" value="1" <?php echo $af_cfg['autofetch_enabled'] === '1' ? 'checked' : ''; ?> class="accent-indigo-600">
-                    Enable Silent Background Auto-Refresh
-                </label>
-                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                    <span class="font-bold text-slate-700">Refresh Interval (Minutes):</span>
-                    <input type="number" name="autofetch_interval_mins" min="15" max="1440" value="<?php echo intval($af_cfg['autofetch_interval_mins']); ?>" class="w-24 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-black">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-[10px] font-black uppercase text-slate-500 mb-2">Active BEU Crawler Sources</label>
-                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                    <?php
-                    $all_src_opts = [
-                        'beubihar_org' => 'beubihar.org.in',
-                        'beubihar_in' => 'beubihar.in (WP)',
-                        'github_pyq' => 'BEU-PYQ-App',
-                        'github_syllabus' => '34-Branch Syllabus',
-                        'curated' => 'BEU/AKU Curated'
-                    ];
-                    foreach ($all_src_opts as $sk => $sl): ?>
-                        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold cursor-pointer">
-                            <input type="checkbox" name="af_sources[]" value="<?php echo $sk; ?>" <?php echo in_array($sk, $en_srcs, true) ? 'checked' : ''; ?> class="accent-indigo-600">
-                            <span><?php echo htmlspecialchars($sl); ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div>
-                    <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Google Drive Storage Folders (1 per line — optionally <code>BRANCH|SEM|URL</code>)</label>
-                    <textarea name="autofetch_drive_folders" rows="4" placeholder="CSE|3|https://drive.google.com/drive/folders/YOUR_FOLDER_ID&#10;https://drive.google.com/drive/folders/MASTER_VAULT_ID" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_drive_folders']); ?></textarea>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Target BEU Topic / Keyword (optional — e.g. Thermodynamics, DSA)</label>
+                    <input type="text" name="beu_keyword" placeholder="Leave blank to sync all enabled BEU sites, OR enter a subject..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Additional Custom BEU Websites to Crawl (1 URL per line)</label>
-                    <textarea name="autofetch_custom_sites" rows="4" placeholder="https://www.beuzone.in/&#10;https://www.akubihar.com/" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_custom_sites']); ?></textarea>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Crawl Specific Website URL (optional — scrapes all Drive/PDF links)</label>
+                    <input type="url" name="extra_site_url" placeholder="https://www.beubihar.in/ or any BEU notes site..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs">
                 </div>
             </div>
 
-            <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs space-y-1">
-                <p class="font-black text-indigo-900">100% Free Automated Cron URL (for cron-job.org every 1–6 hours):</p>
-                <input type="text" readonly value="<?php echo htmlspecialchars($af_cron_url); ?>" onclick="this.select()" class="w-full bg-white border border-indigo-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-indigo-800">
-            </div>
-
-            <div class="flex flex-wrap gap-3">
-                <button type="submit" name="action" value="save_autofetch_cfg" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase">Save Vault Settings</button>
-                <button type="submit" name="action" value="run_autofetch_now" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase"><i class="fas fa-sync-alt mr-1.5"></i> Run Auto-Fetch Now</button>
-            </div>
-        </form>
-    </div>
-
-    <!-- TAB 2: Topic / Keyword Global Drive & PDF Finder -->
-    <form method="POST" id="pane_topic" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4 <?php echo $active_tab==='topic' ? '' : 'hidden'; ?>">
-        <?php echo csrf_field(); ?>
-        <input type="hidden" name="action" value="topic_search_scrape">
-        <input type="hidden" name="active_tab" value="topic">
-        <div>
-            <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Topic / Subject Free Resource &amp; Google Drive Finder</h2>
-            <p class="text-xs text-slate-500 mt-1">Enter any subject or topic (e.g. <strong>Thermodynamics</strong>, <strong>Data Structures</strong>, <strong>Strength of Materials</strong>, <strong>B.S. Grewal</strong>) to search across public Google Drive shares, GitHub Notes repos, Internet Archive free PDFs &amp; BEU archives in one shot!</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div class="md:col-span-6">
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Subject / Topic / Book Name *</label>
-                <input type="text" name="topic_query" required value="<?php echo htmlspecialchars($_POST['topic_query'] ?? ''); ?>" placeholder="e.g. Thermodynamics, DSA BEU, Engineering Mechanics" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold">
-            </div>
-            <div class="md:col-span-2">
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Branch</label>
-                <select name="topic_branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="AUTO">AUTO</option><option value="CSE">CSE</option><option value="CE">CE</option><option value="ME">ME</option><option value="EE">EE</option><option value="ECE">ECE</option><option value="AI/ML">AI/ML</option>
-                </select>
-            </div>
-            <div class="md:col-span-2">
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Semester</label>
-                <select name="topic_sem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="0">AUTO</option><?php for($s=1;$s<=8;$s++): ?><option value="<?php echo $s; ?>">Sem <?php echo $s; ?></option><?php endfor; ?>
-                </select>
-            </div>
-            <div class="md:col-span-2">
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Category</label>
-                <select name="topic_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="auto">AUTO</option><option value="notes">Notes</option><option value="book">Book</option><option value="pyq">PYQ</option><option value="organizer">Organizer</option><option value="syllabus">Syllabus</option>
-                </select>
-            </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-            <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="sync_to_courses" value="1" checked class="accent-indigo-600"> Attach to matching Branch/Sem &amp; Paid Courses</label>
-            <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="mark_free" value="1" checked class="accent-indigo-600"> Free Preview</label>
-        </div>
-        <div class="flex flex-wrap gap-3">
-            <button type="submit" name="submit_mode" value="preview" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm"><i class="fas fa-search mr-1.5"></i> Search &amp; Preview Resources</button>
-            <button type="submit" name="submit_mode" value="import" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm"><i class="fas fa-cloud-download-alt mr-1.5"></i> Search &amp; Auto-Import All</button>
-        </div>
-        <?php if (!empty($search_sources_meta)): ?>
-            <div class="flex flex-wrap gap-2 pt-2 text-[11px] font-bold">
-                <?php foreach ($search_sources_meta as $sn => $sc): ?>
-                    <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><?php echo htmlspecialchars($sn); ?>: <?php echo (int)$sc; ?></span>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
+                <?php foreach ([
+                    'beubihar_org' => 'beubihar.org.in',
+                    'beubihar_in' => 'beubihar.in (WP)',
+                    'github_pyq' => 'BEU-PYQ GitHub',
+                    'github_syllabus' => '34-Branch Syllabus',
+                    'curated' => 'Verified Index'
+                ] as $sk => $sl): ?>
+                    <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold cursor-pointer">
+                        <input type="checkbox" name="af_sources[]" value="<?php echo $sk; ?>" <?php echo in_array($sk, $en_srcs, true) ? 'checked' : ''; ?> class="accent-indigo-600">
+                        <span><?php echo htmlspecialchars($sl); ?></span>
+                    </label>
                 <?php endforeach; ?>
             </div>
-        <?php endif; ?>
-    </form>
 
-    <!-- TAB 3: Universal Any-Site Google Drive / PDF Extractor -->
-    <form method="POST" id="pane_site" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4 <?php echo $active_tab==='site' ? '' : 'hidden'; ?>">
-        <?php echo csrf_field(); ?>
-        <input type="hidden" name="action" value="universal_site_scrape">
-        <input type="hidden" name="active_tab" value="site">
-        <div>
-            <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Universal Website Google Drive &amp; PDF Extractor</h2>
-            <p class="text-xs text-slate-500 mt-1">Paste ANY website URL (Blogger, WordPress, GitHub Pages, College Portal). Crawls the page &amp; sub-pages, extracts every shared Google Drive File/Folder &amp; PDF along with its exact name!</p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div class="md:col-span-9">
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Target Website URL *</label>
-                <input type="url" name="site_target_url" required value="<?php echo htmlspecialchars($_POST['site_target_url'] ?? ''); ?>" placeholder="https://www.akubihar.com/ or https://example-notes-site.com/cse-notes" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-mono">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label class="flex items-center gap-2 font-black text-slate-800 cursor-pointer">
+                        <input type="checkbox" name="autofetch_enabled" value="1" <?php echo $af_cfg['autofetch_enabled'] === '1' ? 'checked' : ''; ?> class="accent-indigo-600">
+                        Auto-Fetch in Background Every
+                        <input type="number" name="autofetch_interval_mins" min="15" max="1440" value="<?php echo intval($af_cfg['autofetch_interval_mins']); ?>" class="w-16 bg-white border border-slate-300 rounded px-2 py-0.5 text-center font-black"> mins
+                    </label>
+                    <p class="text-[10px] text-slate-500 font-mono truncate" title="<?php echo htmlspecialchars($af_cron_url); ?>">Cron: <?php echo htmlspecialchars($af_cron_url); ?></p>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Permanent Extra BEU Websites (1 URL per line)</label>
+                    <textarea name="autofetch_custom_sites" rows="2" placeholder="https://www.beuzone.in/" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_custom_sites']); ?></textarea>
+                </div>
             </div>
-            <div class="md:col-span-3">
-                <label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Sub-Pages Depth</label>
-                <select name="max_subpages" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold">
-                    <option value="1">1 Page Only (Fast)</option>
-                    <option value="4" selected>Up to 4 Linked Pages</option>
-                    <option value="8">Up to 8 Linked Pages</option>
-                </select>
-            </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <select name="site_branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="AUTO">AUTO Branch</option><option value="CSE">CSE</option><option value="CE">CE</option><option value="ME">ME</option><option value="EE">EE</option><option value="ECE">ECE</option><option value="AI/ML">AI/ML</option></select>
-            <select name="site_sem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="0">AUTO Semester</option><?php for($s=1;$s<=8;$s++): ?><option value="<?php echo $s; ?>">Sem <?php echo $s; ?></option><?php endfor; ?></select>
-            <select name="site_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="auto">AUTO Category</option><option value="notes">Notes</option><option value="pyq">PYQ</option><option value="organizer">Organizer</option><option value="book">Book</option><option value="syllabus">Syllabus</option></select>
-        </div>
-        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-            <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="sync_to_courses" value="1" checked class="accent-indigo-600"> Sync into Branch/Sem &amp; Paid Courses</label>
-            <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="mark_free" value="1" checked class="accent-indigo-600"> Free Preview</label>
-        </div>
-        <div class="flex flex-wrap gap-3">
-            <button type="submit" name="submit_mode" value="preview" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm"><i class="fas fa-eye mr-1.5"></i> Extract &amp; Preview Links</button>
-            <button type="submit" name="submit_mode" value="import" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm"><i class="fas fa-magic mr-1.5"></i> Extract &amp; Auto-Import All</button>
-        </div>
-    </form>
 
-    <!-- TAB 4: Google Drive Folder & Bulk Paster -->
+            <div class="flex flex-wrap gap-2.5 pt-1">
+                <button type="submit" name="action" value="web_crawl_run" onclick="this.form.submit_mode.value='import'" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase shadow-sm"><i class="fas fa-sync-alt mr-1.5"></i> Crawl &amp; Auto-Import Now</button>
+                <button type="submit" name="action" value="web_crawl_run" onclick="this.form.submit_mode.value='preview'" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-black uppercase"><i class="fas fa-eye mr-1.5"></i> Preview Results</button>
+                <button type="submit" name="action" value="save_autofetch_cfg" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase">Save Schedule Only</button>
+                <input type="hidden" name="submit_mode" value="import">
+                <input type="hidden" name="mark_free" value="1">
+            </div>
+        </form>
+
+        <!-- 1-Click DB Repair & Spam Cleanup -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <form method="POST" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="action" value="reclassify_library">
+                <div class="text-xs"><strong class="text-amber-900 font-black uppercase">Re-Audit &amp; Fix All Semesters / Titles</strong><p class="text-amber-800 mt-0.5">Fixes misplaced Sem 1–8 PDFs, strips SEO spam, &amp; purges non-B.Tech junk.</p></div>
+                <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Fix All DB</button>
+            </form>
+            <form method="POST" class="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="action" value="purge_clutter">
+                <div class="text-xs"><strong class="text-rose-900 font-black uppercase">Purge Spam Study Hub Courses</strong><p class="text-rose-800 mt-0.5">Removes auto-created $0 spam courses while keeping real courses safe.</p></div>
+                <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase shrink-0">Purge Spam</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TAB 2: Google Drive Folder & Permanent Vault -->
     <div id="pane_drive" class="space-y-4 <?php echo $active_tab==='drive' ? '' : 'hidden'; ?>">
         <form method="POST" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
             <?php echo csrf_field(); ?>
-            <input type="hidden" name="action" value="import_drive_folder">
             <input type="hidden" name="active_tab" value="drive">
-            <div>
-                <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Google Drive Folder Auto-Sync</h2>
-                <p class="text-xs text-slate-500 mt-1">Paste a shared Google Drive folder URL (Anyone with the link can view). Scans files &amp; nested Branch/Sem subfolders automatically.</p>
+            <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">2. Google Drive Folder Scraper &amp; Persistent Vault</h2>
+            <p class="text-xs text-slate-500">Scans public Google Drive folders (including nested subfolders) cleanly by filename &amp; auto-sorts every PDF into BEU Branch &times; Semester.</p>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div class="md:col-span-2"><label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Google Drive Folder Link / ID *</label><input type="text" name="drive_folder_url" placeholder="https://drive.google.com/drive/folders/..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs"></div>
+                <div><label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Default Branch</label><select name="folder_branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold"><option value="AUTO">Auto-Detect</option><option value="CSE">CSE</option><option value="CE">Civil (CE)</option><option value="ME">Mechanical (ME)</option><option value="EE">Electrical (EE)</option><option value="ECE">ECE</option><option value="AI/ML">AI/ML</option></select></div>
+                <div><label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Default Semester</label><select name="folder_sem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold"><option value="0">Auto-Detect</option><?php for($s=1;$s<=8;$s++) echo "<option value='$s'>Sem $s</option>"; ?></select></div>
             </div>
-            <input type="text" name="drive_folder_url" required placeholder="https://drive.google.com/drive/folders/..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs font-mono">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select name="folder_branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="AUTO">AUTO Branch</option><option value="CSE">CSE</option><option value="CE">CE</option><option value="ME">ME</option><option value="EE">EE</option><option value="ECE">ECE</option><option value="AI/ML">AI/ML</option></select>
-                <select name="folder_sem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="0">AUTO Semester</option><?php for($s=1;$s<=8;$s++): ?><option value="<?php echo $s; ?>">Sem <?php echo $s; ?></option><?php endfor; ?></select>
-                <select name="folder_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="auto">AUTO Category</option><option value="notes">Handwritten Notes</option><option value="pyq">PYQ Papers</option><option value="organizer">Solved Organizers</option><option value="book">Books</option><option value="syllabus">Syllabus</option></select>
-            </div>
-            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-                <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="sync_to_courses" value="1" checked class="accent-indigo-600"> Sync to Courses</label>
-                <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="mark_free" value="1" checked class="accent-indigo-600"> Free Preview</label>
-            </div>
-            <div class="flex flex-wrap gap-3">
-                <button type="submit" name="submit_mode" value="import" class="px-5 py-3 bg-emerald-600 text-white rounded-xl text-xs font-black uppercase">Scan Folder &amp; Import</button>
-                <button type="submit" name="submit_mode" value="preview" class="px-5 py-3 bg-slate-100 text-slate-800 rounded-xl text-xs font-black uppercase">Preview Folder</button>
+            <div class="flex flex-wrap gap-2.5">
+                <button type="submit" name="action" value="import_drive_folder" onclick="this.form.submit_mode.value='import'" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase"><i class="fab fa-google-drive mr-1.5"></i> Scan &amp; Import Folder</button>
+                <button type="submit" name="action" value="import_drive_folder" onclick="this.form.submit_mode.value='preview'" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-black uppercase">Preview Folder</button>
+                <input type="hidden" name="submit_mode" value="import">
+                <input type="hidden" name="mark_free" value="1">
             </div>
         </form>
 
-        <form method="POST" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4">
+        <form method="POST" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-3">
             <?php echo csrf_field(); ?>
-            <input type="hidden" name="action" value="bulk_paste_import">
+            <input type="hidden" name="action" value="save_drive_vault">
             <input type="hidden" name="active_tab" value="drive">
-            <div>
-                <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">Bulk Links Smart Sorter (10–500 Links)</h2>
-                <p class="text-xs text-slate-500 mt-1">Paste bare URLs, <code class="bg-slate-100 px-1 rounded">Title | URL</code>, or <code class="bg-slate-100 px-1 rounded">CSE | 3 | Title | URL</code>.</p>
-            </div>
-            <textarea name="bulk_links_text" rows="6" placeholder="Thermodynamics Handwritten Notes ME Sem 3 | https://drive.google.com/file/d/...&#10;https://drive.google.com/file/d/..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs font-mono"></textarea>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <select name="bulk_branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="AUTO">AUTO Branch</option><option value="CSE">CSE</option><option value="CE">CE</option><option value="ME">ME</option><option value="EE">EE</option><option value="ECE">ECE</option><option value="AI/ML">AI/ML</option></select>
-                <select name="bulk_sem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="0">AUTO Semester</option><?php for($s=1;$s<=8;$s++): ?><option value="<?php echo $s; ?>">Sem <?php echo $s; ?></option><?php endfor; ?></select>
-                <select name="bulk_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold"><option value="auto">AUTO Category</option><option value="notes">Notes</option><option value="pyq">PYQ</option><option value="organizer">Organizer</option><option value="book">Book</option><option value="syllabus">Syllabus</option><option value="video">Video</option></select>
-            </div>
-            <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700">
-                <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="sync_to_courses" value="1" checked class="accent-indigo-600"> Sync to Courses</label>
-                <label class="inline-flex items-center gap-2 font-bold"><input type="checkbox" name="mark_free" value="1" checked class="accent-indigo-600"> Free Preview</label>
-            </div>
-            <div class="flex flex-wrap gap-3">
-                <button type="submit" name="submit_mode" value="import" class="px-5 py-3 bg-indigo-600 text-white rounded-xl text-xs font-black uppercase">Auto-Classify &amp; Import</button>
-                <button type="submit" name="submit_mode" value="preview" class="px-5 py-3 bg-slate-100 text-slate-800 rounded-xl text-xs font-black uppercase">Preview First</button>
-            </div>
+            <h3 class="text-xs font-black uppercase text-slate-800">Permanent Auto-Sync Drive Vault Folders (1 per line — optionally <code>BRANCH|SEM|URL</code>)</h3>
+            <textarea name="autofetch_drive_folders" rows="3" placeholder="CSE|3|https://drive.google.com/drive/folders/YOUR_FOLDER_ID" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-mono"><?php echo htmlspecialchars($af_cfg['autofetch_drive_folders']); ?></textarea>
+            <button type="submit" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-black uppercase">Save Vault Folders</button>
         </form>
     </div>
 
+    <!-- TAB 3: Multi-Link Bulk Smart Importer -->
+    <form method="POST" id="pane_multi" class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm space-y-4 <?php echo $active_tab==='multi' ? '' : 'hidden'; ?>">
+        <?php echo csrf_field(); ?>
+        <input type="hidden" name="action" value="bulk_paste_import">
+        <input type="hidden" name="active_tab" value="multi">
+        <input type="hidden" name="mark_free" value="1">
+        <h2 class="text-sm font-black uppercase tracking-wider text-slate-900">3. Multi-Link Bulk Smart Importer</h2>
+        <p class="text-xs text-slate-500">Paste up to dozens of Drive, PDF, Markdown <code>[Title](URL)</code>, Pipe <code>CSE | 3 | DSA Notes | URL</code>, or YouTube links. Bare Drive filenames are resolved automatically.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div><label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Default Branch</label><select name="bulk_branch" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold"><option value="AUTO">Auto-Detect</option><option value="CSE">CSE</option><option value="CE">CE</option><option value="ME">ME</option><option value="EE">EE</option><option value="ECE">ECE</option><option value="AI/ML">AI/ML</option></select></div>
+            <div><label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Default Sem</label><select name="bulk_sem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold"><option value="0">Auto-Detect</option><?php for($s=1;$s<=8;$s++) echo "<option value='$s'>Sem $s</option>"; ?></select></div>
+            <div><label class="block text-[10px] font-black uppercase text-slate-400 mb-1">Resource Type</label><select name="bulk_type" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 font-bold"><option value="auto">Auto-Classify</option><option value="syllabus">Syllabus</option><option value="pyq">PYQ Paper</option><option value="organizer">Solved Organizer</option><option value="notes">Handwritten Notes</option><option value="book">Reference Book</option></select></div>
+        </div>
+        <textarea name="bulk_links_text" rows="6" placeholder="Paste Google Drive links, Markdown, CSV/Pipe rows or YouTube URLs (one per line)..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs font-mono"></textarea>
+        <div class="flex flex-wrap gap-3">
+            <button type="submit" name="submit_mode" value="import" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase">Import All Links</button>
+            <button type="submit" name="submit_mode" value="preview" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-black uppercase">Preview Classification</button>
+        </div>
+    </form>
+
     <?php if (!empty($preview_items)): ?>
-        <div class="bg-white border border-indigo-200 rounded-3xl p-5 shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-sm font-black text-slate-900">Preview: <?php echo count($preview_items); ?> Cleaned &amp; Classified Resources</h3>
-                    <p class="text-xs text-slate-500">Clean titles, detected Branch, Semester &amp; strictly separated Bucket ready to save.</p>
-                </div>
+        <div class="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-black text-slate-900">Classified Preview (<?php echo count($preview_items); ?> Resources)</h3>
                 <form method="POST">
                     <?php echo csrf_field(); ?>
                     <input type="hidden" name="action" value="commit_preview_json">
-                    <input type="hidden" name="sync_to_courses" value="1">
                     <input type="hidden" name="mark_free" value="1">
-                    <input type="hidden" name="preview_payload" value="<?php echo htmlspecialchars(json_encode($preview_items)); ?>">
-                    <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm">
-                        <i class="fas fa-check-double mr-1.5"></i> Confirm &amp; Import All <?php echo count($preview_items); ?>
-                    </button>
+                    <input type="hidden" name="preview_payload" value="<?php echo htmlspecialchars(json_encode($preview_items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)); ?>">
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase"><i class="fas fa-cloud-upload-alt mr-1"></i> Confirm &amp; Import All</button>
                 </form>
             </div>
-            <div class="overflow-x-auto max-h-96 overflow-y-auto border border-slate-100 rounded-2xl">
+            <div class="overflow-x-auto max-h-96 border rounded-2xl">
                 <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-[10px] font-black uppercase text-slate-500 sticky top-0">
-                        <tr>
-                            <th class="p-3">Branch</th>
-                            <th class="p-3">Sem</th>
-                            <th class="p-3">Category</th>
-                            <th class="p-3">Cleaned Title</th>
-                            <th class="p-3">Source</th>
-                            <th class="p-3">Link</th>
-                        </tr>
+                    <thead class="bg-slate-50 text-[10px] uppercase font-black text-slate-500 sticky top-0">
+                        <tr><th class="p-3">Branch</th><th class="p-3">Sem</th><th class="p-3">Category</th><th class="p-3">Clean Title</th><th class="p-3">Source</th><th class="p-3">Open</th></tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <?php foreach (array_slice($preview_items, 0, 200) as $pi): ?>
-                            <tr class="hover:bg-slate-50/70">
+                            <tr class="hover:bg-slate-50">
                                 <td class="p-3 font-black text-indigo-700"><?php echo htmlspecialchars($pi['branch']); ?></td>
                                 <td class="p-3 font-bold">Sem <?php echo (int)$pi['semester']; ?></td>
                                 <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-sky-100 text-sky-800"><?php echo htmlspecialchars($pi['type']); ?></span></td>
                                 <td class="p-3 font-bold text-slate-800"><?php echo htmlspecialchars($pi['title']); ?></td>
-                                <td class="p-3 text-slate-500"><?php echo htmlspecialchars($pi['source'] ?? 'Scraper'); ?></td>
-                                <td class="p-3"><a href="<?php echo htmlspecialchars($pi['url']); ?>" target="_blank" class="text-indigo-600 underline">Open</a></td>
+                                <td class="p-3 text-slate-500"><?php echo htmlspecialchars($pi['source'] ?? 'Crawler'); ?></td>
+                                <td class="p-3"><a href="<?php echo htmlspecialchars($pi['url']); ?>" target="_blank" class="text-indigo-600 underline">View</a></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -618,15 +430,12 @@ $course_count = (int)$db->query("SELECT COUNT(*) FROM courses")->fetchColumn();
 </div>
 
 <script>
-function switchAutoTab(tab) {
-    ['scraper', 'autofetch', 'topic', 'site', 'drive'].forEach(t => {
+function switch3Tab(tab) {
+    ['web', 'drive', 'multi'].forEach(t => {
         document.getElementById('pane_' + t).classList.toggle('hidden', t !== tab);
-        const btn = document.getElementById('tabbtn_' + t);
-        if (t === tab) {
-            btn.className = 'py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition bg-white text-indigo-700 shadow-sm';
-        } else {
-            btn.className = 'py-2.5 px-3 rounded-xl text-[11px] font-black uppercase tracking-wider transition text-slate-600';
-        }
+        document.getElementById('tabbtn_' + t).className = (t === tab)
+            ? 'py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition bg-white text-indigo-700 shadow-sm'
+            : 'py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition text-slate-600';
     });
 }
 </script>

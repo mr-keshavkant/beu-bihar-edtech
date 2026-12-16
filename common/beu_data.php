@@ -2,10 +2,6 @@
 // /common/beu_data.php
 // Authoritative Bihar Engineering University (BEU / AKU Patna) B.Tech Branches, 3-Era Regulations & 8-Semester Curriculum
 
-if (file_exists(__DIR__ . '/beu_syllabus_extended.php')) {
-    require_once __DIR__ . '/beu_syllabus_extended.php';
-}
-
 function get_beu_regulation_eras(): array {
     return [
         'ALL' => 'All Regulations (Old AKU + Mid + Latest)',
@@ -27,6 +23,9 @@ function get_beu_branches(): array {
 }
 
 function get_beu_syllabus_catalog(): array {
+    if (!function_exists('get_beu_extended_curriculum') && file_exists(__DIR__ . '/beu_syllabus_extended.php')) {
+        require_once __DIR__ . '/beu_syllabus_extended.php';
+    }
     // 1st Year Common Foundation (Group A & Group B per BEU/AICTE guidelines)
     $sem1_common_b = [
         ['code' => '100101', 'name' => 'Basic Electrical Engineering', 'credits' => 4, 'type' => 'Theory', 'units' => [
@@ -911,10 +910,13 @@ function ensure_real_sample_pdfs(): int {
 
 function ensure_beu_library_schema(PDO $db): void {
     static $checked = false;
-    if ($checked) return;
+    if ($checked || !empty($_SESSION['beu_lib_schema_v5'])) return;
     $checked = true;
     $flag = sys_get_temp_dir() . '/beu_lib_schema_v5_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
-    if (file_exists($flag)) return;
+    if (file_exists($flag)) {
+        $_SESSION['beu_lib_schema_v5'] = 1;
+        return;
+    }
     try {
         $db->exec("ALTER TABLE organizers_db ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'organizer'");
     } catch (Throwable $e) {}
@@ -922,5 +924,6 @@ function ensure_beu_library_schema(PDO $db): void {
         $db->exec("ALTER TABLE notes ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'notes'");
     } catch (Throwable $e) {}
     @file_put_contents($flag, 'ok');
+    $_SESSION['beu_lib_schema_v5'] = 1;
 }
 ?>

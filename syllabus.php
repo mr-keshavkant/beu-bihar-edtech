@@ -113,6 +113,9 @@ $pdf_branch_filter = strtoupper(trim($_GET['pdf_branch'] ?? 'ALL'));
                    class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition <?php echo $view_mode === 'official_pdfs' ? 'btn-glow' : 'glass-pill text-slate-200 hover:bg-white/15'; ?>">
                     <i class="fas fa-file-pdf mr-1"></i> All 34 Branches PDFs
                 </a>
+                <button type="button" onclick="beuSyncLatest(this)" title="Fetch Latest" class="w-9 h-9 rounded-xl glass-pill text-cyan-300 hover:bg-white/15 flex items-center justify-center transition">
+                    <i class="fas fa-sync-alt text-xs"></i>
+                </button>
             </div>
         </div>
     </div>
