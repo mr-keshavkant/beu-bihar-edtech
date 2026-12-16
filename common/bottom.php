@@ -48,6 +48,7 @@ $wa_join_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.
 </div>
 <?php endif; ?>
 
+<?php if (!in_array($current_page, ['chat.php', 'login.php', 'watch.php'], true)): ?>
 <nav class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[95%] max-w-xl glass-panel-strong rounded-2xl h-14 sm:h-16 z-40 flex items-center justify-around px-1.5 sm:px-2 shadow-2xl">
     <?php
     $bottom_items = [
@@ -66,6 +67,7 @@ $wa_join_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.
         </a>
     <?php endforeach; ?>
 </nav>
+<?php endif; ?>
 
 <script>
 function dismissCommunityBanner() {

@@ -21,23 +21,23 @@ $user_branch_hdr = '';
 $user_sem_hdr = 0;
 
 if ($user_id) {
-    $ustmt = $db->prepare("SELECT name, branch, semester, study_streak, xp_points FROM users WHERE id = ?");
-    $ustmt->execute([$user_id]);
-    $u_row = $ustmt->fetch();
+    $u_row = get_current_student_row($db);
     if ($u_row) {
         $user_name = $u_row['name'];
         $user_streak = intval($u_row['study_streak'] ?? 0);
         $user_xp = intval($u_row['xp_points'] ?? 0);
         $user_branch_hdr = trim((string)($u_row['branch'] ?? ''));
         $user_sem_hdr = intval($u_row['semester'] ?? 0);
-    }
-    if ((time() - intval($_SESSION['last_seen_ping'] ?? 0)) >= 45) {
-        $_SESSION['last_seen_ping'] = time();
-        try {
-            $db->prepare("UPDATE users SET last_seen_at = ? WHERE id = ?")->execute([time(), (int)$user_id]);
-        } catch (Exception $e) {}
+        if ((time() - intval($u_row['last_seen_at'] ?? 0)) >= 60) {
+            try {
+                $now_ping = time();
+                $db->prepare("UPDATE users SET last_seen_at = ? WHERE id = ?")->execute([$now_ping, (int)$user_id]);
+                if (!empty($GLOBALS['beu_current_user'])) $GLOBALS['beu_current_user']['last_seen_at'] = $now_ping;
+            } catch (Exception $e) {}
+        }
     }
 }
+$is_chat_page = (($current_script ?? '') === 'chat.php');
 $user_streak = $user_streak ?? 0;
 $user_xp = $user_xp ?? 0;
 $user_logged_in = !empty($user_id);
@@ -364,7 +364,7 @@ $csrf_meta = csrf_token();
         window.CSRF_TOKEN = '<?php echo htmlspecialchars($csrf_meta, ENT_QUOTES, 'UTF-8'); ?>';
     </script>
 </head>
-<body class="min-h-screen flex flex-col pb-24">
+<body class="<?php echo !empty($is_chat_page) ? 'h-[100dvh] overflow-hidden flex flex-col pb-0' : 'min-h-screen flex flex-col pb-24'; ?>">
 
     <div class="ambient-canvas">
         <div class="ambient-orb w-72 h-72 bg-cyan-500/30 -top-20 -left-16"></div>

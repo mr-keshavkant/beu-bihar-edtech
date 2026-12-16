@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 session_unset();
                 session_destroy();
+                beu_clear_remember_cookie($is_https);
                 header('Location: login.php?deleted=1');
                 exit;
             } catch (PDOException $e) {

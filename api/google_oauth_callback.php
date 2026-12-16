@@ -131,14 +131,16 @@ try {
         $phone = '';
     }
 
-    session_regenerate_id(true);
-    $_SESSION['user_id'] = $user_id;
-    $_SESSION['user_name'] = $name;
-    $_SESSION['user_email'] = $email;
-    $_SESSION['user_phone'] = $phone;
-    $_SESSION['user_branch'] = $branch;
-    $_SESSION['user_semester'] = $semester;
-    session_write_close();
+    $pw_hash = $user ? (string)($user['password'] ?? '') : (string)$random_pw;
+    beu_set_student_session([
+        'id' => $user_id,
+        'name' => $name,
+        'email' => $email,
+        'phone' => $phone,
+        'branch' => $branch,
+        'semester' => $semester,
+        'password' => $pw_hash
+    ], $is_https, true);
 
     header('Location: ../' . $redirect_target);
     exit;

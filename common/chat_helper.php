@@ -7,8 +7,8 @@ require_once __DIR__ . '/telegram_helper.php';
 
 function ensure_chat_schema(PDO $db): void {
     static $done = false;
-    $flag = sys_get_temp_dir() . '/beu_chat_schema_v3_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
-    if ($done || !empty($_SESSION['chat_schema_v3']) || file_exists($flag)) {
+    $flag = sys_get_temp_dir() . '/beu_chat_schema_v4_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if ($done || !empty($_SESSION['chat_schema_v4']) || file_exists($flag)) {
         $done = true;
         return;
     }
@@ -92,7 +92,18 @@ function ensure_chat_schema(PDO $db): void {
                 attachment_name TEXT DEFAULT '',
                 moderation_status TEXT DEFAULT 'clean',
                 flag_reason TEXT DEFAULT '',
+                reply_to_id INTEGER DEFAULT 0,
+                reply_preview TEXT DEFAULT '',
+                reactions_json TEXT DEFAULT '',
+                edited_at INTEGER DEFAULT 0,
+                external_url TEXT DEFAULT '',
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            )");
+            $db->exec("CREATE TABLE IF NOT EXISTS chat_reads (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                room_key TEXT NOT NULL,
+                last_read_id INTEGER NOT NULL DEFAULT 0
             )");
             $db->exec("CREATE TABLE IF NOT EXISTS chat_reports (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -151,7 +162,19 @@ function ensure_chat_schema(PDO $db): void {
                 attachment_name VARCHAR(255) DEFAULT '',
                 moderation_status VARCHAR(20) DEFAULT 'clean',
                 flag_reason VARCHAR(255) DEFAULT '',
+                reply_to_id INT DEFAULT 0,
+                reply_preview VARCHAR(220) DEFAULT '',
+                reactions_json TEXT,
+                edited_at BIGINT DEFAULT 0,
+                external_url VARCHAR(500) DEFAULT '',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            $db->exec("CREATE TABLE IF NOT EXISTS chat_reads (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                user_id INT NOT NULL,
+                room_key VARCHAR(40) NOT NULL,
+                last_read_id INT NOT NULL DEFAULT 0,
+                UNIQUE KEY uniq_user_room (user_id, room_key)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $db->exec("CREATE TABLE IF NOT EXISTS chat_reports (
                 id INT AUTO_INCREMENT PRIMARY KEY,
@@ -163,13 +186,32 @@ function ensure_chat_schema(PDO $db): void {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         }
         if (DB_TYPE === 'sqlite') {
+            $m_cols = array_column($db->query("PRAGMA table_info(chat_messages)")->fetchAll(), 'name');
+        } else {
+            $m_cols = array_column($db->query("SHOW COLUMNS FROM chat_messages")->fetchAll(), 'Field');
+        }
+        $msg_needed = [
+            'reply_to_id' => ["INTEGER DEFAULT 0", "INT DEFAULT 0"],
+            'reply_preview' => ["TEXT DEFAULT ''", "VARCHAR(220) DEFAULT ''"],
+            'reactions_json' => ["TEXT DEFAULT ''", "TEXT"],
+            'edited_at' => ["INTEGER DEFAULT 0", "BIGINT DEFAULT 0"],
+            'external_url' => ["TEXT DEFAULT ''", "VARCHAR(500) DEFAULT ''"]
+        ];
+        foreach ($msg_needed as $col => [$sqDef, $myDef]) {
+            if (!in_array($col, $m_cols, true)) {
+                $db->exec("ALTER TABLE chat_messages ADD COLUMN $col " . (DB_TYPE === 'sqlite' ? $sqDef : $myDef));
+            }
+        }
+
+        if (DB_TYPE === 'sqlite') {
             $db->exec("CREATE INDEX IF NOT EXISTS idx_chat_msg_room ON chat_messages (room_type, group_id, recipient_id)");
+            $db->exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_reads_ur ON chat_reads (user_id, room_key)");
         } else {
             $idx = $db->query("SHOW INDEX FROM chat_messages WHERE Key_name = 'idx_chat_msg_room'")->fetch();
             if (!$idx) $db->exec("ALTER TABLE chat_messages ADD INDEX idx_chat_msg_room (room_type, group_id, recipient_id)");
         }
         @file_put_contents($flag, 'ok');
-        $_SESSION['chat_schema_v3'] = 1;
+        $_SESSION['chat_schema_v4'] = 1;
     } catch (Exception $e) {}
 }
 
@@ -189,7 +231,10 @@ function get_chat_admin_settings(PDO $db, bool $refresh = false): array {
         'chat_max_file_kb' => '768',
         'chat_nsfw_strict' => '1',
         'tg_wa_banner_enabled' => '1',
-        'tg_wa_banner_delay_sec' => '5'
+        'tg_wa_banner_delay_sec' => '5',
+        'chat_retention_days' => '30',
+        'chat_file_retention_days' => '14',
+        'gdrive_upload_webhook_url' => ''
     ];
     try {
         foreach ($db->query("SELECT k, v FROM bot_automation_config")->fetchAll() as $r) {
@@ -344,6 +389,25 @@ function validate_and_store_chat_file(PDO $db, int $user_id, array $file, array 
         return ['ok' => false, 'error' => 'Could not read uploaded file bytes.'];
     }
 
+    // Optional Free Google Drive Bridge (if Admin configured a Google Apps Script Web App URL)
+    $clean_name = substr(preg_replace('/[^a-zA-Z0-9._ -]/', '_', $orig_name), 0, 180);
+    $kind = in_array($ext, $allowed_img_exts, true) ? 'image' : 'doc';
+    $gd_webhook = trim((string)($chat_cfg['gdrive_upload_webhook_url'] ?? ''));
+    if (!$is_avatar && $gd_webhook !== '') {
+        $gd_url = beu_try_gdrive_webhook_upload($gd_webhook, $clean_name, $mime, $raw_bytes);
+        if ($gd_url !== null) {
+            return [
+                'ok' => true,
+                'file_id' => 0,
+                'external_url' => $gd_url,
+                'filename' => $orig_name,
+                'kind' => $kind,
+                'status' => 'approved',
+                'storage' => 'gdrive'
+            ];
+        }
+    }
+
     // Strict approval state
     $status = 'approved';
     if ($is_avatar && ($chat_cfg['chat_require_avatar_approval'] ?? '1') === '1') {
@@ -353,7 +417,7 @@ function validate_and_store_chat_file(PDO $db, int $user_id, array $file, array 
     $ins = $db->prepare("INSERT INTO chat_files (uploader_id, filename, mime_type, file_size, blob_data, is_avatar, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
     $ins->execute([
         $user_id,
-        substr(preg_replace('/[^a-zA-Z0-9._ -]/', '_', $orig_name), 0, 180),
+        $clean_name,
         substr($mime, 0, 100),
         $size,
         base64_encode($raw_bytes),
@@ -365,10 +429,112 @@ function validate_and_store_chat_file(PDO $db, int $user_id, array $file, array 
     return [
         'ok' => true,
         'file_id' => $fid,
+        'external_url' => '',
         'filename' => $orig_name,
-        'kind' => in_array($ext, $allowed_img_exts, true) ? 'image' : 'doc',
-        'status' => $status
+        'kind' => $kind,
+        'status' => $status,
+        'storage' => 'db'
     ];
+}
+
+function beu_try_gdrive_webhook_upload(string $webhook_url, string $filename, string $mime, string $raw_bytes): ?string {
+    if (!function_exists('curl_init') || !validate_remote_media_url($webhook_url)) return null;
+    $payload = json_encode([
+        'filename' => $filename,
+        'mimeType' => $mime,
+        'base64' => base64_encode($raw_bytes)
+    ]);
+    $ch = curl_init($webhook_url);
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $payload,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_MAXREDIRS => 4,
+        CURLOPT_TIMEOUT => 14,
+        CURLOPT_CONNECTTIMEOUT => 6
+    ]);
+    $res = @curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if (!is_string($res) || $code < 200 || $code >= 400) return null;
+    $data = json_decode($res, true);
+    if (!is_array($data)) return null;
+    $url = trim((string)($data['url'] ?? ''));
+    if ($url === '' && !empty($data['fileId'])) {
+        $fid = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)$data['fileId']);
+        if ($fid !== '') $url = 'https://drive.google.com/file/d/' . $fid . '/preview';
+    }
+    return ($url !== '' && validate_remote_media_url($url)) ? $url : null;
+}
+
+function summarize_chat_reactions(?string $reactions_json, int $viewer_id): array {
+    $map = json_decode((string)$reactions_json, true);
+    if (!is_array($map) || empty($map)) return [];
+    $out = [];
+    foreach ($map as $emoji => $uids) {
+        if (!is_array($uids) || empty($uids)) continue;
+        $uids = array_values(array_unique(array_map('intval', $uids)));
+        $out[] = [
+            'emoji' => (string)$emoji,
+            'count' => count($uids),
+            'mine' => in_array($viewer_id, $uids, true)
+        ];
+    }
+    return $out;
+}
+
+function get_chat_storage_stats(PDO $db): array {
+    ensure_chat_schema($db);
+    $stats = [
+        'messages' => 0,
+        'flagged_blocked' => 0,
+        'files' => 0,
+        'files_bytes' => 0,
+        'groups' => 0,
+        'open_reports' => 0
+    ];
+    try {
+        $stats['messages'] = (int)$db->query("SELECT COUNT(*) FROM chat_messages")->fetchColumn();
+        $stats['flagged_blocked'] = (int)$db->query("SELECT COUNT(*) FROM chat_messages WHERE moderation_status IN ('flagged','blocked')")->fetchColumn();
+        $f_row = $db->query("SELECT COUNT(*) AS cnt, COALESCE(SUM(file_size), 0) AS bytes_raw, COALESCE(SUM(LENGTH(blob_data)), 0) AS bytes_b64 FROM chat_files")->fetch();
+        $stats['files'] = (int)($f_row['cnt'] ?? 0);
+        $stats['files_bytes'] = max((int)($f_row['bytes_raw'] ?? 0), (int)($f_row['bytes_b64'] ?? 0));
+        $stats['groups'] = (int)$db->query("SELECT COUNT(*) FROM chat_groups")->fetchColumn();
+        $stats['open_reports'] = (int)$db->query("SELECT COUNT(*) FROM chat_reports WHERE status = 'open'")->fetchColumn();
+    } catch (Exception $e) {}
+    return $stats;
+}
+
+function run_chat_storage_autoclean(PDO $db, int $msg_days = 30, int $file_days = 14, bool $purge_flagged = false): array {
+    ensure_chat_schema($db);
+    $res = ['deleted_messages' => 0, 'deleted_files' => 0, 'purged_flagged' => 0];
+    try {
+        if ($file_days > 0) {
+            $cutoff_f = date('Y-m-d H:i:s', time() - ($file_days * 86400));
+            $st_f = $db->prepare("DELETE FROM chat_files WHERE is_avatar = 0 AND created_at < ?");
+            $st_f->execute([$cutoff_f]);
+            $res['deleted_files'] += $st_f->rowCount();
+            $db->exec("UPDATE chat_messages SET file_id = 0 WHERE file_id > 0 AND file_id NOT IN (SELECT id FROM chat_files)");
+        }
+        if ($msg_days > 0) {
+            $cutoff_m = date('Y-m-d H:i:s', time() - ($msg_days * 86400));
+            $st_m = $db->prepare("DELETE FROM chat_messages WHERE created_at < ?");
+            $st_m->execute([$cutoff_m]);
+            $res['deleted_messages'] += $st_m->rowCount();
+        }
+        // Always sweep orphan non-avatar files that have no message pointing to them
+        $st_o = $db->exec("DELETE FROM chat_files WHERE is_avatar = 0 AND id NOT IN (SELECT file_id FROM chat_messages WHERE file_id > 0)");
+        if (is_int($st_o)) $res['deleted_files'] += $st_o;
+
+        if ($purge_flagged) {
+            $st_p = $db->exec("DELETE FROM chat_messages WHERE moderation_status IN ('flagged','blocked')");
+            if (is_int($st_p)) $res['purged_flagged'] += $st_p;
+            $db->exec("UPDATE chat_reports SET status = 'resolved' WHERE status = 'open'");
+        }
+    } catch (Exception $e) {}
+    return $res;
 }
 
 function user_has_complete_profile(array $u): bool {
@@ -391,13 +557,16 @@ function get_user_privacy_map(array $u): array {
     return $def;
 }
 
-function touch_user_online_presence(PDO $db, int $uid): void {
+function touch_user_online_presence(PDO $db, int $uid, ?int $known_last_seen = null): void {
     if ($uid <= 0) return;
     $now = time();
-    if (($now - intval($_SESSION['last_seen_ping'] ?? 0)) < 45) return;
-    $_SESSION['last_seen_ping'] = $now;
+    $prev = $known_last_seen !== null ? $known_last_seen : intval($_SESSION['last_seen_ping'] ?? 0);
+    if (($now - $prev) < 60) return;
     try {
         $db->prepare("UPDATE users SET last_seen_at = ? WHERE id = ?")->execute([$now, $uid]);
+        if (!empty($GLOBALS['beu_current_user']) && (int)($GLOBALS['beu_current_user']['id'] ?? 0) === $uid) {
+            $GLOBALS['beu_current_user']['last_seen_at'] = $now;
+        }
     } catch (Exception $e) {}
 }
 

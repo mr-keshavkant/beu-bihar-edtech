@@ -16,21 +16,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $act = $_POST['action'] ?? '';
         if ($act === 'save_chat_settings') {
-            save_bot_automation_config($db, [
-                'chat_enabled' => !empty($_POST['chat_enabled']) ? '1' : '0',
-                'chat_allow_groups' => !empty($_POST['chat_allow_groups']) ? '1' : '0',
-                'chat_require_group_approval' => !empty($_POST['chat_require_group_approval']) ? '1' : '0',
-                'chat_require_profile_approval' => !empty($_POST['chat_require_profile_approval']) ? '1' : '0',
-                'chat_require_avatar_approval' => !empty($_POST['chat_require_avatar_approval']) ? '1' : '0',
-                'chat_allow_docs' => !empty($_POST['chat_allow_docs']) ? '1' : '0',
-                'chat_allow_images' => !empty($_POST['chat_allow_images']) ? '1' : '0',
-                'chat_block_videos' => '1',
-                'chat_max_file_kb' => (string)max(64, min(4096, intval($_POST['chat_max_file_kb'] ?? 768))),
-                'chat_nsfw_strict' => !empty($_POST['chat_nsfw_strict']) ? '1' : '0',
-                'tg_wa_banner_enabled' => !empty($_POST['tg_wa_banner_enabled']) ? '1' : '0',
-                'tg_wa_banner_delay_sec' => (string)max(1, min(60, intval($_POST['tg_wa_banner_delay_sec'] ?? 5)))
-            ]);
-            $success_msg = 'Chat, Privacy, Video-Block, NSFW & Banner settings saved!';
+            $gd_url = trim((string)($_POST['gdrive_upload_webhook_url'] ?? ''));
+            if ($gd_url !== '' && !validate_remote_media_url($gd_url)) {
+                $error_msg = 'Google Drive Webhook URL must be a valid HTTPS URL (e.g. https://script.google.com/macros/s/.../exec).';
+            } else {
+                save_bot_automation_config($db, [
+                    'chat_enabled' => !empty($_POST['chat_enabled']) ? '1' : '0',
+                    'chat_allow_groups' => !empty($_POST['chat_allow_groups']) ? '1' : '0',
+                    'chat_require_group_approval' => !empty($_POST['chat_require_group_approval']) ? '1' : '0',
+                    'chat_require_profile_approval' => !empty($_POST['chat_require_profile_approval']) ? '1' : '0',
+                    'chat_require_avatar_approval' => !empty($_POST['chat_require_avatar_approval']) ? '1' : '0',
+                    'chat_allow_docs' => !empty($_POST['chat_allow_docs']) ? '1' : '0',
+                    'chat_allow_images' => !empty($_POST['chat_allow_images']) ? '1' : '0',
+                    'chat_block_videos' => '1',
+                    'chat_max_file_kb' => (string)max(64, min(4096, intval($_POST['chat_max_file_kb'] ?? 768))),
+                    'chat_nsfw_strict' => !empty($_POST['chat_nsfw_strict']) ? '1' : '0',
+                    'tg_wa_banner_enabled' => !empty($_POST['tg_wa_banner_enabled']) ? '1' : '0',
+                    'tg_wa_banner_delay_sec' => (string)max(1, min(60, intval($_POST['tg_wa_banner_delay_sec'] ?? 5))),
+                    'chat_retention_days' => (string)max(0, min(365, intval($_POST['chat_retention_days'] ?? 30))),
+                    'chat_file_retention_days' => (string)max(0, min(365, intval($_POST['chat_file_retention_days'] ?? 14))),
+                    'gdrive_upload_webhook_url' => $gd_url
+                ]);
+                $success_msg = 'Chat, Retention Auto-Clean & Google Drive Storage settings saved!';
+            }
+        } elseif ($act === 'run_autoclean_now') {
+            $cur_cfg = get_chat_admin_settings($db, true);
+            $r = run_chat_storage_autoclean(
+                $db,
+                max(0, intval($cur_cfg['chat_retention_days'] ?? 30)),
+                max(0, intval($cur_cfg['chat_file_retention_days'] ?? 14)),
+                false
+            );
+            $success_msg = "Auto-Clean completed: removed {$r['deleted_messages']} old messages & {$r['deleted_files']} old/orphan files.";
+        } elseif ($act === 'purge_flagged_now') {
+            $r = run_chat_storage_autoclean($db, 0, 0, true);
+            $success_msg = "Purged {$r['purged_flagged']} flagged/blocked messages & swept {$r['deleted_files']} orphan files.";
+        } elseif ($act === 'sweep_orphan_files') {
+            $r = run_chat_storage_autoclean($db, 0, 0, false);
+            $success_msg = "Swept {$r['deleted_files']} orphan attachment blobs from DB.";
         } elseif ($act === 'avatar_decision') {
             $uid = intval($_POST['user_id'] ?? 0);
             $fid = intval($_POST['file_id'] ?? 0);
@@ -62,7 +85,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$cfg = get_chat_admin_settings($db);
+$cfg = get_chat_admin_settings($db, true);
+$stats = get_chat_storage_stats($db);
+$db_mb = round(($stats['files_bytes'] ?? 0) / (1024 * 1024), 2);
+$gd_active = trim((string)($cfg['gdrive_upload_webhook_url'] ?? '')) !== '';
 $pending_avatars = $db->query("SELECT id, name, branch, semester, college_name, avatar_file_id FROM users WHERE avatar_file_id > 0 AND avatar_status = 'pending' ORDER BY id DESC LIMIT 30")->fetchAll();
 $pending_groups = $db->query("SELECT g.*, u.name as creator_name FROM chat_groups g LEFT JOIN users u ON u.id = g.created_by WHERE g.status = 'pending' ORDER BY g.id DESC LIMIT 30")->fetchAll();
 $pending_profiles = $db->query("SELECT id, name, college_name, branch, semester, reg_no, bio FROM users WHERE profile_completed = 1 AND profile_approved = 0 ORDER BY id DESC LIMIT 30")->fetchAll();
@@ -88,6 +114,39 @@ $banned_users = $db->query("SELECT id, name, branch, college_name, chat_strikes 
 <?php if ($error_msg): ?>
     <div class="mb-5 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold"><?= htmlspecialchars($error_msg) ?></div>
 <?php endif; ?>
+
+<!-- Live Storage Meter & Auto-Clean Bar -->
+<div class="mb-6 bg-white rounded-3xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 flex-1 min-w-[260px]">
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-black uppercase text-slate-400">Messages</p>
+            <p class="text-lg font-black text-slate-900"><?= (int)$stats['messages'] ?></p>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-black uppercase text-slate-400">DB Files</p>
+            <p class="text-lg font-black text-slate-900"><?= (int)$stats['files'] ?> <span class="text-xs font-bold text-indigo-600">(<?= $db_mb ?> MB)</span></p>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-black uppercase text-slate-400">Study Rooms</p>
+            <p class="text-lg font-black text-slate-900"><?= (int)$stats['groups'] ?></p>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-black uppercase text-slate-400">Flagged/Blocked</p>
+            <p class="text-lg font-black text-rose-600"><?= (int)$stats['flagged_blocked'] ?></p>
+        </div>
+        <div class="p-3 rounded-2xl <?= $gd_active ? 'bg-emerald-50 border-emerald-200' : 'bg-sky-50 border-sky-200' ?> border">
+            <p class="text-[10px] font-black uppercase text-slate-500">Storage Route</p>
+            <p class="text-xs font-black <?= $gd_active ? 'text-emerald-700' : 'text-sky-700' ?> mt-1">
+                <?= $gd_active ? '<i class="fab fa-google-drive mr-1"></i> Google Drive + DB' : '<i class="fas fa-database mr-1"></i> TiDB + Auto-Clean' ?>
+            </p>
+        </div>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <form method="POST"><?= csrf_field() ?><input type="hidden" name="action" value="run_autoclean_now"><button class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black"><i class="fas fa-broom mr-1"></i> Run Auto-Clean Now</button></form>
+        <form method="POST"><?= csrf_field() ?><input type="hidden" name="action" value="sweep_orphan_files"><button class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black">Sweep Orphans</button></form>
+        <form method="POST" onsubmit="return confirm('Delete all flagged & auto-blocked messages?')"><?= csrf_field() ?><input type="hidden" name="action" value="purge_flagged_now"><button class="px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black">Purge Flagged</button></form>
+    </div>
+</div>
 
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
     <!-- Feature Toggles Column -->
@@ -129,6 +188,33 @@ $banned_users = $db->query("SELECT id, name, branch, college_name, chat_strikes 
                 <div>
                     <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">TG/WA Banner Delay (Sec)</label>
                     <input type="number" name="tg_wa_banner_delay_sec" min="1" max="60" value="<?= intval($cfg['tg_wa_banner_delay_sec']) ?>" class="w-full rounded-xl border border-slate-200 px-3 py-2 font-black">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Auto-Clean Msg &gt; Days</label>
+                    <input type="number" name="chat_retention_days" min="0" max="365" value="<?= intval($cfg['chat_retention_days'] ?? 30) ?>" class="w-full rounded-xl border border-slate-200 px-3 py-2 font-black" title="0 = keep forever">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black uppercase text-slate-500 mb-1">Auto-Clean Files &gt; Days</label>
+                    <input type="number" name="chat_file_retention_days" min="0" max="365" value="<?= intval($cfg['chat_file_retention_days'] ?? 14) ?>" class="w-full rounded-xl border border-slate-200 px-3 py-2 font-black" title="0 = keep forever">
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="font-black text-sky-900"><i class="fab fa-google-drive mr-1 text-emerald-600"></i> Optional Free 15 GB Google Drive Bridge</span>
+                    <button type="button" onclick="document.getElementById('gas_guide_box').classList.toggle('hidden')" class="text-[10px] font-black text-indigo-600 underline">Setup Guide</button>
+                </div>
+                <input type="url" name="gdrive_upload_webhook_url" value="<?= htmlspecialchars($cfg['gdrive_upload_webhook_url'] ?? '') ?>" placeholder="https://script.google.com/macros/s/.../exec (leave empty for TiDB)" class="w-full rounded-xl border border-sky-200 bg-white px-3 py-2 text-xs font-mono">
+                <div id="gas_guide_box" class="hidden space-y-1.5 text-[11px] text-slate-700 pt-1">
+                    <p>1. Go to <strong>script.google.com</strong> &rarr; New Project &rarr; Paste this 12-line script with your Google Drive Folder ID &rarr; Deploy as <strong>Web App (Anyone)</strong> &rarr; Paste URL above:</p>
+                    <textarea readonly rows="7" onclick="this.select()" class="w-full rounded-xl border border-slate-200 bg-slate-900 text-emerald-300 p-2 font-mono text-[10px]">function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  var folder = DriveApp.getFolderById('YOUR_GDRIVE_FOLDER_ID');
+  var blob = Utilities.newBlob(Utilities.base64Decode(d.base64), d.mimeType, d.filename);
+  var f = folder.createFile(blob);
+  f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return ContentService.createTextOutput(JSON.stringify({ok:true, fileId:f.getId(), url:'https://drive.google.com/file/d/'+f.getId()+'/preview'})).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
                 </div>
             </div>
 

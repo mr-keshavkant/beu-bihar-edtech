@@ -62,6 +62,8 @@ try {
 if (DB_TYPE === 'mysql' && PHP_SAPI !== 'cli' && class_exists('SessionHandlerInterface')) {
     class BeuDbSessionHandler implements SessionHandlerInterface {
         private PDO $db;
+        private array $readHashes = [];
+        private array $readUpdated = [];
         public function __construct(PDO $db) {
             $this->db = $db;
             $flag = sys_get_temp_dir() . '/beu_sess_tbl_' . md5(DB_HOST . '|' . DB_NAME) . '.done';
@@ -81,18 +83,32 @@ if (DB_TYPE === 'mysql' && PHP_SAPI !== 'cli' && class_exists('SessionHandlerInt
         public function read(string $id): string|false {
             try {
                 $min_ts = time() - (86400 * 30);
-                $stmt = $this->db->prepare("SELECT data FROM php_sessions WHERE id = ? AND updated_at >= ?");
+                $stmt = $this->db->prepare("SELECT data, updated_at FROM php_sessions WHERE id = ? AND updated_at >= ?");
                 $stmt->execute([$id, $min_ts]);
-                $val = $stmt->fetchColumn();
-                return is_string($val) ? $val : '';
+                $row = $stmt->fetch();
+                $val = ($row && is_string($row['data'])) ? $row['data'] : '';
+                $this->readHashes[$id] = md5($val);
+                $this->readUpdated[$id] = $row ? (int)$row['updated_at'] : 0;
+                return $val;
             } catch (Exception $e) {
                 return '';
             }
         }
         public function write(string $id, string $data): bool {
+            // Skip redundant TiDB round-trip when session payload did not change recently
+            $now = time();
+            $hash = md5($data);
+            if (isset($this->readHashes[$id]) && $this->readHashes[$id] === $hash && ($now - ($this->readUpdated[$id] ?? 0)) < 600) {
+                return true;
+            }
             try {
                 $stmt = $this->db->prepare("INSERT INTO php_sessions (id, data, updated_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), updated_at = VALUES(updated_at)");
-                return $stmt->execute([$id, $data, time()]);
+                $ok = $stmt->execute([$id, $data, $now]);
+                if ($ok) {
+                    $this->readHashes[$id] = $hash;
+                    $this->readUpdated[$id] = $now;
+                }
+                return $ok;
             } catch (Exception $e) {
                 return false;
             }
@@ -131,8 +147,122 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
         session_set_cookie_params(86400 * 30, '/; HttpOnly', '', $is_https, true);
     }
     session_start();
+    beu_restore_session_from_cookie($db, $is_https);
 } elseif (session_status() === PHP_SESSION_NONE) {
     @session_start();
+}
+
+function beu_auth_secret(): string {
+    $env_secret = getenv('APP_SECRET');
+    if (is_string($env_secret) && strlen($env_secret) >= 16) return $env_secret;
+    return hash('sha256', DB_TYPE . '|' . DB_HOST . '|' . DB_NAME . '|' . DB_USER . '|' . DB_PASS . '|BEU_REMEMBER_KEY_V1');
+}
+
+function beu_issue_remember_cookie(int $user_id, string $password_hash, bool $is_https): void {
+    if (PHP_SAPI === 'cli' || headers_sent() || $user_id <= 0) return;
+    $exp = time() + (86400 * 30);
+    $sig = hash_hmac('sha256', $user_id . '|' . $exp . '|' . substr($password_hash, 0, 20), beu_auth_secret());
+    $val = $user_id . '.' . $exp . '.' . $sig;
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie('BEU_AUTH', $val, [
+            'expires' => $exp,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $is_https,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    } else {
+        setcookie('BEU_AUTH', $val, $exp, '/; HttpOnly', '', $is_https, true);
+    }
+}
+
+function beu_clear_remember_cookie(bool $is_https = false): void {
+    if (PHP_SAPI === 'cli' || headers_sent()) return;
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie('BEU_AUTH', '', [
+            'expires' => time() - 3600,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $is_https,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    } else {
+        setcookie('BEU_AUTH', '', time() - 3600, '/', '', $is_https, true);
+    }
+}
+
+function beu_set_student_session(array $user_row, bool $is_https = false, bool $close_after = true): void {
+    $uid = (int)($user_row['id'] ?? 0);
+    if ($uid <= 0) return;
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        @session_regenerate_id(false);
+    }
+    $_SESSION['user_id'] = $uid;
+    $_SESSION['user_name'] = (string)($user_row['name'] ?? 'Student');
+    $_SESSION['user_email'] = (string)($user_row['email'] ?? '');
+    $_SESSION['user_phone'] = (string)($user_row['phone'] ?? '');
+    $_SESSION['user_branch'] = (string)($user_row['branch'] ?? 'CSE');
+    $_SESSION['user_semester'] = (int)($user_row['semester'] ?? 1);
+    $GLOBALS['beu_current_user'] = $user_row;
+    beu_issue_remember_cookie($uid, (string)($user_row['password'] ?? ''), $is_https);
+    if ($close_after && session_status() === PHP_SESSION_ACTIVE) {
+        @session_write_close();
+    }
+}
+
+function beu_restore_session_from_cookie(PDO $db, bool $is_https = false): void {
+    if (!empty($_SESSION['user_id']) || empty($_COOKIE['BEU_AUTH'])) return;
+    $parts = explode('.', (string)$_COOKIE['BEU_AUTH']);
+    if (count($parts) !== 3) return;
+    $uid = (int)$parts[0];
+    $exp = (int)$parts[1];
+    $sig = (string)$parts[2];
+    if ($uid <= 0 || $exp < time() || !preg_match('/^[a-f0-9]{64}$/', $sig)) return;
+    try {
+        $stmt = $db->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
+        $stmt->execute([$uid]);
+        $user = $stmt->fetch();
+        if (!$user) {
+            beu_clear_remember_cookie($is_https);
+            return;
+        }
+        $expected = hash_hmac('sha256', $uid . '|' . $exp . '|' . substr((string)($user['password'] ?? ''), 0, 20), beu_auth_secret());
+        if (!hash_equals($expected, $sig)) {
+            beu_clear_remember_cookie($is_https);
+            return;
+        }
+        $_SESSION['user_id'] = (int)$user['id'];
+        $_SESSION['user_name'] = (string)($user['name'] ?? 'Student');
+        $_SESSION['user_email'] = (string)($user['email'] ?? '');
+        $_SESSION['user_phone'] = (string)($user['phone'] ?? '');
+        $_SESSION['user_branch'] = (string)($user['branch'] ?? 'CSE');
+        $_SESSION['user_semester'] = (int)($user['semester'] ?? 1);
+        $GLOBALS['beu_current_user'] = $user;
+        // Rolling renewal if cookie is more than halfway to expiry
+        if (($exp - time()) < (86400 * 15)) {
+            beu_issue_remember_cookie((int)$user['id'], (string)($user['password'] ?? ''), $is_https);
+        }
+    } catch (Exception $e) {}
+}
+
+function get_current_student_row(PDO $db): ?array {
+    $uid = (int)($_SESSION['user_id'] ?? 0);
+    if ($uid <= 0) return null;
+    if (!empty($GLOBALS['beu_current_user']) && (int)($GLOBALS['beu_current_user']['id'] ?? 0) === $uid) {
+        return $GLOBALS['beu_current_user'];
+    }
+    try {
+        $stmt = $db->prepare("SELECT * FROM users WHERE id = ? LIMIT 1");
+        $stmt->execute([$uid]);
+        $row = $stmt->fetch();
+        if ($row) {
+            $GLOBALS['beu_current_user'] = $row;
+            return $row;
+        }
+    } catch (Exception $e) {}
+    return null;
 }
 
 // Lightweight idempotent schema migration for SQLite & MySQL (cached per container/host after tables exist)

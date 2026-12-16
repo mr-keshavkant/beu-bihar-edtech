@@ -7,9 +7,10 @@ require_once __DIR__ . '/common/mailer.php';
 if (isset($_GET['logout'])) {
     session_unset();
     session_destroy();
+    beu_clear_remember_cookie($is_https);
     if (PHP_SAPI !== 'cli') {
         session_start();
-        session_regenerate_id(true);
+        session_regenerate_id(false);
     }
     header('Location: login.php');
     exit;
@@ -133,14 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $db->prepare("UPDATE otp_codes SET verified = 1 WHERE id = ?")->execute([$row['id']]);
                 $db->prepare("UPDATE users SET email_verified = 1 WHERE id = ?")->execute([$user['id']]);
 
-                session_regenerate_id(true);
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_name'] = $user['name'];
-                $_SESSION['user_email'] = $user['email'];
-                $_SESSION['user_phone'] = $user['phone'];
-                $_SESSION['user_branch'] = $user['branch'] ?? 'CSE';
-                $_SESSION['user_semester'] = (int)($user['semester'] ?? 1);
-                session_write_close();
+                beu_set_student_session($user, $is_https, true);
 
                 echo json_encode([
                     'status' => 'success',
@@ -184,14 +178,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ins->execute([$name, $phone, $email, $hashed, $branch, $semester]);
             $new_id = $db->lastInsertId();
 
-            session_regenerate_id(true);
-            $_SESSION['user_id'] = $new_id;
-            $_SESSION['user_name'] = $name;
-            $_SESSION['user_email'] = $email;
-            $_SESSION['user_phone'] = $phone;
-            $_SESSION['user_branch'] = $branch;
-            $_SESSION['user_semester'] = $semester;
-            session_write_close();
+            beu_set_student_session([
+                'id' => $new_id,
+                'name' => $name,
+                'email' => $email,
+                'phone' => $phone,
+                'branch' => $branch,
+                'semester' => $semester,
+                'password' => $hashed
+            ], $is_https, true);
 
             echo json_encode([
                 'status' => 'success',
@@ -222,14 +217,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = $stmt->fetch();
 
             if ($user && password_verify($password, $user['password'])) {
-                session_regenerate_id(true);
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['user_name'] = $user['name'];
-                $_SESSION['user_email'] = $user['email'];
-                $_SESSION['user_phone'] = $user['phone'];
-                $_SESSION['user_branch'] = $user['branch'] ?? 'CSE';
-                $_SESSION['user_semester'] = (int)($user['semester'] ?? 1);
-                session_write_close();
+                beu_set_student_session($user, $is_https, true);
 
                 echo json_encode([
                     'status' => 'success',

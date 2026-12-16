@@ -101,14 +101,7 @@ if (isset($_SESSION['user_id']) && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require_once __DIR__ . '/common/header.php';
 
-$user = [];
-if ($user_logged_in && !empty($_SESSION['user_id'])) {
-    try {
-        $stmt = $db->prepare("SELECT * FROM users WHERE id = ?");
-        $stmt->execute([intval($_SESSION['user_id'])]);
-        $user = $stmt->fetch() ?: [];
-    } catch (Exception $e) {}
-}
+$user = ($user_logged_in && !empty($_SESSION['user_id'])) ? (get_current_student_row($db) ?: []) : [];
 $priv = get_user_privacy_map($user);
 $is_complete = user_has_complete_profile($user);
 $has_av = (intval($user['avatar_file_id'] ?? 0) > 0);
