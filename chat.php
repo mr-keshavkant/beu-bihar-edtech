@@ -191,19 +191,59 @@ $gdrive_active = trim((string)($cfg['gdrive_upload_webhook_url'] ?? '')) !== '';
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="toggleInChatSearch()" class="w-8 h-8 rounded-xl glass-pill text-slate-300 hover:text-cyan-300 flex items-center justify-center text-xs" title="Search in chat">
+                        <i class="fas fa-search"></i>
+                    </button>
+                    <div class="relative">
+                        <button type="button" onclick="toggleThemeMenu()" class="px-2.5 py-1.5 rounded-xl glass-pill text-[11px] font-extrabold text-cyan-300 hover:bg-white/15 transition" title="Chat Wallpaper & Bubble Theme">
+                            <i class="fas fa-palette mr-1"></i> <span class="hidden sm:inline">Theme</span>
+                        </button>
+                        <div id="theme_picker_menu" class="hidden absolute right-0 top-10 z-50 w-52 glass-panel-strong rounded-2xl p-2 shadow-2xl border border-white/15 space-y-1">
+                            <p class="text-[9px] font-black uppercase text-slate-400 px-2 pt-1">Select Chat Theme</p>
+                            <button type="button" onclick="setChatTheme('aurora')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-gradient-to-r from-sky-500 to-indigo-600"></span> Midnight Aurora</button>
+                            <button type="button" onclick="setChatTheme('whatsapp')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-gradient-to-r from-emerald-600 to-teal-700"></span> Emerald WhatsApp</button>
+                            <button type="button" onclick="setChatTheme('ocean')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-gradient-to-r from-cyan-500 to-blue-700"></span> Cyber Ocean</button>
+                            <button type="button" onclick="setChatTheme('sunset')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-gradient-to-r from-fuchsia-600 to-amber-500"></span> Royal Sunset</button>
+                            <button type="button" onclick="setChatTheme('clean')" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold hover:bg-white/10 flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-400"></span> Clean Slate</button>
+                        </div>
+                    </div>
                     <button type="button" id="group_members_btn" onclick="openGroupMembersModal()" class="hidden px-3 py-1.5 rounded-xl glass-pill text-[11px] font-extrabold text-cyan-300 hover:bg-white/15 transition">
-                        <i class="fas fa-user-friends mr-1"></i> Members
+                        <i class="fas fa-user-friends mr-1"></i> <span class="hidden sm:inline">Members</span>
                     </button>
                     <button type="button" id="view_peer_btn" onclick="onActiveHeaderClick()" class="hidden px-3 py-1.5 rounded-xl glass-pill text-[11px] font-extrabold text-cyan-300 hover:bg-white/15 transition">
-                        <i class="fas fa-id-badge mr-1"></i> Profile
+                        <i class="fas fa-id-badge mr-1"></i> <span class="hidden sm:inline">Profile</span>
                     </button>
                 </div>
             </div>
 
+            <!-- In-Chat Search Strip -->
+            <div id="inchat_search_bar" class="hidden px-4 py-2 border-b border-white/10 bg-slate-950/30 flex items-center gap-2 shrink-0">
+                <i class="fas fa-search text-xs text-slate-400"></i>
+                <input type="text" id="inchat_search_input" oninput="filterVisibleMessages(this.value)" placeholder="Filter messages in this room..." class="flex-1 bg-transparent text-xs text-white focus:outline-none">
+                <button type="button" onclick="toggleInChatSearch(true)" class="text-xs text-slate-400 hover:text-white">&times;</button>
+            </div>
+
+            <!-- Pinned Message Banner -->
+            <div id="pinned_msg_banner" class="hidden px-4 py-2 border-b border-cyan-400/25 bg-cyan-500/10 flex items-center justify-between gap-2 shrink-0 cursor-pointer" onclick="scrollToPinnedMsg()">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fas fa-thumbtack text-cyan-300 text-xs shrink-0"></i>
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-black text-cyan-300 uppercase">Pinned by <span id="pinned_sender">Admin</span></p>
+                        <p id="pinned_preview" class="text-xs text-slate-200 truncate"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="event.stopPropagation(); unpinCurrentMessage()" class="text-[10px] text-slate-400 hover:text-rose-300 px-1.5 font-bold" title="Unpin">&times;</button>
+            </div>
+
             <!-- Messages Scroll Feed -->
-            <div id="messages_feed" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-2.5 min-h-0">
+            <div id="messages_feed" onscroll="onFeedScroll()" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-3 min-h-0 transition-colors">
                 <div class="text-center text-xs text-slate-400 py-14">Loading BEU Connect...</div>
             </div>
+
+            <!-- Scroll Bottom FAB -->
+            <button type="button" id="scroll_bottom_btn" onclick="scrollFeedToBottom()" class="hidden absolute right-5 bottom-24 z-30 w-10 h-10 rounded-full glass-panel-strong border border-cyan-400/40 text-cyan-300 shadow-xl flex items-center justify-center hover:scale-110 transition" title="Jump to latest messages">
+                <i class="fas fa-arrow-down text-xs"></i>
+            </button>
 
             <!-- Reply / Edit Context Strip -->
             <div id="composer_context_strip" class="hidden px-4 py-2 border-t border-white/10 bg-indigo-500/15 flex items-center justify-between gap-3 shrink-0">
@@ -216,6 +256,20 @@ $gdrive_active = trim((string)($cfg['gdrive_upload_webhook_url'] ?? '')) !== '';
                 </button>
             </div>
 
+            <!-- Emoji & Quick Study Phrases Popover -->
+            <div id="composer_emoji_popover" class="hidden px-3 sm:px-5 py-2.5 border-t border-white/10 bg-slate-950/60 backdrop-blur-md space-y-2 shrink-0">
+                <div class="flex flex-wrap gap-1.5">
+                    <?php foreach (['👍','❤️','😂','🔥','🙏','👏','😮','😢','🎉','💯','🤔','🤝','📚','📝','✅','🚀','💡','🎓'] as $ce): ?>
+                        <button type="button" onclick="insertComposerText('<?= $ce ?>')" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 hover:scale-110 transition text-lg flex items-center justify-center"><?= $ce ?></button>
+                    <?php endforeach; ?>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <?php foreach (['Notes milega?', 'PYQ bhejo please', 'Thank you! 🙏', 'Exam schedule kab hai?', 'Clear hai 👍'] as $qp): ?>
+                        <button type="button" onclick="insertComposerText('<?= htmlspecialchars($qp, ENT_QUOTES) ?> ')" class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"><?= htmlspecialchars($qp) ?></button>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
             <!-- Composer Bar -->
             <form id="chat_composer" onsubmit="sendChatMessage(event)" class="px-3 sm:px-5 py-2.5 border-t border-white/10 bg-slate-950/35 shrink-0 space-y-2">
                 <div id="att_preview_chip" class="hidden items-center justify-between px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-[11px] text-cyan-200">
@@ -223,6 +277,9 @@ $gdrive_active = trim((string)($cfg['gdrive_upload_webhook_url'] ?? '')) !== '';
                     <button type="button" onclick="clearAttachment()" class="text-rose-300 hover:text-rose-200 font-black ml-2">&times;</button>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleComposerEmoji()" class="w-10 h-10 rounded-xl glass-pill flex items-center justify-center text-amber-300 hover:text-white shrink-0 transition text-base" title="Emojis & Quick Replies">
+                        😊
+                    </button>
                     <label class="w-10 h-10 rounded-xl glass-pill flex items-center justify-center text-cyan-300 hover:text-white cursor-pointer shrink-0 transition" title="Attach small PDF / Doc / Image (Videos Blocked)">
                         <i class="fas fa-paperclip text-sm"></i>
                         <input type="file" id="chat_file_input" class="hidden" accept=".pdf,.doc,.docx,.txt,.csv,.jpg,.jpeg,.png,.webp" onchange="onFileSelected(this)">
@@ -321,9 +378,20 @@ $gdrive_active = trim((string)($cfg['gdrive_upload_webhook_url'] ?? '')) !== '';
     </div>
 
 <script>
-const CHAT_CSRF = <?php echo json_encode(csrf_token()); ?>;
+let CHAT_CSRF = <?php echo json_encode(csrf_token()); ?>;
 const MY_UID = <?php echo (int)$chat_uid; ?>;
-const REACTION_EMOJIS = ['👍', '❤️', '😂', '🔥', '🙏'];
+const MY_NAME = <?php echo json_encode($me['name'] ?? 'You'); ?>;
+const REACTION_EMOJIS = <?php echo json_encode(beu_chat_allowed_emojis(), JSON_UNESCAPED_UNICODE); ?>;
+
+const CHAT_THEMES = {
+    aurora:   { feed: 'background: radial-gradient(circle at 20% 20%, rgba(14,165,233,.10), transparent 50%), radial-gradient(circle at 80% 80%, rgba(99,102,241,.10), transparent 50%);', mine: 'from-sky-600 to-indigo-600' },
+    whatsapp: { feed: 'background-color: rgba(6, 28, 24, 0.72); background-image: radial-gradient(rgba(16,185,129,.12) 1px, transparent 1px); background-size: 20px 20px;', mine: 'from-emerald-600 to-teal-700' },
+    ocean:    { feed: 'background: linear-gradient(160deg, rgba(8,47,73,.72), rgba(15,23,42,.82));', mine: 'from-cyan-500 to-blue-700' },
+    sunset:   { feed: 'background: linear-gradient(160deg, rgba(59,7,100,.62), rgba(124,45,18,.42));', mine: 'from-fuchsia-600 to-rose-600' },
+    clean:    { feed: 'background: rgba(15,23,42,.22);', mine: 'from-blue-600 to-indigo-600' }
+};
+let CURRENT_THEME = 'aurora';
+try { CURRENT_THEME = localStorage.getItem('beu_chat_theme') || 'aurora'; } catch(e) {}
 
 let STATE = {
     groups: [],
@@ -334,6 +402,9 @@ let STATE = {
 };
 let MESSAGES = [];
 let LAST_MSG_ID = 0;
+let PINNED_MSG = null;
+let OPEN_REACT_BAR_ID = 0;
+let SEARCH_FILTER = '';
 let REPLY_TO = null;      // { id, preview }
 let EDITING_MSG = null;   // { id, body }
 let AUTH_FAIL_COUNT = 0;
@@ -356,7 +427,7 @@ function avatarHtml(name, url, sizeClass = 'w-9 h-9', isOnline = false) {
     return `<div class="relative ${sizeClass} rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0">${inner}${dot}</div>`;
 }
 
-async function apiFetch(url, options = {}) {
+async function apiFetch(url, options = {}, retriedCsrf = false) {
     const opts = Object.assign({ credentials: 'same-origin' }, options);
     const res = await fetch(url, opts);
     if (res.status === 401) {
@@ -366,9 +437,22 @@ async function apiFetch(url, options = {}) {
         }
         return { ok: false, auth_error: true, error: 'Session refresh required.' };
     }
+    if (res.status === 403 && !retriedCsrf) {
+        // Auto-refresh CSRF silently via init_state & retry POST seamlessly
+        const rSync = await fetch('api/chat_api.php?action=init_state', { credentials: 'same-origin' });
+        if (rSync.ok) {
+            try {
+                const sd = await rSync.json();
+                if (sd && sd.csrf_token) {
+                    CHAT_CSRF = sd.csrf_token;
+                    if (opts.body instanceof FormData) opts.body.set('csrf_token', CHAT_CSRF);
+                    return apiFetch(url, opts, true);
+                }
+            } catch (e) {}
+        }
+    }
     const ctype = (res.headers.get('content-type') || '').toLowerCase();
     if (!ctype.includes('application/json')) {
-        // Vercel Security Challenge or transient proxy page - fail softly without breaking chat!
         showSyncBanner('Network checkpoint check — retrying quietly...', false);
         return { ok: false, transient: true, error: 'Temporary network verification.' };
     }
@@ -407,6 +491,7 @@ async function loadInitState(autoSelectFirst = false) {
             if (d && (d.need_profile || d.banned || d.chat_disabled)) location.reload();
             return;
         }
+        if (d.csrf_token) CHAT_CSRF = d.csrf_token;
         STATE.groups = d.groups || [];
         STATE.friends = d.friends || [];
         STATE.incoming = d.incoming_requests || [];
@@ -608,6 +693,8 @@ async function loadMessages(forceFull = false) {
         if (!d.incremental) {
             MESSAGES = d.messages || [];
             LAST_MSG_ID = d.last_id || (MESSAGES.length ? MESSAGES[MESSAGES.length - 1].id : 0);
+            PINNED_MSG = d.pinned_message || null;
+            renderPinnedBanner();
             renderAllMessages(true);
         } else {
             let changed = false;
@@ -639,6 +726,122 @@ async function loadMessages(forceFull = false) {
     }
 }
 
+function toggleThemeMenu() {
+    document.getElementById('theme_picker_menu')?.classList.toggle('hidden');
+}
+
+function setChatTheme(key) {
+    if (!CHAT_THEMES[key]) key = 'aurora';
+    CURRENT_THEME = key;
+    try { localStorage.setItem('beu_chat_theme', key); } catch(e) {}
+    applyChatTheme();
+    document.getElementById('theme_picker_menu')?.classList.add('hidden');
+}
+
+function applyChatTheme() {
+    const t = CHAT_THEMES[CURRENT_THEME] || CHAT_THEMES.aurora;
+    const feed = document.getElementById('messages_feed');
+    if (feed) feed.setAttribute('style', t.feed);
+    renderAllMessages(false);
+}
+
+function toggleInChatSearch(forceClose = false) {
+    const bar = document.getElementById('inchat_search_bar');
+    const inp = document.getElementById('inchat_search_input');
+    if (forceClose || !bar.classList.contains('hidden')) {
+        bar.classList.add('hidden');
+        SEARCH_FILTER = '';
+        if (inp) inp.value = '';
+        renderAllMessages(false);
+    } else {
+        bar.classList.remove('hidden');
+        inp?.focus();
+    }
+}
+
+function filterVisibleMessages(val) {
+    SEARCH_FILTER = (val || '').trim().toLowerCase();
+    renderAllMessages(false);
+}
+
+function renderPinnedBanner() {
+    const el = document.getElementById('pinned_msg_banner');
+    if (!PINNED_MSG) { el.classList.add('hidden'); return; }
+    document.getElementById('pinned_sender').textContent = PINNED_MSG.sender_name || 'Admin';
+    document.getElementById('pinned_preview').textContent = PINNED_MSG.preview || '';
+    el.classList.remove('hidden');
+}
+
+function scrollToPinnedMsg() {
+    if (PINNED_MSG && PINNED_MSG.id) scrollToMsg(PINNED_MSG.id);
+}
+
+async function pinMessage(mid) {
+    if (STATE.activeRoom.type !== 'group') return;
+    const fd = new FormData();
+    fd.append('csrf_token', CHAT_CSRF);
+    fd.append('action', 'pin_message');
+    fd.append('group_id', STATE.activeRoom.id);
+    fd.append('message_id', mid);
+    const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
+    if (d && d.ok) {
+        const m = MESSAGES.find(x => x.id === mid);
+        PINNED_MSG = m ? { id: mid, sender_name: m.sender_name || MY_NAME, preview: (m.body || m.attachment_name || '').slice(0, 120) } : null;
+        renderPinnedBanner();
+        showToast('Message pinned to room!', 'success');
+    } else {
+        showToast((d && d.error) || 'Only group creator or Admin can pin.', 'error');
+    }
+}
+
+async function unpinCurrentMessage() {
+    if (STATE.activeRoom.type !== 'group') return;
+    const fd = new FormData();
+    fd.append('csrf_token', CHAT_CSRF);
+    fd.append('action', 'pin_message');
+    fd.append('group_id', STATE.activeRoom.id);
+    fd.append('message_id', 0);
+    const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
+    if (d && d.ok) { PINNED_MSG = null; renderPinnedBanner(); }
+}
+
+function toggleComposerEmoji() {
+    document.getElementById('composer_emoji_popover')?.classList.toggle('hidden');
+}
+
+function insertComposerText(txt) {
+    const inp = document.getElementById('chat_msg_input');
+    inp.value = (inp.value || '') + txt;
+    inp.focus();
+}
+
+function onFeedScroll() {
+    const feed = document.getElementById('messages_feed');
+    const btn = document.getElementById('scroll_bottom_btn');
+    if (!feed || !btn) return;
+    const dist = feed.scrollHeight - feed.scrollTop - feed.clientHeight;
+    if (dist > 180) btn.classList.remove('hidden');
+    else btn.classList.add('hidden');
+}
+
+function scrollFeedToBottom() {
+    const feed = document.getElementById('messages_feed');
+    if (feed) feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+}
+
+function toggleReactDock(mid) {
+    OPEN_REACT_BAR_ID = (OPEN_REACT_BAR_ID === mid) ? 0 : mid;
+    renderAllMessages(false);
+}
+
+function copyMessageText(mid) {
+    const m = MESSAGES.find(x => x.id === mid);
+    if (!m || !m.body) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(m.body).then(() => showToast('Copied!', 'info')).catch(() => {});
+    }
+}
+
 function renderMessageBubbleHtml(m) {
     let attHtml = '';
     if (m.file_url) {
@@ -665,59 +868,68 @@ function renderMessageBubbleHtml(m) {
 
     const reacts = (m.reactions || []).map(r => `
         <button type="button" onclick="reactMessage(${m.id}, '${r.emoji}')"
-            class="px-1.5 py-0.5 rounded-full text-[11px] font-bold border transition ${r.mine ? 'bg-cyan-500/30 border-cyan-400/60 text-white' : 'bg-white/10 border-white/15 text-slate-200 hover:bg-white/20'}">
-            ${r.emoji} <span class="text-[10px]">${r.count}</span>
+            class="px-2.5 py-1 rounded-full text-sm sm:text-base font-extrabold border shadow-sm transition hover:scale-110 active:scale-95 flex items-center gap-1 ${r.mine ? 'bg-cyan-500/35 border-cyan-300/70 text-white' : 'bg-white/10 border-white/20 text-slate-100 hover:bg-white/20'}">
+            <span class="leading-none">${r.emoji}</span>
+            <span class="text-[11px] font-black">${r.count}</span>
         </button>
     `).join('');
 
     const emojiQuick = REACTION_EMOJIS.map(e =>
-        `<button type="button" onclick="reactMessage(${m.id}, '${e}')" class="hover:scale-125 transition px-0.5 text-xs">${e}</button>`
+        `<button type="button" onclick="OPEN_REACT_BAR_ID=0; reactMessage(${m.id}, '${e}')" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/25 hover:scale-125 transition flex items-center justify-center text-lg">${e}</button>`
     ).join('');
 
-    const canEdit = m.is_mine && m.body && m.body.trim() !== '';
+    const mineGrad = (CHAT_THEMES[CURRENT_THEME] || CHAT_THEMES.aurora).mine;
+    const canEdit = m.is_mine && m.body && m.body.trim() !== '' && !m.pending;
+    const dockOpen = Number(OPEN_REACT_BAR_ID) === Number(m.id);
 
     return `
-    <div id="msg_row_${m.id}" class="flex items-end gap-2 ${m.is_mine ? 'justify-end' : 'justify-start'} group">
+    <div id="msg_row_${m.id}" class="flex items-end gap-2 ${m.is_mine ? 'justify-end' : 'justify-start'} group ${m.pending ? 'opacity-75' : ''}">
         ${!m.is_mine ? `<div class="cursor-pointer shrink-0" onclick="openProfileModal(${m.sender_id})">${avatarHtml(m.sender_name, m.avatar_url, 'w-8 h-8', m.sender_online)}</div>` : ''}
-        <div class="max-w-[82%] sm:max-w-[68%] flex flex-col ${m.is_mine ? 'items-end' : 'items-start'}">
-            <div class="rounded-2xl px-3.5 py-2 shadow-sm ${m.is_mine ? 'bg-gradient-to-br from-sky-600 to-indigo-600 text-white keep-white rounded-br-sm' : 'glass-panel border border-white/10 text-slate-100 rounded-bl-sm'}">
+        <div class="max-w-[85%] sm:max-w-[68%] flex flex-col ${m.is_mine ? 'items-end' : 'items-start'}">
+            <div class="rounded-2xl px-3.5 py-2.5 shadow-md ${m.is_mine ? 'bg-gradient-to-br ' + mineGrad + ' text-white keep-white rounded-br-sm' : 'glass-panel border border-white/15 text-slate-100 rounded-bl-sm'}">
                 ${!m.is_mine ? `
                     <button type="button" onclick="openProfileModal(${m.sender_id})" class="flex items-center gap-1.5 mb-0.5 text-left hover:underline">
                         <span class="text-[11px] font-black text-cyan-300">${esc(m.sender_name)}</span>
                         <span class="text-[9px] font-bold text-slate-400">${esc(m.sender_tag)}</span>
                     </button>` : ''}
                 ${quoteHtml}
-                ${m.body ? `<p class="text-[13px] leading-relaxed whitespace-pre-wrap break-words">${esc(m.body)}</p>` : ''}
+                ${m.body ? `<p class="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words">${esc(m.body)}</p>` : ''}
                 ${attHtml}
                 <div class="flex items-center justify-end gap-2 mt-1 text-[9px] ${m.is_mine ? 'text-white/75' : 'text-slate-400'}">
                     ${m.edited_at ? '<span>edited</span>' : ''}
-                    <span>${esc(m.time)}</span>
+                    <span>${m.pending ? '<i class="far fa-clock"></i> sending' : esc(m.time)}</span>
                 </div>
             </div>
-            ${reacts ? `<div class="flex flex-wrap gap-1 mt-1 px-1">${reacts}</div>` : ''}
-            <div class="hidden group-hover:flex items-center gap-1.5 mt-1 px-2 py-0.5 rounded-full glass-panel border border-white/10 text-[10px]">
-                ${emojiQuick}
-                <span class="opacity-30">|</span>
+            ${reacts ? `<div class="flex flex-wrap gap-1.5 mt-1.5 px-0.5">${reacts}</div>` : ''}
+            ${dockOpen ? `<div class="flex flex-wrap gap-1.5 mt-1.5 p-2 rounded-2xl glass-panel-strong border border-cyan-400/35 shadow-xl max-w-[290px]">${emojiQuick}</div>` : ''}
+            ${!m.pending ? `
+            <div class="${dockOpen ? 'flex' : 'flex sm:opacity-0 sm:group-hover:opacity-100 transition-opacity'} items-center gap-1 mt-1 px-2 py-0.5 rounded-full glass-panel border border-white/10 text-[10px]">
+                <button type="button" onclick="toggleReactDock(${m.id})" class="text-amber-300 hover:scale-110 font-bold px-1.5 py-0.5 text-xs" title="React">😊+</button>
                 <button type="button" onclick="startReply(${m.id})" class="text-cyan-300 hover:text-white font-bold px-1"><i class="fas fa-reply"></i> Reply</button>
+                ${m.body ? `<button type="button" onclick="copyMessageText(${m.id})" class="text-slate-300 hover:text-white font-bold px-1">Copy</button>` : ''}
+                ${STATE.activeRoom.type === 'group' ? `<button type="button" onclick="pinMessage(${m.id})" class="text-indigo-300 hover:text-white font-bold px-1">Pin</button>` : ''}
                 ${canEdit ? `<button type="button" onclick="startEditMessage(${m.id})" class="text-amber-300 hover:text-white font-bold px-1">Edit</button>` : ''}
                 ${m.is_mine
                     ? `<button type="button" onclick="deleteMessage(${m.id})" class="text-rose-400 hover:text-rose-300 font-bold px-1">Delete</button>`
                     : `<button type="button" onclick="reportMessage(${m.id})" class="text-amber-400 hover:text-amber-300 font-bold px-1">Report</button>`}
-            </div>
+            </div>` : ''}
         </div>
     </div>`;
 }
 
 function renderAllMessages(scrollBottom = false) {
     const feed = document.getElementById('messages_feed');
-    if (!MESSAGES.length) {
+    const list = SEARCH_FILTER
+        ? MESSAGES.filter(m => (m.body || '').toLowerCase().includes(SEARCH_FILTER) || (m.sender_name || '').toLowerCase().includes(SEARCH_FILTER))
+        : MESSAGES;
+    if (!list.length) {
         feed.innerHTML = `<div class="text-center py-16 space-y-2">
             <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center mx-auto text-xl"><i class="fas fa-comments"></i></div>
-            <p class="text-xs font-bold text-slate-300">Say hello! Start a helpful BEU study discussion.</p>
+            <p class="text-xs font-bold text-slate-300">${SEARCH_FILTER ? 'No messages match "' + esc(SEARCH_FILTER) + '".' : 'Say hello! Start a helpful BEU study discussion.'}</p>
         </div>`;
         return;
     }
-    feed.innerHTML = MESSAGES.map(renderMessageBubbleHtml).join('');
+    feed.innerHTML = list.map(renderMessageBubbleHtml).join('');
     if (scrollBottom) feed.scrollTop = feed.scrollHeight;
 }
 
@@ -816,7 +1028,6 @@ async function sendChatMessage(e) {
     if (!body && (!fileInp.files || !fileInp.files.length)) return;
 
     const btn = document.getElementById('chat_send_btn');
-    btn.disabled = true;
     const fd = new FormData();
     fd.append('csrf_token', CHAT_CSRF);
     fd.append('action', 'send_message');
@@ -824,17 +1035,43 @@ async function sendChatMessage(e) {
     if (STATE.activeRoom.type === 'group') fd.append('group_id', STATE.activeRoom.id);
     else fd.append('recipient_id', STATE.activeRoom.id);
     fd.append('body', body);
-    if (REPLY_TO) fd.append('reply_to_id', REPLY_TO.id);
-    if (fileInp.files && fileInp.files[0]) fd.append('attachment', fileInp.files[0]);
+    const savedReply = REPLY_TO ? Object.assign({}, REPLY_TO) : null;
+    if (savedReply) fd.append('reply_to_id', savedReply.id);
+    const hasFile = !!(fileInp.files && fileInp.files[0]);
+    if (hasFile) fd.append('attachment', fileInp.files[0]);
+
+    // 0ms Optimistic Render for instant real-time chat feel
+    let tempId = 'tmp_' + Date.now();
+    if (!hasFile) {
+        MESSAGES.push({
+            id: tempId,
+            pending: true,
+            is_mine: true,
+            sender_id: MY_UID,
+            sender_name: MY_NAME,
+            body: body,
+            reply_to_id: savedReply ? savedReply.id : 0,
+            reply_preview: savedReply ? savedReply.preview : '',
+            reactions: [],
+            time: 'now'
+        });
+        inp.value = '';
+        clearComposerContext();
+        document.getElementById('composer_emoji_popover')?.classList.add('hidden');
+        renderAllMessages(true);
+    } else {
+        btn.disabled = true;
+    }
 
     try {
         const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
+        MESSAGES = MESSAGES.filter(m => m.id !== tempId);
         if (!d || !d.ok) {
+            if (!hasFile && !inp.value) inp.value = body;
             showToast((d && d.error) || 'Could not send message.', 'error');
+            renderAllMessages(false);
         } else {
-            inp.value = '';
-            clearAttachment();
-            clearComposerContext();
+            if (hasFile) { inp.value = ''; clearAttachment(); clearComposerContext(); }
             if (d.message) {
                 if (!MESSAGES.some(m => m.id === d.message.id)) MESSAGES.push(d.message);
                 LAST_MSG_ID = Math.max(LAST_MSG_ID, d.message.id);
@@ -844,6 +1081,9 @@ async function sendChatMessage(e) {
             }
         }
     } catch (err) {
+        MESSAGES = MESSAGES.filter(m => m.id !== tempId);
+        if (!hasFile && !inp.value) inp.value = body;
+        renderAllMessages(false);
         showToast('Network error while sending.', 'error');
     } finally {
         btn.disabled = false;
@@ -851,29 +1091,49 @@ async function sendChatMessage(e) {
 }
 
 async function reactMessage(mid, emoji) {
+    // 0ms Optimistic Reaction Toggle
+    const target = MESSAGES.find(m => m.id === mid);
+    if (target) {
+        const list = Array.isArray(target.reactions) ? target.reactions.map(r => Object.assign({}, r)) : [];
+        const ex = list.find(r => r.emoji === emoji);
+        if (ex) {
+            if (ex.mine) {
+                ex.mine = false;
+                ex.count = Math.max(0, ex.count - 1);
+            } else {
+                ex.mine = true;
+                ex.count += 1;
+            }
+        } else {
+            list.push({ emoji, count: 1, mine: true });
+        }
+        target.reactions = list.filter(r => r.count > 0);
+        renderAllMessages(false);
+    }
+
     const fd = new FormData();
     fd.append('csrf_token', CHAT_CSRF);
     fd.append('action', 'react_message');
     fd.append('message_id', mid);
     fd.append('emoji', emoji);
     const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
-    if (d && d.ok) {
-        const target = MESSAGES.find(m => m.id === mid);
-        if (target) {
-            target.reactions = d.reactions || [];
-            renderAllMessages(false);
-        }
+    if (d && d.ok && target) {
+        target.reactions = d.reactions || [];
+        renderAllMessages(false);
     }
 }
 
 async function deleteMessage(mid) {
+    const prev = MESSAGES.slice();
+    MESSAGES = MESSAGES.filter(m => m.id !== mid);
+    renderAllMessages(false);
     const fd = new FormData();
     fd.append('csrf_token', CHAT_CSRF);
     fd.append('action', 'delete_message');
     fd.append('message_id', mid);
     const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
-    if (d && d.ok) {
-        MESSAGES = MESSAGES.filter(m => m.id !== mid);
+    if (!d || !d.ok) {
+        MESSAGES = prev;
         renderAllMessages(false);
     }
 }
@@ -1103,10 +1363,10 @@ function startPollingLoops() {
     stopPollingLoops();
     MSG_POLL_TIMER = setInterval(() => {
         if (!document.hidden && STATE.activeRoom.id > 0) loadMessages(false);
-    }, 8000);
+    }, 4000);
     STATE_POLL_TIMER = setInterval(() => {
         if (!document.hidden) loadInitState(false);
-    }, 45000);
+    }, 35000);
 }
 
 function stopPollingLoops() {
@@ -1121,6 +1381,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+    applyChatTheme();
     loadInitState(true);
     startPollingLoops();
 });

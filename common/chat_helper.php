@@ -7,8 +7,8 @@ require_once __DIR__ . '/telegram_helper.php';
 
 function ensure_chat_schema(PDO $db): void {
     static $done = false;
-    $flag = sys_get_temp_dir() . '/beu_chat_schema_v4_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
-    if ($done || !empty($_SESSION['chat_schema_v4']) || file_exists($flag)) {
+    $flag = sys_get_temp_dir() . '/beu_chat_schema_v5_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if ($done || !empty($_SESSION['chat_schema_v5']) || file_exists($flag)) {
         $done = true;
         return;
     }
@@ -141,6 +141,7 @@ function ensure_chat_schema(PDO $db): void {
                 is_official TINYINT(1) DEFAULT 0,
                 created_by INT DEFAULT 0,
                 status VARCHAR(20) DEFAULT 'approved',
+                pinned_message_id INT DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
             $db->exec("CREATE TABLE IF NOT EXISTS chat_group_members (
@@ -187,8 +188,10 @@ function ensure_chat_schema(PDO $db): void {
         }
         if (DB_TYPE === 'sqlite') {
             $m_cols = array_column($db->query("PRAGMA table_info(chat_messages)")->fetchAll(), 'name');
+            $g_cols = array_column($db->query("PRAGMA table_info(chat_groups)")->fetchAll(), 'name');
         } else {
             $m_cols = array_column($db->query("SHOW COLUMNS FROM chat_messages")->fetchAll(), 'Field');
+            $g_cols = array_column($db->query("SHOW COLUMNS FROM chat_groups")->fetchAll(), 'Field');
         }
         $msg_needed = [
             'reply_to_id' => ["INTEGER DEFAULT 0", "INT DEFAULT 0"],
@@ -202,6 +205,9 @@ function ensure_chat_schema(PDO $db): void {
                 $db->exec("ALTER TABLE chat_messages ADD COLUMN $col " . (DB_TYPE === 'sqlite' ? $sqDef : $myDef));
             }
         }
+        if (!in_array('pinned_message_id', $g_cols, true)) {
+            $db->exec("ALTER TABLE chat_groups ADD COLUMN pinned_message_id " . (DB_TYPE === 'sqlite' ? "INTEGER DEFAULT 0" : "INT DEFAULT 0"));
+        }
 
         if (DB_TYPE === 'sqlite') {
             $db->exec("CREATE INDEX IF NOT EXISTS idx_chat_msg_room ON chat_messages (room_type, group_id, recipient_id)");
@@ -211,7 +217,7 @@ function ensure_chat_schema(PDO $db): void {
             if (!$idx) $db->exec("ALTER TABLE chat_messages ADD INDEX idx_chat_msg_room (room_type, group_id, recipient_id)");
         }
         @file_put_contents($flag, 'ok');
-        $_SESSION['chat_schema_v4'] = 1;
+        $_SESSION['chat_schema_v5'] = 1;
     } catch (Exception $e) {}
 }
 
@@ -248,10 +254,20 @@ function get_chat_admin_settings(PDO $db, bool $refresh = false): array {
 }
 
 function seed_default_branch_rooms(PDO $db): void {
+    static $seeded = false;
+    $flag = sys_get_temp_dir() . '/beu_chat_seeded_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if ($seeded || file_exists($flag)) {
+        $seeded = true;
+        return;
+    }
+    $seeded = true;
     ensure_chat_schema($db);
     try {
         $cnt = (int)$db->query("SELECT COUNT(*) FROM chat_groups WHERE is_official = 1")->fetchColumn();
-        if ($cnt > 0) return;
+        if ($cnt > 0) {
+            @file_put_contents($flag, '1');
+            return;
+        }
         $rooms = [
             ['BEU All Campus Lobby', 'General announcements, Exam tips & Cross-branch discussion', 'ALL', 0],
             ['CSE & AI/ML Study Room', 'DSA, OS, DBMS, Python & BEU CSE/AI-ML doubts', 'CSE', 0],
@@ -261,7 +277,12 @@ function seed_default_branch_rooms(PDO $db): void {
         ];
         $ins = $db->prepare("INSERT INTO chat_groups (name, description, branch, semester, is_official, created_by, status) VALUES (?, ?, ?, ?, 1, 0, 'approved')");
         foreach ($rooms as $rm) $ins->execute($rm);
+        @file_put_contents($flag, '1');
     } catch (Exception $e) {}
+}
+
+function beu_chat_allowed_emojis(): array {
+    return ['👍', '❤️', '😂', '🔥', '🙏', '👏', '😮', '😢', '🎉', '💯', '🤔', '🤝'];
 }
 
 /**
@@ -537,6 +558,93 @@ function run_chat_storage_autoclean(PDO $db, int $msg_days = 30, int $file_days 
     return $res;
 }
 
+function get_admin_live_feed(PDO $db, string $filter = 'all', int $user_id = 0, int $group_id = 0, string $search = '', int $limit = 80): array {
+    ensure_chat_schema($db);
+    $where = ["1=1"];
+    $params = [];
+    if ($filter === 'dm') $where[] = "m.room_type = 'dm'";
+    elseif ($filter === 'group') $where[] = "m.room_type = 'group'";
+    elseif ($filter === 'flagged') $where[] = "m.moderation_status IN ('flagged','blocked')";
+    elseif ($filter === 'files') $where[] = "(m.file_id > 0 OR (m.external_url IS NOT NULL AND m.external_url != ''))";
+    if ($user_id > 0) {
+        $where[] = "(m.sender_id = ? OR m.recipient_id = ?)";
+        $params[] = $user_id;
+        $params[] = $user_id;
+    }
+    if ($group_id > 0) {
+        $where[] = "m.room_type = 'group' AND m.group_id = ?";
+        $params[] = $group_id;
+    }
+    if ($search !== '') {
+        $where[] = "(m.body LIKE ? OR su.name LIKE ? OR m.attachment_name LIKE ?)";
+        $lk = '%' . $search . '%';
+        array_push($params, $lk, $lk, $lk);
+    }
+    $sql = "SELECT m.*,
+                su.name AS sender_name, su.branch AS sender_branch, su.semester AS sender_sem, su.chat_banned AS sender_banned,
+                ru.name AS recipient_name,
+                g.name AS group_name
+            FROM chat_messages m
+            LEFT JOIN users su ON su.id = m.sender_id
+            LEFT JOIN users ru ON ru.id = m.recipient_id AND m.room_type = 'dm'
+            LEFT JOIN chat_groups g ON g.id = m.group_id AND m.room_type = 'group'
+            WHERE " . implode(' AND ', $where) . "
+            ORDER BY m.id DESC LIMIT " . max(10, min(200, $limit));
+    try {
+        $st = $db->prepare($sql);
+        $st->execute($params);
+        return $st->fetchAll();
+    } catch (Exception $e) {
+        return [];
+    }
+}
+
+function get_admin_users_activity(PDO $db, string $search = '', string $status = 'all', int $limit = 100): array {
+    ensure_chat_schema($db);
+    $where = ["1=1"];
+    $params = [];
+    $cutoff = time() - 150;
+    if ($status === 'online') $where[] = "u.last_seen_at >= $cutoff";
+    elseif ($status === 'banned') $where[] = "u.chat_banned = 1";
+    elseif ($status === 'incomplete') $where[] = "u.profile_completed = 0";
+    if ($search !== '') {
+        $where[] = "(u.name LIKE ? OR u.email LIKE ? OR u.college_name LIKE ? OR u.branch LIKE ?)";
+        $lk = '%' . $search . '%';
+        array_push($params, $lk, $lk, $lk, $lk);
+    }
+    $sql = "SELECT u.*,
+                (SELECT COUNT(*) FROM chat_messages m WHERE m.sender_id = u.id) AS msg_count,
+                (SELECT MAX(m.created_at) FROM chat_messages m WHERE m.sender_id = u.id) AS last_msg_at,
+                (SELECT COUNT(*) FROM chat_friends f WHERE (f.user_a = u.id OR f.user_b = u.id) AND f.status = 'accepted') AS friend_count
+            FROM users u
+            WHERE " . implode(' AND ', $where) . "
+            ORDER BY (u.last_seen_at >= $cutoff) DESC, u.last_seen_at DESC, msg_count DESC, u.id DESC
+            LIMIT " . max(10, min(200, $limit));
+    try {
+        $st = $db->prepare($sql);
+        $st->execute($params);
+        return $st->fetchAll();
+    } catch (Exception $e) {
+        return [];
+    }
+}
+
+function get_admin_all_groups(PDO $db): array {
+    ensure_chat_schema($db);
+    try {
+        return $db->query("
+            SELECT g.*, u.name AS creator_name,
+                (SELECT COUNT(*) FROM chat_group_members gm WHERE gm.group_id = g.id) AS member_count,
+                (SELECT COUNT(*) FROM chat_messages m WHERE m.room_type = 'group' AND m.group_id = g.id) AS msg_count
+            FROM chat_groups g
+            LEFT JOIN users u ON u.id = g.created_by
+            ORDER BY g.is_official DESC, g.id DESC
+        ")->fetchAll();
+    } catch (Exception $e) {
+        return [];
+    }
+}
+
 function user_has_complete_profile(array $u): bool {
     return trim((string)($u['name'] ?? '')) !== ''
         && trim((string)($u['college_name'] ?? '')) !== ''
@@ -561,7 +669,7 @@ function touch_user_online_presence(PDO $db, int $uid, ?int $known_last_seen = n
     if ($uid <= 0) return;
     $now = time();
     $prev = $known_last_seen !== null ? $known_last_seen : intval($_SESSION['last_seen_ping'] ?? 0);
-    if (($now - $prev) < 60) return;
+    if (($now - $prev) < 90) return;
     try {
         $db->prepare("UPDATE users SET last_seen_at = ? WHERE id = ?")->execute([$now, $uid]);
         if (!empty($GLOBALS['beu_current_user']) && (int)($GLOBALS['beu_current_user']['id'] ?? 0) === $uid) {

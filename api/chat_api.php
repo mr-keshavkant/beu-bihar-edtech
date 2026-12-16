@@ -279,8 +279,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'react_message') {
         $mid = intval($_POST['message_id'] ?? 0);
         $emoji = trim((string)($_POST['emoji'] ?? ''));
-        $allowed_emojis = ['👍', '❤️', '😂', '🔥', '🙏'];
-        if ($mid <= 0 || !in_array($emoji, $allowed_emojis, true)) {
+        if ($mid <= 0 || !in_array($emoji, beu_chat_allowed_emojis(), true)) {
             echo json_encode(['ok' => false, 'error' => 'Invalid reaction.']);
             exit;
         }
@@ -316,6 +315,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db->prepare("DELETE FROM chat_group_members WHERE group_id = ? AND user_id = ?")->execute([$gid, $uid]);
         }
         echo json_encode(['ok' => true]);
+        exit;
+    }
+
+    if ($action === 'pin_message') {
+        $gid = intval($_POST['group_id'] ?? 0);
+        $mid = intval($_POST['message_id'] ?? 0);
+        if ($gid > 0) {
+            $gs = $db->prepare("SELECT created_by FROM chat_groups WHERE id = ? LIMIT 1");
+            $gs->execute([$gid]);
+            $creator = (int)$gs->fetchColumn();
+            if (is_admin_logged_in() || $creator === $uid) {
+                $db->prepare("UPDATE chat_groups SET pinned_message_id = ? WHERE id = ?")->execute([max(0, $mid), $gid]);
+                echo json_encode(['ok' => true, 'pinned_message_id' => max(0, $mid)]);
+                exit;
+            }
+            echo json_encode(['ok' => false, 'error' => 'Only group creator or Admin can pin messages.']);
+            exit;
+        }
+        echo json_encode(['ok' => false, 'error' => 'Invalid group.']);
         exit;
     }
 
@@ -572,14 +590,34 @@ if ($action === 'fetch_messages') {
         $mark_room_read($room_key, $max_id);
     }
 
-    $cutoff = time() - 150;
-    $online_cnt = (int)$db->query("SELECT COUNT(*) FROM users WHERE last_seen_at >= $cutoff AND chat_banned = 0")->fetchColumn();
+    $pinned_msg = null;
+    if ($room_type === 'group' && $group_id > 0 && $since_id === 0) {
+        try {
+            $pst = $db->prepare("SELECT m.id, m.body, m.attachment_name, u.name FROM chat_groups g JOIN chat_messages m ON m.id = g.pinned_message_id JOIN users u ON u.id = m.sender_id WHERE g.id = ? AND g.pinned_message_id > 0 AND m.moderation_status != 'blocked' LIMIT 1");
+            $pst->execute([$group_id]);
+            if ($pr = $pst->fetch()) {
+                $pinned_msg = [
+                    'id' => (int)$pr['id'],
+                    'sender_name' => $pr['name'],
+                    'preview' => mb_substr(trim((string)$pr['body']) ?: ('📎 ' . ($pr['attachment_name'] ?: 'Attachment')), 0, 120)
+                ];
+            }
+        } catch (Exception $e) {}
+    }
+
+    $online_cnt = null;
+    if ($since_id === 0) {
+        $cutoff = time() - 150;
+        $online_cnt = (int)$db->query("SELECT COUNT(*) FROM users WHERE last_seen_at >= $cutoff AND chat_banned = 0")->fetchColumn();
+    }
+
     echo json_encode([
         'ok' => true,
         'incremental' => ($since_id > 0),
         'last_id' => $max_id,
         'messages' => $out,
         'updates' => $react_updates,
+        'pinned_message' => $pinned_msg,
         'peer_status' => $peer_status,
         'online_count' => $online_cnt
     ], JSON_UNESCAPED_UNICODE);
@@ -674,6 +712,7 @@ foreach ($db->query("SELECT * FROM users WHERE id != $uid AND last_seen_at >= $c
 
 echo json_encode([
     'ok' => true,
+    'csrf_token' => csrf_token(),
     'me' => apply_user_privacy_mask($me, true, true),
     'profile_completed' => $is_profile_done,
     'profile_approved' => $is_profile_ok,

@@ -502,8 +502,21 @@ function get_settings($db) {
     }
 }
 
-// CSRF Protection Helpers
+// CSRF Protection Helpers (Stateless HMAC for authenticated accounts + session fallback — immune to serverless cold hops)
+function beu_actor_csrf_token(): ?string {
+    $uid = (int)($_SESSION['user_id'] ?? 0);
+    $aid = (int)($_SESSION['admin_id'] ?? 0);
+    if ($uid <= 0 && $aid <= 0) return null;
+    $bucket = (int)floor(time() / (86400 * 7));
+    return hash_hmac('sha256', "CSRF|u{$uid}|a{$aid}|b{$bucket}", beu_auth_secret());
+}
+
 function csrf_token(): string {
+    $actor = beu_actor_csrf_token();
+    if ($actor !== null) {
+        $_SESSION['csrf_token'] = $actor;
+        return $actor;
+    }
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
@@ -515,11 +528,21 @@ function csrf_field(): string {
 }
 
 function verify_csrf(?string $token = null): bool {
-    $submitted = $token ?? ($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
-    if (empty($_SESSION['csrf_token']) || empty($submitted)) {
-        return false;
+    $submitted = (string)($token ?? ($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
+    if ($submitted === '') return false;
+    $uid = (int)($_SESSION['user_id'] ?? 0);
+    $aid = (int)($_SESSION['admin_id'] ?? 0);
+    if ($uid > 0 || $aid > 0) {
+        $bucket = (int)floor(time() / (86400 * 7));
+        foreach ([$bucket, $bucket - 1] as $b) {
+            $expected = hash_hmac('sha256', "CSRF|u{$uid}|a{$aid}|b{$b}", beu_auth_secret());
+            if (hash_equals($expected, $submitted)) return true;
+        }
     }
-    return hash_equals($_SESSION['csrf_token'], (string)$submitted);
+    if (!empty($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $submitted)) {
+        return true;
+    }
+    return false;
 }
 
 // Safe local redirect helper (prevents open redirect attacks)
