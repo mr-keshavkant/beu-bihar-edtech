@@ -442,9 +442,9 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
 ensure_schema_migrations($db);
 
 // Global settings helper (with per-request in-memory cache)
-function get_settings($db) {
+function get_settings($db, bool $refresh = false) {
     static $cached = null;
-    if ($cached !== null) return $cached;
+    if ($cached !== null && !$refresh) return $cached;
     $defaults = [
         'app_name' => 'BEU Bihar',
         'support_email' => 'support@beubihar.org.in',

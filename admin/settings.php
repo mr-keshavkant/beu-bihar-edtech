@@ -11,7 +11,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $action = $_POST['action'] ?? 'save_settings';
 
-        if ($action === 'send_test_otp') {
+        if ($action === 'test_razorpay') {
+            $rzp_k = trim($settings['razorpay_key'] ?? '');
+            $rzp_s = trim($settings['razorpay_secret'] ?? '');
+            if ($rzp_k === '' || $rzp_s === '') {
+                $error_msg = 'Enter & Save Razorpay Key ID and Key Secret first before testing.';
+            } elseif (!function_exists('curl_init')) {
+                $error_msg = 'cURL extension is not enabled on this server.';
+            } else {
+                $ch = curl_init('https://api.razorpay.com/v1/orders?count=1');
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_USERPWD => $rzp_k . ':' . $rzp_s,
+                    CURLOPT_CONNECTTIMEOUT => 8,
+                    CURLOPT_TIMEOUT => 12,
+                    CURLOPT_SSL_VERIFYPEER => true
+                ]);
+                $res = curl_exec($ch);
+                $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $cerr = curl_error($ch);
+                if ($res === false) {
+                    $error_msg = 'Razorpay connection error: ' . ($cerr ?: 'network failure');
+                } else {
+                    $d = json_decode((string)$res, true);
+                    if ($code === 200) {
+                        $mode_lbl = stripos($rzp_k, 'rzp_live_') === 0 ? 'LIVE MODE' : 'TEST MODE';
+                        $success_msg = "Razorpay API Connected Successfully ({$mode_lbl})!";
+                    } else {
+                        $error_msg = 'Razorpay Error (HTTP ' . $code . '): ' . ($d['error']['description'] ?? 'Invalid Razorpay Key ID or Secret.');
+                    }
+                }
+            }
+        } elseif ($action === 'send_test_otp') {
             require_once __DIR__ . '/../common/mailer.php';
             $test_email = trim($_POST['test_email'] ?? '');
             if (!filter_var($test_email, FILTER_VALIDATE_EMAIL)) {
@@ -74,6 +105,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if (empty($app_name_post) || empty($support_email_post) || empty($support_phone_post)) {
                 $error_msg = 'App Name, Support Email, and Support Phone are mandatory.';
+            } elseif ($payment_mode_post === 'razorpay' && ($razorpay_key_post === '' || $razorpay_secret_post === '')) {
+                $error_msg = 'Razorpay Mode selected: please enter both Razorpay Key ID (rzp_...) and Razorpay Key Secret.';
             } elseif ($google_client_id_post !== '' && !preg_match('/\.apps\.googleusercontent\.com$/i', $google_client_id_post)) {
                 $error_msg = 'Google Client ID must end with .apps.googleusercontent.com (do not paste a website URL here).';
             } elseif ($google_client_secret_post !== '' && preg_match('/^https?:\/\//i', $google_client_secret_post)) {
@@ -123,7 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (empty($error_msg)) {
                         $success_msg = 'Settings saved successfully!';
                     }
-                    $settings = get_settings($db);
+                    $settings = get_settings($db, true);
                     $app_name = $settings['app_name'];
                 } catch (Exception $e) {
                     error_log('Settings save error: ' . $e->getMessage());
@@ -309,8 +342,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         </div>
 
-        <!-- Right Column: Test OTP + Admin Password -->
+        <!-- Right Column: Test Razorpay + Test OTP + Admin Password -->
         <div class="lg:col-span-5 space-y-6">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-3">
+                <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600 border-b border-slate-100 pb-2">
+                    <i class="fas fa-credit-card mr-1"></i> Verify Razorpay API Connection
+                </h3>
+                <p class="text-[11px] text-slate-500">
+                    Active Mode: <strong class="text-slate-800 uppercase"><?php echo htmlspecialchars($settings['payment_mode'] ?? 'sandbox'); ?></strong>
+                    <?php if (!empty($settings['razorpay_key'])): ?>
+                        &bull; Key: <code class="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded"><?php echo htmlspecialchars(substr($settings['razorpay_key'], 0, 12)); ?>...</code>
+                    <?php endif; ?>
+                </p>
+                <form action="" method="POST">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="action" value="test_razorpay">
+                    <button type="submit" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-indigo-700 transition">
+                        Test Razorpay Keys Now
+                    </button>
+                </form>
+            </div>
+
             <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
                 <h3 class="text-xs font-black uppercase tracking-widest text-emerald-600 border-b border-slate-100 pb-2 mb-3">
                     <i class="fas fa-paper-plane mr-1"></i> Test Live OTP Delivery
