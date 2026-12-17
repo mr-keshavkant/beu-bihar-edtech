@@ -1,34 +1,37 @@
 <?php
 // /privacy.php
+$page_title = 'Privacy Policy';
 require_once __DIR__ . '/common/header.php';
 ?>
-<div class="p-4 space-y-5 pb-20">
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 space-y-4">
-        <div class="border-b border-slate-100 pb-3">
-            <span class="text-[10px] font-black uppercase tracking-widest text-indigo-600">Legal & Privacy</span>
-            <h1 class="text-xl font-black text-slate-900 mt-0.5">Privacy Policy</h1>
+<div class="w-full max-w-3xl mx-auto p-4 sm:p-6 space-y-5 pb-24">
+    <div class="glass-panel-strong rounded-3xl p-5 sm:p-7 space-y-4">
+        <div class="border-b border-white/10 pb-3">
+            <span class="text-[10px] font-black uppercase tracking-widest text-cyan-300">Legal &amp; Privacy</span>
+            <h1 class="text-xl font-black text-white mt-0.5">Privacy Policy — <?php echo htmlspecialchars($app_name); ?></h1>
             <p class="text-[11px] text-slate-400">Last updated: <?php echo date('F Y'); ?></p>
         </div>
 
-        <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
-            <p><strong><?php echo htmlspecialchars($app_name); ?></strong> respects your privacy and is committed to protecting the personal data of students and guests using our mobile and web platform.</p>
+        <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p><strong><?php echo htmlspecialchars($app_name); ?></strong> is an academic study companion built for Bihar Engineering University (BEU Patna) students. We are committed to safeguarding your personal information and giving you full control over your account and privacy settings.</p>
 
-            <h2 class="font-extrabold text-slate-900 text-sm pt-2">1. Information We Collect</h2>
-            <ul class="list-disc pl-5 space-y-1">
-                <li><strong>Guest Users:</strong> You can browse courses, syllabus, notes, notices, and free preview lessons without creating an account.</li>
-                <li><strong>Registered Students:</strong> When you sign up, we collect your name, email address, phone number, engineering branch, and semester to personalize your learning and issue certificates.</li>
-                <li><strong>Learning Activity:</strong> Video watch progress, quiz scores, assignments, and discussion messages are stored to track your course completion.</li>
-                <li><strong>Payments:</strong> Payments are processed securely via Razorpay / Google Play Billing / UPI. We do not store card numbers or UPI PINs on our servers.</li>
+            <h2 class="font-extrabold text-white text-sm pt-2">1. Information We Collect</h2>
+            <ul class="list-disc pl-5 space-y-1.5">
+                <li><strong>Account &amp; Profile Details:</strong> When you register via Email OTP, Password, or Google Sign-In, we collect your name, email address, engineering branch, semester, and optional college/phone details to personalize syllabus, notes, PYQs, and study rooms.</li>
+                <li><strong>BEU Connect Campus Chat &amp; Media:</strong> Messages, study group posts, and allowed study documents/images shared inside BEU Connect are stored to deliver peer collaboration, with automated safety moderation and retention cleanup.</li>
+                <li><strong>Learning Progress:</strong> Enrolled free/study modules, quiz scores, and certificate records are stored to sync progress across sessions.</li>
             </ul>
 
-            <h2 class="font-extrabold text-slate-900 text-sm pt-2">2. How We Use Information</h2>
-            <p>We use your information strictly to deliver enrolled courses, sync your study progress across devices, issue verified course certificates, and provide student support.</p>
+            <h2 class="font-extrabold text-white text-sm pt-2">2. Privacy Controls &amp; Safety</h2>
+            <ul class="list-disc pl-5 space-y-1.5">
+                <li>You can control who can view your email, phone number, registration number, and bio (Public, Friends Only, or Hidden) directly inside <a href="profile.php" class="text-cyan-300 font-bold underline">Profile Settings</a>.</li>
+                <li>We do not sell personal data or share student contact details with third-party advertisers.</li>
+            </ul>
 
-            <h2 class="font-extrabold text-slate-900 text-sm pt-2">3. Account Deletion & Data Rights</h2>
-            <p>You can permanently delete your account and personal data at any time from your Profile or directly via the <a href="delete_account.php" class="text-indigo-600 font-bold underline">Delete Account</a> page.</p>
+            <h2 class="font-extrabold text-white text-sm pt-2">3. Account &amp; Data Deletion Rights</h2>
+            <p>You can permanently delete your account, profile details, and associated activity at any time via the <a href="delete_account.php" class="text-rose-400 font-bold underline">Delete Account</a> page (or inside the app under Profile).</p>
 
-            <h2 class="font-extrabold text-slate-900 text-sm pt-2">4. Contact Us</h2>
-            <p>For any privacy questions, contact us at <a href="mailto:<?php echo htmlspecialchars($settings['support_email']); ?>" class="text-indigo-600 font-bold"><?php echo htmlspecialchars($settings['support_email']); ?></a> or <?php echo htmlspecialchars($settings['support_phone']); ?>.</p>
+            <h2 class="font-extrabold text-white text-sm pt-2">4. Contact &amp; Support</h2>
+            <p>For privacy requests, content removal, or assistance, email <a href="mailto:<?php echo htmlspecialchars($settings['support_email']); ?>" class="text-cyan-300 font-bold"><?php echo htmlspecialchars($settings['support_email']); ?></a> or call <?php echo htmlspecialchars($settings['support_phone']); ?>.</p>
         </div>
     </div>
 </div>

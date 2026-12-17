@@ -4,7 +4,7 @@ require_once __DIR__ . '/config.php';
 
 // Strict Login Gate (No Guest Mode; only legal & QR certificate verification pages stay public)
 $current_script = basename($_SERVER['PHP_SELF'] ?? 'index.php');
-$public_scripts = ['login.php', 'privacy.php', 'terms.php', 'certificate.php'];
+$public_scripts = ['login.php', 'privacy.php', 'terms.php', 'certificate.php', 'delete_account.php'];
 if (!in_array($current_script, $public_scripts, true)) {
     require_student_login();
 }
