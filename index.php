@@ -53,7 +53,7 @@ if (!empty($user_id)) {
             SELECT c.*
             FROM orders o
             JOIN courses c ON c.id = o.course_id
-            WHERE o.user_id = ? AND o.status = 'success'
+            WHERE o.user_id = ? AND o.status = 'success' AND " . beu_course_visibility_sql($db, 'c') . "
             ORDER BY o.id DESC LIMIT 1
         ");
         $cstmt->execute([$user_id]);
@@ -67,7 +67,7 @@ if (!empty($user_id)) {
 try {
     $featured_courses = $db->query("
         SELECT * FROM courses
-        WHERE title NOT LIKE '%Study Hub & PYQ Pack%'
+        WHERE title NOT LIKE '%Study Hub & PYQ Pack%' AND " . beu_course_visibility_sql($db) . "
         ORDER BY price DESC, id DESC
         LIMIT 6
     ")->fetchAll();

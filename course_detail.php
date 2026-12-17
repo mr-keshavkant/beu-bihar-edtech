@@ -18,6 +18,10 @@ $page_title = $course['title'];
 require_once __DIR__ . '/common/header.php';
 
 $is_enrolled = !empty($user_id) && has_course_access($db, (int)$user_id, $course_id);
+if (!is_admin_logged_in() && (intval($course['is_hidden'] ?? 0) === 1 || (is_paid_courses_hidden($db) && floatval($course['price'] ?? 0) > 0 && !$is_enrolled))) {
+    echo '<script>window.location.href="course.php";</script>';
+    exit;
+}
 $ch_stmt = $db->prepare("SELECT * FROM chapters WHERE course_id = ? ORDER BY id ASC");
 $ch_stmt->execute([$course_id]);
 $chapters = $ch_stmt->fetchAll();

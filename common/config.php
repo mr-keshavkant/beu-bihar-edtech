@@ -270,8 +270,8 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
     if ($migrated && !$force) return;
 
-    $flag_file = sys_get_temp_dir() . '/beu_schema_v5_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
-    if (!$force && (!empty($_SESSION['beu_schema_v5_ok']) || file_exists($flag_file))) {
+    $flag_file = sys_get_temp_dir() . '/beu_schema_v6_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if (!$force && (!empty($_SESSION['beu_schema_v6_ok']) || file_exists($flag_file))) {
         $migrated = true;
         return;
     }
@@ -316,6 +316,8 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     $addColumn('settings', 'smtp_from_name', "VARCHAR(255) DEFAULT 'BEU Bihar'");
     $addColumn('settings', 'telegram_url', "VARCHAR(500) DEFAULT ''");
     $addColumn('settings', 'whatsapp_url', "VARCHAR(500) DEFAULT ''");
+    $addColumn('settings', 'hide_paid_courses', 'INTEGER DEFAULT 1');
+    $addColumn('courses', 'is_hidden', 'INTEGER DEFAULT 0');
 
     // Orders enhancements
     $addColumn('orders', 'payment_id', 'VARCHAR(255) DEFAULT NULL');
@@ -432,7 +434,7 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
         } catch (Exception $e) {}
         if ($all_ok) {
             @file_put_contents($flag_file, 'ok');
-            $_SESSION['beu_schema_v5_ok'] = 1;
+            $_SESSION['beu_schema_v6_ok'] = 1;
         }
     } catch (Exception $e) {
         // Ignore if tables cannot be created yet
@@ -463,7 +465,8 @@ function get_settings($db, bool $refresh = false) {
         'smtp_pass' => '',
         'smtp_from_name' => 'BEU Bihar',
         'telegram_url' => 'https://t.me/beubihar',
-        'whatsapp_url' => 'https://chat.whatsapp.com/'
+        'whatsapp_url' => 'https://chat.whatsapp.com/',
+        'hide_paid_courses' => 1
     ];
     $applyEnvFallbacks = function(array $row): array {
         $env_map = [
@@ -563,6 +566,19 @@ function safe_redirect_path(?string $target, string $fallback = 'index.php'): st
 
 function is_admin_logged_in(): bool {
     return !empty($_SESSION['admin_id']);
+}
+
+function is_paid_courses_hidden(PDO $db): bool {
+    $s = get_settings($db);
+    return !isset($s['hide_paid_courses']) || intval($s['hide_paid_courses']) === 1;
+}
+
+function beu_course_visibility_sql(PDO $db, string $alias = ''): string {
+    $p = $alias !== '' ? ($alias . '.') : '';
+    if (is_paid_courses_hidden($db)) {
+        return "{$p}is_hidden = 0 AND {$p}price <= 0";
+    }
+    return "{$p}is_hidden = 0";
 }
 
 function is_student_logged_in(): bool {

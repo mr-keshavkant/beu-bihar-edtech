@@ -98,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $smtp_from_name_post = trim($_POST['smtp_from_name'] ?? $app_name_post);
             $telegram_url_post = trim($_POST['telegram_url'] ?? '');
             $whatsapp_url_post = trim($_POST['whatsapp_url'] ?? '');
+            $hide_paid_post = !empty($_POST['hide_paid_courses']) ? 1 : 0;
 
             if (!in_array($payment_mode_post, ['sandbox', 'razorpay', 'upi_manual'], true)) {
                 $payment_mode_post = 'sandbox';
@@ -115,18 +116,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $min_sid = (int)$db->query("SELECT MIN(id) FROM settings")->fetchColumn();
                     if ($min_sid === 0) {
-                        $ins = $db->prepare("INSERT INTO settings (app_name, support_email, support_phone, razorpay_key, razorpay_secret, upi_id, payment_mode, google_client_id, google_client_secret, brevo_api_key, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, telegram_url, whatsapp_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                        $ins->execute([$app_name_post, $support_email_post, $support_phone_post, $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post, $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post]);
+                        $ins = $db->prepare("INSERT INTO settings (app_name, support_email, support_phone, razorpay_key, razorpay_secret, upi_id, payment_mode, google_client_id, google_client_secret, brevo_api_key, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, telegram_url, whatsapp_url, hide_paid_courses) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                        $ins->execute([$app_name_post, $support_email_post, $support_phone_post, $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post, $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $hide_paid_post]);
                     } else {
                         $stmt_upd = $db->prepare("
                             UPDATE settings
-                            SET app_name = ?, support_email = ?, support_phone = ?, razorpay_key = ?, razorpay_secret = ?, upi_id = ?, payment_mode = ?, google_client_id = ?, google_client_secret = ?, brevo_api_key = ?, smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass = ?, smtp_from_name = ?, telegram_url = ?, whatsapp_url = ?
+                            SET app_name = ?, support_email = ?, support_phone = ?, razorpay_key = ?, razorpay_secret = ?, upi_id = ?, payment_mode = ?, google_client_id = ?, google_client_secret = ?, brevo_api_key = ?, smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass = ?, smtp_from_name = ?, telegram_url = ?, whatsapp_url = ?, hide_paid_courses = ?
                             WHERE id = ?
                         ");
                         $stmt_upd->execute([
                             $app_name_post, $support_email_post, $support_phone_post,
                             $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post,
-                            $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $min_sid
+                            $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $hide_paid_post, $min_sid
                         ]);
                     }
 
@@ -226,7 +227,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600 border-b border-slate-100 pb-2 pt-3">Payment Gateway</h3>
+                <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600 border-b border-slate-100 pb-2 pt-3">Payment Gateway &amp; Play Store Mode</h3>
+
+                <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 cursor-pointer">
+                    <div>
+                        <p class="text-xs font-black text-amber-900"><i class="fab fa-google-play mr-1 text-emerald-600"></i> Play Store Safe Mode: Hide All Paid Courses &amp; Checkout</p>
+                        <p class="text-[11px] text-amber-800">Keep ON during Play Store review (shows Free ₹0 courses, Notes, PYQs, Chat only). Uncheck anytime after approval to unhide paid courses!</p>
+                    </div>
+                    <input type="checkbox" name="hide_paid_courses" value="1" <?php echo intval($settings['hide_paid_courses'] ?? 1) === 1 ? 'checked' : ''; ?> class="w-5 h-5 accent-indigo-600 shrink-0">
+                </label>
 
                 <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Active Checkout Mode</label>

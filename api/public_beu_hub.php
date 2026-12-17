@@ -19,7 +19,7 @@ $settings = get_settings($db);
 
 $courses = [];
 try {
-    $courses = $db->query("SELECT id, title, mrp, price, category, description FROM courses ORDER BY id DESC LIMIT 12")->fetchAll();
+    $courses = $db->query("SELECT id, title, mrp, price, category, description FROM courses WHERE " . beu_course_visibility_sql($db) . " ORDER BY id DESC LIMIT 12")->fetchAll();
 } catch (Exception $e) {}
 
 echo json_encode([

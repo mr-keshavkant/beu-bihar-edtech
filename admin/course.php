@@ -126,6 +126,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_action'])) {
         exit;
     }
 
+    if ($action === 'toggle_hide') {
+        $id = intval($_POST['id'] ?? 0);
+        $hide = intval($_POST['hide'] ?? 0) ? 1 : 0;
+        if ($id > 0) {
+            $db->prepare("UPDATE courses SET is_hidden = ? WHERE id = ?")->execute([$hide, $id]);
+            echo json_encode(['status' => 'success', 'message' => $hide ? 'Course hidden from students.' : 'Course is now visible to students.']);
+            exit;
+        }
+    }
+
+    if ($action === 'set_global_paid_mode') {
+        $hide_paid = intval($_POST['hide_paid'] ?? 1) ? 1 : 0;
+        $sid = (int)$db->query("SELECT MIN(id) FROM settings")->fetchColumn();
+        if ($sid > 0) {
+            $db->prepare("UPDATE settings SET hide_paid_courses = ? WHERE id = ?")->execute([$hide_paid, $sid]);
+        }
+        echo json_encode([
+            'status' => 'success',
+            'message' => $hide_paid
+                ? 'Play Store Safe Mode ON: All paid courses & checkout hidden! Free courses stay live.'
+                : 'Paid Courses Restored: Paid courses & checkout are now visible to students!'
+        ]);
+        exit;
+    }
+
     if ($action === 'save_categories') {
         $raw = trim((string)($_POST['categories_lines'] ?? ''));
         $lines = array_values(array_unique(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $raw)))));
@@ -138,6 +163,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_action'])) {
 
 require_once __DIR__ . '/common/header.php';
 $categories = ensure_course_categories_list($db);
+$paid_hidden_global = is_paid_courses_hidden($db);
 
 $courses = [];
 try {
@@ -158,12 +184,23 @@ try {
             <h1 class="text-xl font-black text-slate-900">Full-Power Course Builder &amp; Categories</h1>
             <p class="text-xs text-slate-500">Create/rename courses, manage custom categories freely, and open any Course Studio to add Videos, Notes, Assignments &amp; Quizzes in one place.</p>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="setGlobalPaidMode(<?= $paid_hidden_global ? 0 : 1 ?>)" class="px-4 py-2.5 <?= $paid_hidden_global ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-500 hover:bg-amber-600 text-white' ?> rounded-xl text-xs font-black uppercase">
+                <i class="fab fa-google-play mr-1"></i> <?= $paid_hidden_global ? 'Unhide Paid Courses (Live Mode)' : 'Hide All Paid Courses (Play Store Mode)' ?>
+            </button>
             <button type="button" onclick="document.getElementById('cat_mgr_modal').classList.remove('hidden')" class="px-4 py-2.5 bg-violet-50 border border-violet-200 text-violet-700 rounded-xl text-xs font-black uppercase">
                 <i class="fas fa-tags mr-1"></i> Edit Categories
             </button>
             <a href="index.php" class="px-4 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold uppercase">Dashboard</a>
         </div>
+    </div>
+
+    <div class="p-4 rounded-2xl border <?= $paid_hidden_global ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900' ?> text-xs flex flex-wrap items-center justify-between gap-2">
+        <span>
+            <i class="fas <?= $paid_hidden_global ? 'fa-eye-slash' : 'fa-eye' ?> mr-1.5"></i>
+            <strong>Storefront Status:</strong>
+            <?= $paid_hidden_global ? 'Play Store Safe Mode ON — Paid courses (price > ₹0) are hidden from students; only Free (₹0) courses show.' : 'All active Paid & Free courses are visible to students.' ?>
+        </span>
     </div>
 
     <div id="course_alert" class="hidden p-3.5 rounded-2xl text-xs font-bold text-center"></div>
@@ -231,7 +268,12 @@ try {
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black uppercase truncate"><?php echo htmlspecialchars($c['category'] ?? 'General'); ?></span>
-                        <span class="text-xs font-black text-emerald-700 shrink-0"><?php echo floatval($c['price']) <= 0 ? 'FREE' : '₹' . number_format((float)$c['price']); ?></span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <?php if (intval($c['is_hidden'] ?? 0) === 1 || ($paid_hidden_global && floatval($c['price']) > 0)): ?>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-black uppercase">Hidden</span>
+                            <?php endif; ?>
+                            <span class="text-xs font-black text-emerald-700"><?php echo floatval($c['price']) <= 0 ? 'FREE' : '₹' . number_format((float)$c['price']); ?></span>
+                        </div>
                     </div>
                     <h3 class="text-sm font-black text-slate-900 leading-snug"><?php echo htmlspecialchars($c['title']); ?></h3>
                     <p class="text-[11px] text-slate-500 line-clamp-2"><?php echo htmlspecialchars($c['description'] ?? ''); ?></p>
@@ -246,12 +288,15 @@ try {
                     <a href="course_studio.php?course_id=<?php echo (int)$c['id']; ?>" class="block w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black uppercase text-center transition">
                         <i class="fas fa-sliders-h mr-1.5 text-cyan-400"></i> Open Content Studio (Videos/PDF/Quiz)
                     </a>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick='editCourseRow(<?php echo json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT); ?>)' class="py-2 bg-sky-50 text-sky-700 rounded-xl text-[11px] font-black uppercase hover:bg-sky-100">
-                            <i class="fas fa-edit mr-1"></i> Edit / Rename
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick='editCourseRow(<?php echo json_encode($c, JSON_HEX_APOS | JSON_HEX_QUOT); ?>)' class="py-2 bg-sky-50 text-sky-700 rounded-xl text-[10px] font-black uppercase hover:bg-sky-100">
+                            <i class="fas fa-edit"></i> Edit
                         </button>
-                        <button type="button" onclick="deleteCourse(<?php echo (int)$c['id']; ?>)" class="py-2 bg-rose-50 text-rose-700 rounded-xl text-[11px] font-black uppercase hover:bg-rose-100">
-                            <i class="fas fa-trash mr-1"></i> Delete
+                        <button type="button" onclick="toggleHideCourse(<?php echo (int)$c['id']; ?>, <?php echo intval($c['is_hidden'] ?? 0) ? 0 : 1; ?>)" class="py-2 <?php echo intval($c['is_hidden'] ?? 0) ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'; ?> rounded-xl text-[10px] font-black uppercase">
+                            <i class="fas <?php echo intval($c['is_hidden'] ?? 0) ? 'fa-eye' : 'fa-eye-slash'; ?>"></i> <?php echo intval($c['is_hidden'] ?? 0) ? 'Show' : 'Hide'; ?>
+                        </button>
+                        <button type="button" onclick="deleteCourse(<?php echo (int)$c['id']; ?>)" class="py-2 bg-rose-50 text-rose-700 rounded-xl text-[10px] font-black uppercase hover:bg-rose-100">
+                            <i class="fas fa-trash"></i> Del
                         </button>
                     </div>
                 </div>
@@ -337,6 +382,22 @@ async function saveCategoryList() {
     fd.append('categories_lines', document.getElementById('cat_lines_inp').value);
     const d = await (await fetch('course.php', { method: 'POST', body: fd })).json();
     if (d.status === 'success') window.location.reload();
+}
+
+async function toggleHideCourse(id, hide) {
+    const fd = new FormData();
+    fd.append('ajax_action', 'toggle_hide'); fd.append('id', id); fd.append('hide', hide);
+    const d = await (await fetch('course.php', { method: 'POST', body: fd })).json();
+    showAlert(d.message, d.status === 'success');
+    if (d.status === 'success') setTimeout(() => window.location.reload(), 450);
+}
+
+async function setGlobalPaidMode(hidePaid) {
+    const fd = new FormData();
+    fd.append('ajax_action', 'set_global_paid_mode'); fd.append('hide_paid', hidePaid);
+    const d = await (await fetch('course.php', { method: 'POST', body: fd })).json();
+    showAlert(d.message, d.status === 'success');
+    if (d.status === 'success') setTimeout(() => window.location.reload(), 550);
 }
 </script>
 

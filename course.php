@@ -14,12 +14,15 @@ if (!empty($user_id)) {
     $enrolled_ids = array_map('intval', $estmt->fetchAll(PDO::FETCH_COLUMN));
 }
 
+$paid_hidden = is_paid_courses_hidden($db);
+$vis_sql = beu_course_visibility_sql($db);
+
 $categories = [];
 try {
-    $categories = $db->query("SELECT DISTINCT category FROM courses WHERE category IS NOT NULL AND category != '' AND title NOT LIKE '%Study Hub & PYQ Pack%' ORDER BY category ASC")->fetchAll(PDO::FETCH_COLUMN);
+    $categories = $db->query("SELECT DISTINCT category FROM courses WHERE category IS NOT NULL AND category != '' AND title NOT LIKE '%Study Hub & PYQ Pack%' AND {$vis_sql} ORDER BY category ASC")->fetchAll(PDO::FETCH_COLUMN);
 } catch (Exception $e) {}
 
-$sql = "SELECT * FROM courses WHERE title NOT LIKE '%Study Hub & PYQ Pack%'";
+$sql = "SELECT * FROM courses WHERE title NOT LIKE '%Study Hub & PYQ Pack%' AND {$vis_sql}";
 $params = [];
 if ($category !== '') {
     $sql .= " AND category = ?";
@@ -52,7 +55,7 @@ $courses = $stmt->fetchAll();
     <div class="glass-panel-strong rounded-3xl p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-                <h1 class="text-xl font-extrabold text-white">BEU Video Courses &amp; Batches</h1>
+                <h1 class="text-xl font-extrabold text-white"><?php echo $paid_hidden ? 'Free BEU Video Courses &amp; Study Packs' : 'BEU Video Courses &amp; Batches'; ?></h1>
                 <p class="text-xs text-slate-300">Complete video lectures, verified topper notes, quizzes &amp; certificates.</p>
             </div>
             <span class="glass-pill px-3 py-1.5 rounded-full text-[11px] font-bold text-cyan-300 w-fit">
@@ -69,8 +72,10 @@ $courses = $stmt->fetchAll();
             <select name="sort" onchange="this.form.submit()" class="glass-input rounded-2xl px-3.5 py-2.5 text-xs font-bold">
                 <option value="latest" <?php echo $sort === 'latest' ? 'selected' : ''; ?>>Newest First</option>
                 <option value="popular" <?php echo $sort === 'popular' ? 'selected' : ''; ?>>Most Popular</option>
+                <?php if (!$paid_hidden): ?>
                 <option value="price_low" <?php echo $sort === 'price_low' ? 'selected' : ''; ?>>Price: Low to High</option>
                 <option value="price_high" <?php echo $sort === 'price_high' ? 'selected' : ''; ?>>Price: High to Low</option>
+                <?php endif; ?>
             </select>
             <?php if ($category !== ''): ?>
                 <input type="hidden" name="category" value="<?php echo htmlspecialchars($category); ?>">

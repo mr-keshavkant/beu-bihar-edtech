@@ -60,6 +60,15 @@ if (strlen($clean_phone) > 10) $clean_phone = substr($clean_phone, -10);
 if (strlen($clean_phone) !== 10) $clean_phone = '';
 
 $amount_inr = floatval($course['price']);
+if (!is_admin_logged_in() && (intval($course['is_hidden'] ?? 0) === 1 || ($amount_inr > 0 && is_paid_courses_hidden($db)))) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        header('Content-Type: application/json');
+        echo json_encode(['status' => 'error', 'message' => 'This course is currently unavailable.']);
+        exit;
+    }
+    header('Location: course.php');
+    exit;
+}
 $amount_paise = (int)round($amount_inr * 100);
 $razorpay_key = trim($settings['razorpay_key'] ?? '');
 $razorpay_secret = trim($settings['razorpay_secret'] ?? '');
