@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($chk->fetchColumn() > 0) {
                     $error_msg = 'Email already registered.';
                 } else {
-                    $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester) VALUES (?, ?, ?, ?, ?, ?)")
+                    $db->prepare("INSERT INTO users (name, phone, email, password, branch, semester, college_name, bio, profile_completed, profile_approved, email_verified) VALUES (?, ?, ?, ?, ?, ?, 'BEU Affiliated College', 'BEU Engineering Student', 1, 1, 1)")
                         ->execute([$name, $phone, $email, password_hash($password, PASSWORD_DEFAULT), $branch, $semester]);
                     $success_msg = "Student '$name' created!";
                 }

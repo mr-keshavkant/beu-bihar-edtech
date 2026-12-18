@@ -911,7 +911,8 @@ function renderMessageBubbleHtml(m) {
                 ${canEdit ? `<button type="button" onclick="startEditMessage(${m.id})" class="text-amber-300 hover:text-white font-bold px-1">Edit</button>` : ''}
                 ${m.is_mine
                     ? `<button type="button" onclick="deleteMessage(${m.id})" class="text-rose-400 hover:text-rose-300 font-bold px-1">Delete</button>`
-                    : `<button type="button" onclick="reportMessage(${m.id})" class="text-amber-400 hover:text-amber-300 font-bold px-1">Report</button>`}
+                    : `<button type="button" onclick="reportMessage(${m.id})" class="text-amber-400 hover:text-amber-300 font-bold px-1">Report</button>
+                       <button type="button" onclick="blockChatUser(${m.sender_id}, '${esc(m.sender_name).replace(/'/g, '')}')" class="text-rose-400 hover:text-rose-300 font-bold px-1">Block</button>`}
             </div>` : ''}
         </div>
     </div>`;
@@ -1236,16 +1237,52 @@ async function openProfileModal(uid) {
     const act = document.getElementById('pm_actions');
     if (uid === MY_UID) {
         act.innerHTML = `<a href="profile.php" class="flex-1 btn-glow py-2.5 rounded-xl text-xs font-black text-center">Edit My Profile & Privacy</a>`;
+    } else if (p.relation === 'blocked') {
+        act.innerHTML = `<button type="button" onclick="unblockChatUser(${p.id})" class="flex-1 py-2.5 rounded-xl bg-amber-500/20 text-amber-200 text-xs font-black">Unblock Student</button>`;
     } else if (p.relation === 'accepted') {
         act.innerHTML = `
             <button type="button" onclick="closeProfileModal(); selectFriend(${p.id}, true)" class="flex-1 btn-glow py-2.5 rounded-xl text-xs font-black"><i class="fas fa-comment-dots mr-1"></i> Message</button>
-            <button type="button" onclick="respondFriend(${p.id}, 'remove')" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black">Unfriend</button>`;
+            <button type="button" onclick="respondFriend(${p.id}, 'remove')" class="px-3 py-2.5 rounded-xl bg-white/10 text-slate-200 text-xs font-black">Unfriend</button>
+            <button type="button" onclick="blockChatUser(${p.id}, '${esc(p.name).replace(/'/g, '')}')" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black">Block</button>`;
     } else if (p.relation === 'outgoing') {
-        act.innerHTML = `<span class="flex-1 py-2.5 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-black text-center">Friend Request Pending</span>`;
+        act.innerHTML = `<span class="flex-1 py-2.5 rounded-xl bg-amber-500/15 text-amber-300 text-xs font-black text-center">Request Sent</span>
+            <button type="button" onclick="blockChatUser(${p.id}, '${esc(p.name).replace(/'/g, '')}')" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black">Block</button>`;
     } else if (p.relation === 'pending') {
-        act.innerHTML = `<button type="button" onclick="respondFriend(${p.id}, 'accept')" class="flex-1 btn-glow py-2.5 rounded-xl text-xs font-black">Accept Request & Chat</button>`;
+        act.innerHTML = `<button type="button" onclick="respondFriend(${p.id}, 'accept')" class="flex-1 btn-glow py-2.5 rounded-xl text-xs font-black">Accept</button>
+            <button type="button" onclick="blockChatUser(${p.id}, '${esc(p.name).replace(/'/g, '')}')" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black">Block</button>`;
     } else {
-        act.innerHTML = `<button type="button" onclick="sendFriendReq(${p.id})" class="flex-1 btn-glow py-2.5 rounded-xl text-xs font-black"><i class="fas fa-user-plus mr-1"></i> Send Friend Request</button>`;
+        act.innerHTML = `<button type="button" onclick="sendFriendReq(${p.id})" class="flex-1 btn-glow py-2.5 rounded-xl text-xs font-black"><i class="fas fa-user-plus mr-1"></i> Add Friend</button>
+            <button type="button" onclick="blockChatUser(${p.id}, '${esc(p.name).replace(/'/g, '')}')" class="px-3 py-2.5 rounded-xl bg-rose-500/20 text-rose-300 text-xs font-black">Block</button>`;
+    }
+}
+
+async function blockChatUser(targetId, targetName = 'this user') {
+    if (!confirm('Block ' + targetName + '? Their messages will be hidden immediately.')) return;
+    const fd = new FormData();
+    fd.append('csrf_token', CHAT_CSRF);
+    fd.append('action', 'block_user');
+    fd.append('target_id', targetId);
+    const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
+    if (d && d.ok) {
+        MESSAGES = MESSAGES.filter(m => Number(m.sender_id) !== Number(targetId));
+        renderAllMessages(false);
+        showToast(d.message || 'User blocked.', 'info');
+        closeProfileModal();
+        loadInitState();
+    }
+}
+
+async function unblockChatUser(targetId) {
+    const fd = new FormData();
+    fd.append('csrf_token', CHAT_CSRF);
+    fd.append('action', 'unblock_user');
+    fd.append('target_id', targetId);
+    const d = await apiFetch('api/chat_api.php', { method: 'POST', body: fd });
+    if (d && d.ok) {
+        showToast('User unblocked.', 'info');
+        closeProfileModal();
+        loadInitState();
+        loadMessages(true);
     }
 }
 function closeProfileModal() { document.getElementById('profile_modal').classList.add('hidden'); }

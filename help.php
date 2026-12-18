@@ -58,23 +58,23 @@ $phone = $settings['support_phone'] ?: '+91 98765 43210';
         <div class="mt-6">
             <h4 class="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 px-1">Frequently Asked Questions</h4>
             <div class="space-y-2">
-                
+                <?php $hide_paid = is_paid_courses_hidden($db); ?>
                 <!-- Q1 -->
                 <div class="bg-white border border-gray-150 p-4">
-                    <h5 class="font-bold text-xs text-gray-800 uppercase tracking-wide mb-1.5">How do I access my purchased courses?</h5>
-                    <p class="text-[10px] text-gray-500 leading-relaxed">After completing your payment, your course will be instantly added to your dashboard. Simply click on the <strong>My Courses</strong> tab in the bottom navigation bar to start learning.</p>
+                    <h5 class="font-bold text-xs text-gray-800 uppercase tracking-wide mb-1.5"><?php echo $hide_paid ? 'How do I access Syllabus, PYQs, Notes & Free Courses?' : 'How do I access my purchased courses?'; ?></h5>
+                    <p class="text-[10px] text-gray-500 leading-relaxed"><?php echo $hide_paid ? 'Open Syllabus, Library (PYQs &amp; Handwritten Notes), or Free Courses directly from the Home screen or bottom navigation bar after signing in.' : 'After completing your payment, your course will be instantly added to your dashboard. Simply click on the <strong>Courses</strong> tab in the bottom navigation bar to start learning.'; ?></p>
                 </div>
 
                 <!-- Q2 -->
                 <div class="bg-white border border-gray-150 p-4">
-                    <h5 class="font-bold text-xs text-gray-800 uppercase tracking-wide mb-1.5">Can I download the videos for offline viewing?</h5>
-                    <p class="text-[10px] text-gray-500 leading-relaxed">To protect our instructors' intellectual property, video downloads are disabled. You can stream videos in high quality directly inside our custom player at any time.</p>
+                    <h5 class="font-bold text-xs text-gray-800 uppercase tracking-wide mb-1.5">How do I report or block abusive users in Chat?</h5>
+                    <p class="text-[10px] text-gray-500 leading-relaxed">In BEU Connect Chat, tap <strong>Report</strong> or <strong>Block</strong> under any message (or inside a classmate's profile popup) to immediately hide their messages and notify moderation.</p>
                 </div>
 
                 <!-- Q3 -->
                 <div class="bg-white border border-gray-150 p-4">
-                    <h5 class="font-bold text-xs text-gray-800 uppercase tracking-wide mb-1.5">What payment methods are supported?</h5>
-                    <p class="text-[10px] text-gray-500 leading-relaxed">We support UPI, credit/debit cards, net banking, and wallets secured by Razorpay's trusted and cryptographically verified checkout gateway.</p>
+                    <h5 class="font-bold text-xs text-gray-800 uppercase tracking-wide mb-1.5"><?php echo $hide_paid ? 'How do I delete my account and data?' : 'What payment methods are supported?'; ?></h5>
+                    <p class="text-[10px] text-gray-500 leading-relaxed"><?php echo $hide_paid ? 'You can delete your account and personal profile anytime from your Profile or <a href="delete_account.php" class="text-indigo-600 font-bold underline">Delete Account</a>.' : 'We support UPI, credit/debit cards, net banking, and wallets secured by Razorpay\'s trusted and cryptographically verified checkout gateway.'; ?></p>
                 </div>
 
             </div>

@@ -429,6 +429,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    if ($action === 'block_user') {
+        $target = intval($_POST['target_id'] ?? 0);
+        if ($target <= 0 || $target === $uid) {
+            echo json_encode(['ok' => false, 'error' => 'Invalid user.']);
+            exit;
+        }
+        $db->prepare("DELETE FROM chat_friends WHERE (user_a = ? AND user_b = ?) OR (user_a = ? AND user_b = ?)")->execute([$uid, $target, $target, $uid]);
+        $db->prepare("INSERT INTO chat_friends (user_a, user_b, status) VALUES (?, ?, 'blocked')")->execute([$uid, $target]);
+        echo json_encode(['ok' => true, 'relation' => 'blocked', 'message' => 'User blocked. Their messages are now hidden from you.']);
+        exit;
+    }
+
+    if ($action === 'unblock_user') {
+        $target = intval($_POST['target_id'] ?? 0);
+        if ($target > 0) {
+            $db->prepare("DELETE FROM chat_friends WHERE status = 'blocked' AND user_a = ? AND user_b = ?")->execute([$uid, $target]);
+        }
+        echo json_encode(['ok' => true, 'relation' => 'none', 'message' => 'User unblocked.']);
+        exit;
+    }
+
     if ($action === 'delete_message') {
         $mid = intval($_POST['message_id'] ?? 0);
         $db->prepare("DELETE FROM chat_messages WHERE id = ? AND sender_id = ?")->execute([$mid, $uid]);
@@ -498,13 +519,21 @@ if ($action === 'fetch_messages') {
 
     $peer_status = null;
     $react_updates = [];
+    $blocked_ids = [];
+    try {
+        $bst = $db->prepare("SELECT CASE WHEN user_a = ? THEN user_b ELSE user_a END FROM chat_friends WHERE status = 'blocked' AND (user_a = ? OR user_b = ?)");
+        $bst->execute([$uid, $uid, $uid]);
+        $blocked_ids = array_values(array_unique(array_filter(array_map('intval', $bst->fetchAll(PDO::FETCH_COLUMN)))));
+    } catch (Exception $e) {}
+    $block_sql = !empty($blocked_ids) ? (' AND m.sender_id NOT IN (' . implode(',', $blocked_ids) . ')') : '';
+
     if ($room_type === 'group') {
         if ($since_id > 0) {
             $stmt = $db->prepare("
                 SELECT m.*, u.name, u.branch, u.semester, u.college_name, u.avatar_file_id, u.avatar_status, u.last_seen_at
                 FROM chat_messages m
                 JOIN users u ON u.id = m.sender_id
-                WHERE m.room_type = 'group' AND m.group_id = ? AND m.moderation_status != 'blocked' AND m.id > ?
+                WHERE m.room_type = 'group' AND m.group_id = ? AND m.moderation_status != 'blocked'{$block_sql} AND m.id > ?
                 ORDER BY m.id ASC LIMIT 60
             ");
             $stmt->execute([$group_id, $since_id]);
@@ -525,7 +554,7 @@ if ($action === 'fetch_messages') {
                 SELECT m.*, u.name, u.branch, u.semester, u.college_name, u.avatar_file_id, u.avatar_status, u.last_seen_at
                 FROM chat_messages m
                 JOIN users u ON u.id = m.sender_id
-                WHERE m.room_type = 'group' AND m.group_id = ? AND m.moderation_status != 'blocked'
+                WHERE m.room_type = 'group' AND m.group_id = ? AND m.moderation_status != 'blocked'{$block_sql}
                 ORDER BY m.id DESC LIMIT 60
             ");
             $stmt->execute([$group_id]);
