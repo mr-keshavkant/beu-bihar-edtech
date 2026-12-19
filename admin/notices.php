@@ -39,6 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error_msg = 'Could not save notice (Ref No must be unique).';
                 }
             }
+        } elseif ($action === 'sync_official_now') {
+            require_once __DIR__ . '/../common/beu_scraper.php';
+            $bundle = fetch_beu_live_bundle($db, true);
+            $success_msg = 'Synced live BEU Patna notices (' . count($bundle['notices'] ?? []) . ' total)!';
         } elseif ($action === 'delete_notice') {
             $id = intval($_POST['id'] ?? 0);
             if ($id > 0) {
@@ -58,7 +62,16 @@ $notices = $db->query("SELECT * FROM notices_db ORDER BY id DESC")->fetchAll();
             <h1 class="text-lg font-black uppercase tracking-wider text-slate-900">Manage BEU Notices</h1>
             <p class="text-xs text-slate-500">Publish exam schedules, circulars & university alerts</p>
         </div>
-        <a href="index.php" class="text-xs font-bold text-slate-500 hover:text-indigo-600 uppercase"><i class="fas fa-arrow-left mr-1"></i> Dashboard</a>
+        <div class="flex items-center gap-2">
+            <form method="POST" class="inline">
+                <?php echo csrf_field(); ?>
+                <input type="hidden" name="action" value="sync_official_now">
+                <button type="submit" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black uppercase">
+                    <i class="fas fa-sync-alt mr-1"></i> Sync Live BEU Notices
+                </button>
+            </form>
+            <a href="index.php" class="text-xs font-bold text-slate-500 hover:text-indigo-600 uppercase"><i class="fas fa-arrow-left mr-1"></i> Dashboard</a>
+        </div>
     </div>
 
     <?php if ($success_msg): ?>

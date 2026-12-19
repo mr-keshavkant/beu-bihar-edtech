@@ -11,6 +11,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_action'])) {
         echo json_encode(['status' => 'error', 'message' => 'Unauthorized access. Please log in.']);
         exit;
     }
+    if (!verify_csrf()) {
+        header('Content-Type: application/json');
+        echo json_encode(['status' => 'error', 'message' => 'Security token expired. Refresh and retry.']);
+        exit;
+    }
 
     $course_id = intval($_GET['course_id'] ?? 0);
     if ($course_id <= 0) {
@@ -85,7 +90,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_action'])) {
     }
 }
 
-require_once __DIR__ . '/common/header.php';
+require_once __DIR__ . '/../common/config.php';
+if (!isset($_SESSION['admin_id'])) {
+    header('Location: login.php?redirect=' . urlencode('chapter.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : '')));
+    exit;
+}
 
 $course_id = intval($_GET['course_id'] ?? 0);
 if ($course_id <= 0) {
@@ -93,12 +102,11 @@ if ($course_id <= 0) {
     exit;
 }
 
-// Fetch course info
+// Fetch course info BEFORE sending HTML headers
 try {
     $stmt = $db->prepare("SELECT * FROM courses WHERE id = ?");
     $stmt->execute([$course_id]);
     $course = $stmt->fetch();
-    
     if (!$course) {
         header('Location: course.php');
         exit;
@@ -107,6 +115,8 @@ try {
     header('Location: course.php');
     exit;
 }
+
+require_once __DIR__ . '/common/header.php';
 
 // Fetch chapters for this course
 try {

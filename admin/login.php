@@ -4,16 +4,26 @@ require_once __DIR__ . '/../common/config.php';
 
 // Handle Admin Logout
 if (isset($_GET['logout'])) {
-    unset($_SESSION['admin_id']);
-    unset($_SESSION['admin_username']);
-    session_regenerate_id(true);
+    unset($_SESSION['admin_id'], $_SESSION['admin_username']);
+    beu_clear_admin_cookie($is_https);
+    session_regenerate_id(false);
+    session_write_close();
     header('Location: login.php');
     exit;
 }
 
+$raw_redirect = trim((string)($_REQUEST['redirect'] ?? 'index.php'));
+if (preg_match('/^admin\/(.+)$/i', ltrim($raw_redirect, '/'), $rm)) {
+    $raw_redirect = $rm[1];
+}
+$target_redirect = safe_redirect_path($raw_redirect, 'index.php');
+if (strpos($target_redirect, '..') !== false || stripos($target_redirect, 'login.php') === 0) {
+    $target_redirect = 'index.php';
+}
+
 // Redirect if already logged in
 if (isset($_SESSION['admin_id'])) {
-    header('Location: index.php');
+    header('Location: ' . $target_redirect);
     exit;
 }
 
@@ -42,17 +52,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $admin = $stmt->fetch();
 
             if ($admin && password_verify($password, $admin['password'])) {
-                session_regenerate_id(true);
-                $_SESSION['admin_id'] = $admin['id'];
-                $_SESSION['admin_username'] = $admin['username'];
-                session_write_close();
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    @session_regenerate_id(false);
+                }
+                $_SESSION['admin_id'] = (int)$admin['id'];
+                $_SESSION['admin_username'] = (string)$admin['username'];
+                beu_issue_admin_cookie((int)$admin['id'], (string)$admin['password'], $is_https);
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    @session_write_close();
+                }
 
                 if ($is_ajax) {
                     header('Content-Type: application/json');
-                    echo json_encode(['status' => 'success', 'redirect' => 'index.php']);
+                    echo json_encode(['status' => 'success', 'redirect' => $target_redirect]);
                     exit;
                 }
-                header('Location: index.php');
+                header('Location: ' . $target_redirect);
                 exit;
             } else {
                 $error_message = 'Invalid username or password.';
@@ -102,6 +117,7 @@ $settings = get_settings($db);
 
         <form id="admin_login_form" method="POST" action="login.php" class="space-y-4">
             <?php echo csrf_field(); ?>
+            <input type="hidden" name="redirect" value="<?php echo htmlspecialchars($target_redirect, ENT_QUOTES, 'UTF-8'); ?>">
             <div>
                 <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Admin Username</label>
                 <div class="relative">

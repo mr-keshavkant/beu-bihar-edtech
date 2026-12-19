@@ -7,7 +7,9 @@ $error_msg = '';
 
 // Handle POST operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
+    if (!verify_csrf()) {
+        $error_msg = 'Security token expired. Please refresh and try again.';
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'add_note') {
             $chapter_id = intval($_POST['chapter_id'] ?? 0);
             $title = trim($_POST['title'] ?? '');
@@ -174,6 +176,7 @@ if (!empty($chapters)) {
                         <p class="text-xs text-slate-400 text-center py-4">No chapters in this course yet. Please create chapters in Course Manager first.</p>
                     <?php else: ?>
                         <form method="POST" enctype="multipart/form-data" class="space-y-4">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="add_note">
                             
                             <div>
@@ -261,6 +264,7 @@ if (!empty($chapters)) {
                                     </div>
                                     <div class="flex items-center space-x-2">
                                         <form method="POST" class="inline">
+                                            <?php echo csrf_field(); ?>
                                             <input type="hidden" name="action" value="toggle_preview">
                                             <input type="hidden" name="note_id" value="<?php echo $n['id']; ?>">
                                             <input type="hidden" name="val" value="<?php echo !empty($n['is_free_preview']) ? 0 : 1; ?>">
@@ -272,6 +276,7 @@ if (!empty($chapters)) {
                                             <i class="fas fa-eye text-xs"></i>
                                         </a>
                                         <form method="POST" onsubmit="return confirm('Are you sure you want to delete this PDF Note?');" class="inline">
+                                            <?php echo csrf_field(); ?>
                                             <input type="hidden" name="action" value="delete_note">
                                             <input type="hidden" name="note_id" value="<?php echo $n['id']; ?>">
                                             <button type="submit" class="w-8 h-8 bg-red-100 text-red-600 flex items-center justify-center rounded-lg hover:bg-red-200 transition-colors cursor-pointer" title="Delete Note">

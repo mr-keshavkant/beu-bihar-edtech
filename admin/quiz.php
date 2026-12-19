@@ -7,7 +7,9 @@ $error_msg = '';
 
 // Handle POST operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
+    if (!verify_csrf()) {
+        $error_msg = 'Security token expired. Please refresh and try again.';
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'add_question') {
             $chapter_id = intval($_POST['chapter_id'] ?? 0);
             $question = trim($_POST['question'] ?? '');
@@ -155,6 +157,7 @@ if ($selected_chapter_id > 0) {
                     <h2 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 border-b border-slate-100 pb-2">Add MCQ Question</h2>
                     
                     <form method="POST" class="space-y-4">
+                        <?php echo csrf_field(); ?>
                         <input type="hidden" name="action" value="add_question">
                         <input type="hidden" name="chapter_id" value="<?php echo $selected_chapter_id; ?>">
                         
@@ -207,6 +210,7 @@ if ($selected_chapter_id > 0) {
                         <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600 mb-2"><i class="fas fa-bolt mr-1"></i> Bulk Import MCQs</h3>
                         <p class="text-[10px] text-slate-400 mb-2">One question per line:<br><code>Question | Option A | Option B | Option C | Option D | Correct(A/B/C/D) | Explanation</code></p>
                         <form method="POST" class="space-y-3">
+                            <?php echo csrf_field(); ?>
                             <input type="hidden" name="action" value="bulk_import">
                             <input type="hidden" name="chapter_id" value="<?php echo $selected_chapter_id; ?>">
                             <textarea name="bulk_data" rows="4" required placeholder="What is Ohm's Law? | V=IR | V=I/R | P=VI | None | A | Voltage equals current times resistance." class="w-full bg-slate-50 border border-slate-200 p-3 text-[11px] font-mono rounded-xl focus:outline-none focus:border-indigo-600"></textarea>
@@ -235,6 +239,7 @@ if ($selected_chapter_id > 0) {
                                     <div class="flex justify-between items-start mb-2">
                                         <span class="bg-[#0284C7] text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider">Q<?php echo $idx + 1; ?></span>
                                         <form method="POST" onsubmit="return confirm('Are you sure you want to delete this question?');">
+                                            <?php echo csrf_field(); ?>
                                             <input type="hidden" name="action" value="delete_question">
                                             <input type="hidden" name="question_id" value="<?php echo $q['id']; ?>">
                                             <button type="submit" class="text-red-500 hover:text-red-700 text-xs transition-colors p-1">

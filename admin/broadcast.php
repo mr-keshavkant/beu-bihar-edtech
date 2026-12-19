@@ -79,6 +79,7 @@ $notices_list = $db->query("SELECT id, title, date FROM notices_db ORDER BY id D
 $branches = get_beu_branches();
 ?>
 
+<div class="max-w-7xl mx-auto p-4 md:p-6 pb-20">
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
     <div>
         <h2 class="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
@@ -281,6 +282,7 @@ $branches = get_beu_branches();
             </p>
         </div>
     </div>
+</div>
 </div>
 
 <script>

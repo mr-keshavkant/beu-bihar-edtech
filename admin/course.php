@@ -35,6 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['ajax_action'])) {
         echo json_encode(['status' => 'error', 'message' => 'Unauthorized access. Please log in.']);
         exit;
     }
+    if (!verify_csrf()) {
+        header('Content-Type: application/json');
+        echo json_encode(['status' => 'error', 'message' => 'Security token expired. Refresh and retry.']);
+        exit;
+    }
     header('Content-Type: application/json');
     $action = $_POST['ajax_action'];
 
@@ -213,6 +218,7 @@ try {
         </div>
 
         <form id="course_crud_form" class="space-y-4">
+            <?php echo csrf_field(); ?>
             <input type="hidden" name="ajax_action" id="form_action_input" value="add">
             <input type="hidden" name="id" id="form_course_id" value="">
 

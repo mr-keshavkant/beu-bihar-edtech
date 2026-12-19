@@ -148,6 +148,7 @@ if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
     }
     session_start();
     beu_restore_session_from_cookie($db, $is_https);
+    beu_restore_admin_from_cookie($db, $is_https);
 } elseif (session_status() === PHP_SESSION_NONE) {
     @session_start();
 }
@@ -247,6 +248,70 @@ function beu_restore_session_from_cookie(PDO $db, bool $is_https = false): void 
     } catch (Exception $e) {}
 }
 
+function beu_issue_admin_cookie(int $admin_id, string $password_hash, bool $is_https = false): void {
+    if (PHP_SAPI === 'cli' || headers_sent() || $admin_id <= 0) return;
+    $exp = time() + (86400 * 7);
+    $sig = hash_hmac('sha256', 'ADM|' . $admin_id . '|' . $exp . '|' . substr($password_hash, 0, 20), beu_auth_secret());
+    $val = $admin_id . '.' . $exp . '.' . $sig;
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie('BEU_ADMIN_AUTH', $val, [
+            'expires' => $exp,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $is_https,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    } else {
+        setcookie('BEU_ADMIN_AUTH', $val, $exp, '/; HttpOnly', '', $is_https, true);
+    }
+}
+
+function beu_clear_admin_cookie(bool $is_https = false): void {
+    if (PHP_SAPI === 'cli' || headers_sent()) return;
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie('BEU_ADMIN_AUTH', '', [
+            'expires' => time() - 3600,
+            'path' => '/',
+            'domain' => '',
+            'secure' => $is_https,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+    } else {
+        setcookie('BEU_ADMIN_AUTH', '', time() - 3600, '/', '', $is_https, true);
+    }
+}
+
+function beu_restore_admin_from_cookie(PDO $db, bool $is_https = false): void {
+    if (!empty($_SESSION['admin_id']) || empty($_COOKIE['BEU_ADMIN_AUTH'])) return;
+    $parts = explode('.', (string)$_COOKIE['BEU_ADMIN_AUTH']);
+    if (count($parts) !== 3) return;
+    $aid = (int)$parts[0];
+    $exp = (int)$parts[1];
+    $sig = (string)$parts[2];
+    if ($aid <= 0 || $exp < time() || !preg_match('/^[a-f0-9]{64}$/', $sig)) return;
+    try {
+        $stmt = $db->prepare("SELECT id, username, password FROM admin WHERE id = ? LIMIT 1");
+        $stmt->execute([$aid]);
+        $adm = $stmt->fetch();
+        if (!$adm) {
+            beu_clear_admin_cookie($is_https);
+            return;
+        }
+        $expected = hash_hmac('sha256', 'ADM|' . $aid . '|' . $exp . '|' . substr((string)($adm['password'] ?? ''), 0, 20), beu_auth_secret());
+        if (!hash_equals($expected, $sig)) {
+            beu_clear_admin_cookie($is_https);
+            return;
+        }
+        $_SESSION['admin_id'] = (int)$adm['id'];
+        $_SESSION['admin_username'] = (string)$adm['username'];
+        if (($exp - time()) < (86400 * 3.5)) {
+            beu_issue_admin_cookie((int)$adm['id'], (string)($adm['password'] ?? ''), $is_https);
+        }
+    } catch (Exception $e) {}
+}
+
 function get_current_student_row(PDO $db): ?array {
     $uid = (int)($_SESSION['user_id'] ?? 0);
     if ($uid <= 0) return null;
@@ -270,8 +335,8 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     static $migrated = false;
     if ($migrated && !$force) return;
 
-    $flag_file = sys_get_temp_dir() . '/beu_schema_v6_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
-    if (!$force && (!empty($_SESSION['beu_schema_v6_ok']) || file_exists($flag_file))) {
+    $flag_file = sys_get_temp_dir() . '/beu_schema_v7_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    if (!$force && (!empty($_SESSION['beu_schema_v7_ok']) || file_exists($flag_file))) {
         $migrated = true;
         return;
     }
@@ -317,6 +382,11 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
     $addColumn('settings', 'telegram_url', "VARCHAR(500) DEFAULT ''");
     $addColumn('settings', 'whatsapp_url', "VARCHAR(500) DEFAULT ''");
     $addColumn('settings', 'hide_paid_courses', 'INTEGER DEFAULT 1');
+    $addColumn('settings', 'maintenance_mode', 'INTEGER DEFAULT 0');
+    $addColumn('settings', 'app_announcement', "VARCHAR(500) DEFAULT ''");
+    $addColumn('settings', 'play_store_url', "VARCHAR(500) DEFAULT ''");
+    $addColumn('settings', 'tester_group_url', "VARCHAR(500) DEFAULT ''");
+    $addColumn('settings', 'min_app_version', "VARCHAR(32) DEFAULT '1.0.0'");
     $addColumn('courses', 'is_hidden', 'INTEGER DEFAULT 0');
 
     // Orders enhancements
@@ -434,7 +504,7 @@ function ensure_schema_migrations(PDO $db, bool $force = false) {
         } catch (Exception $e) {}
         if ($all_ok) {
             @file_put_contents($flag_file, 'ok');
-            $_SESSION['beu_schema_v6_ok'] = 1;
+            $_SESSION['beu_schema_v7_ok'] = 1;
         }
     } catch (Exception $e) {
         // Ignore if tables cannot be created yet
@@ -466,7 +536,12 @@ function get_settings($db, bool $refresh = false) {
         'smtp_from_name' => 'BEU Bihar',
         'telegram_url' => 'https://t.me/beubihar',
         'whatsapp_url' => 'https://chat.whatsapp.com/',
-        'hide_paid_courses' => 1
+        'hide_paid_courses' => 1,
+        'maintenance_mode' => 0,
+        'app_announcement' => '',
+        'play_store_url' => 'https://play.google.com/store/apps/details?id=in.org.beubihar.app',
+        'tester_group_url' => 'https://groups.google.com/g/beu-bihar-testers',
+        'min_app_version' => '1.0.0'
     ];
     $applyEnvFallbacks = function(array $row): array {
         $env_map = [

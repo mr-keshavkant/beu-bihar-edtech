@@ -7,7 +7,9 @@ $error_msg = '';
 
 // Handle POST operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
+    if (!verify_csrf()) {
+        $error_msg = 'Security token expired. Please refresh and try again.';
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'add_assignment') {
             $course_id = intval($_POST['course_id'] ?? 0);
             $title = trim($_POST['title'] ?? '');
@@ -165,6 +167,7 @@ if (!empty($assignments)) {
                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-150">
                     <h2 class="text-xs font-black uppercase tracking-widest text-slate-400 mb-4 border-b border-slate-100 pb-2">Create Assignment</h2>
                     <form method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <?php echo csrf_field(); ?>
                         <input type="hidden" name="action" value="add_assignment">
                         <input type="hidden" name="course_id" value="<?php echo $selected_course_id; ?>">
 
@@ -220,6 +223,7 @@ if (!empty($assignments)) {
                                         <?php endif; ?>
                                     </div>
                                     <form method="POST" onsubmit="return confirm('Delete this assignment and all its submissions?');" class="self-end md:self-center">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="action" value="delete_assignment">
                                         <input type="hidden" name="assignment_id" value="<?php echo $asg['id']; ?>">
                                         <button type="submit" class="bg-red-50 text-red-600 hover:bg-red-100 p-2 rounded-xl text-xs transition-all">
@@ -276,6 +280,7 @@ if (!empty($assignments)) {
 
                                     <!-- Grading Form -->
                                     <form method="POST" class="border-t border-slate-200/50 pt-3 flex flex-col md:flex-row items-end gap-3">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="action" value="grade_submission">
                                         <input type="hidden" name="submission_id" value="<?php echo $sub['id']; ?>">
                                         

@@ -1,6 +1,10 @@
 <?php
 // /admin/video.php
-require_once __DIR__ . '/common/header.php';
+require_once __DIR__ . '/../common/config.php';
+if (!isset($_SESSION['admin_id'])) {
+    header('Location: login.php?redirect=' . urlencode('video.php' . (!empty($_SERVER['QUERY_STRING']) ? '?' . $_SERVER['QUERY_STRING'] : '')));
+    exit;
+}
 
 $chapter_id = intval($_GET['chapter_id'] ?? 0);
 if ($chapter_id <= 0) {
@@ -8,7 +12,7 @@ if ($chapter_id <= 0) {
     exit;
 }
 
-// Fetch chapter info & course details
+// Fetch chapter info & course details BEFORE HTML output
 try {
     $stmt = $db->prepare("
         SELECT chapters.*, courses.title AS course_title, courses.id AS course_id 
@@ -28,11 +32,16 @@ try {
     exit;
 }
 
+require_once __DIR__ . '/common/header.php';
+
 $success_msg = '';
 $error_msg = '';
 
 // Handle CRUD Operations via standard dynamic multi-part post requests
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    if (!verify_csrf()) {
+        $error_msg = 'Security token expired. Please refresh and try again.';
+    } else {
     $action = $_POST['action'];
 
     if ($action === 'add') {
@@ -182,6 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
             }
         }
     }
+    }
 }
 
 // Fetch current chapter videos
@@ -231,6 +241,7 @@ try {
         <h3 id="form_title" class="text-xs font-black uppercase tracking-widest text-slate-800 mb-4">Upload New Video Lesson</h3>
         
         <form action="" method="POST" enctype="multipart/form-data" class="space-y-4">
+            <?php echo csrf_field(); ?>
             <input type="hidden" name="action" id="form_action" value="add">
             <input type="hidden" name="id" id="form_video_id" value="">
 
@@ -326,6 +337,7 @@ try {
                                 <i class="fas fa-edit mr-1"></i> Edit Details
                             </button>
                             <form action="" method="POST" onsubmit="return confirm('Are you sure you want to delete this lecture from your server permanently?')" class="inline">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="delete">
                                 <input type="hidden" name="id" value="<?php echo $vid['id']; ?>">
                                 <button type="submit" class="text-red-600 hover:underline">

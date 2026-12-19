@@ -7,7 +7,9 @@ $error_msg = '';
 
 // Handle POST operations
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
+    if (!verify_csrf()) {
+        $error_msg = 'Security token expired. Please refresh and try again.';
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'save_template') {
             $course_id = intval($_POST['course_id'] ?? 0);
             $title = trim($_POST['title'] ?? '');
@@ -92,6 +94,7 @@ $certificates = $db->query("SELECT cert.*, u.name as user_name, u.email as user_
                             $t_signatory = $t['signatory'] ?? 'B.U. Bihar Academic Board';
                             ?>
                             <form method="POST" class="p-4 border border-slate-100 bg-slate-50 rounded-xl space-y-3">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="save_template">
                                 <input type="hidden" name="course_id" value="<?php echo $c['id']; ?>">
                                 

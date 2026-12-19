@@ -6,7 +6,7 @@
 3. Under **Mobile Settings** (`⌄`), choose **Desktop** so mobile phones and tablets render the responsive Glassmorphism layout cleanly.
 
 ## 2. Full Site Customization in Blogger Dashboard → Layout (17 Sections / 24 Gadgets!)
-* **`Site App Redirect, Community & Popup Settings` (`HTML10`):** Configure `appUrl` (`https://beu-bihar-app.vercel.app`), `downloadUrl`, `playStoreUrl`, `telegramUrl`, `whatsappUrl`, `upiId`, `popupEnabled`, `popupDelayMs`, `popupCooldownDays`, `popupTitle`, `popupDesc`, `popupCtaText` (`Open in App`), and `popupBrowserText` (`Continue in Browser`).
+* **`Site App Redirect, Community & Popup Settings` (`HTML10`):** Configure `appUrl` (`https://beu-bihar-app.vercel.app`), `downloadUrl`, `playStoreUrl`, `testingOptInUrl`, `testerGroupUrl`, `chatUrl`, `libraryUrl`, `telegramUrl`, `whatsappUrl`, `upiId`, `popupEnabled`, `popupDelayMs`, `popupCooldownDays`, `popupTitle`, `popupDesc`, `popupCtaText` (`Open in App`), and `popupBrowserText` (`Continue in Browser`).
 * **`Top Announcement Strip` (`HTML1`):** Edit top promo notice bar & link.
 * **`Header1`, `LinkList1` & `HTML13` (`Main Top Navigation`):** Edit Logo image, Site Title, Subtitle, Top Menu links & chips (`Default Top Menu Chips`).
 * **`Mobile Drawer CTA & Links` (`HTML2`):** Edit mobile menu call-to-action card.
@@ -24,6 +24,6 @@
 * **EdTech Study Toolbar & Live BEU Tools Hub:**
   * **34-Branch Official Syllabus PDFs (2018-2030):** Inline Google Drive PDF viewer + 6-branch unit-wise syllabus.
   * **6 BEU/Beuzone Calculators:** CGPA→% `(CGPA - 0.75) × 10`, Sem 1-8 weighted CGPA, Subject SGPA, Target CGPA planner, 75% Attendance tracker, and Google Drive Direct Link tool.
-  * **Auto-Refreshing BEU Live Hub:** Fetches live BEU Patna notices, 2026 Holidays calendar, published results, featured courses & community links from `<appUrl>/api/public_beu_hub.php`.
+  * **Auto-Refreshing BEU Live Hub + Library Sync:** Fetches live BEU Patna notices, 2026 Holidays calendar, published results, featured courses, live Admin announcements, Play Store URL, and latest PYQ/Organizer PDFs from `<appUrl>/api/public_beu_hub.php` plus a dedicated **PYQ & Library Hub** modal (`openToolsModal('library')`) and **BEU Connect Chat** deep links (`/chat.php`).
   * **Reading Progress Bar, Auto Table of Contents, WhatsApp & Telegram Share/Join buttons, Font Resizer (`A-`/`A+`), `Save PDF`, and Saved PYQs Bookmark Drawer.**
 * **Technical SEO:** Dynamic canonical & robots directives (`noindex,follow` only on search `?q=`), OpenGraph + Twitter Large Image cards, and JSON-LD Schema (`EducationalOrganization`, `WebSite`, `BlogPosting`, `BreadcrumbList`).

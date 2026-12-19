@@ -99,6 +99,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $telegram_url_post = trim($_POST['telegram_url'] ?? '');
             $whatsapp_url_post = trim($_POST['whatsapp_url'] ?? '');
             $hide_paid_post = !empty($_POST['hide_paid_courses']) ? 1 : 0;
+            $maintenance_mode_post = !empty($_POST['maintenance_mode']) ? 1 : 0;
+            $app_announcement_post = trim($_POST['app_announcement'] ?? '');
+            $play_store_url_post = trim($_POST['play_store_url'] ?? '');
+            $tester_group_url_post = trim($_POST['tester_group_url'] ?? '');
+            $min_app_version_post = trim($_POST['min_app_version'] ?? '1.0.0') ?: '1.0.0';
 
             if (!in_array($payment_mode_post, ['sandbox', 'razorpay', 'upi_manual'], true)) {
                 $payment_mode_post = 'sandbox';
@@ -116,18 +121,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     $min_sid = (int)$db->query("SELECT MIN(id) FROM settings")->fetchColumn();
                     if ($min_sid === 0) {
-                        $ins = $db->prepare("INSERT INTO settings (app_name, support_email, support_phone, razorpay_key, razorpay_secret, upi_id, payment_mode, google_client_id, google_client_secret, brevo_api_key, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, telegram_url, whatsapp_url, hide_paid_courses) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                        $ins->execute([$app_name_post, $support_email_post, $support_phone_post, $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post, $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $hide_paid_post]);
+                        $ins = $db->prepare("INSERT INTO settings (app_name, support_email, support_phone, razorpay_key, razorpay_secret, upi_id, payment_mode, google_client_id, google_client_secret, brevo_api_key, smtp_host, smtp_port, smtp_user, smtp_pass, smtp_from_name, telegram_url, whatsapp_url, hide_paid_courses, maintenance_mode, app_announcement, play_store_url, tester_group_url, min_app_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                        $ins->execute([$app_name_post, $support_email_post, $support_phone_post, $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post, $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $hide_paid_post, $maintenance_mode_post, $app_announcement_post, $play_store_url_post, $tester_group_url_post, $min_app_version_post]);
                     } else {
                         $stmt_upd = $db->prepare("
                             UPDATE settings
-                            SET app_name = ?, support_email = ?, support_phone = ?, razorpay_key = ?, razorpay_secret = ?, upi_id = ?, payment_mode = ?, google_client_id = ?, google_client_secret = ?, brevo_api_key = ?, smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass = ?, smtp_from_name = ?, telegram_url = ?, whatsapp_url = ?, hide_paid_courses = ?
+                            SET app_name = ?, support_email = ?, support_phone = ?, razorpay_key = ?, razorpay_secret = ?, upi_id = ?, payment_mode = ?, google_client_id = ?, google_client_secret = ?, brevo_api_key = ?, smtp_host = ?, smtp_port = ?, smtp_user = ?, smtp_pass = ?, smtp_from_name = ?, telegram_url = ?, whatsapp_url = ?, hide_paid_courses = ?, maintenance_mode = ?, app_announcement = ?, play_store_url = ?, tester_group_url = ?, min_app_version = ?
                             WHERE id = ?
                         ");
                         $stmt_upd->execute([
                             $app_name_post, $support_email_post, $support_phone_post,
                             $razorpay_key_post, $razorpay_secret_post, $upi_id_post, $payment_mode_post,
-                            $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $hide_paid_post, $min_sid
+                            $google_client_id_post, $google_client_secret_post, $brevo_api_key_post, $smtp_host_post, $smtp_port_post, $smtp_user_post, $smtp_pass_post, $smtp_from_name_post, $telegram_url_post, $whatsapp_url_post, $hide_paid_post, $maintenance_mode_post, $app_announcement_post, $play_store_url_post, $tester_group_url_post, $min_app_version_post, $min_sid
                         ]);
                     }
 
@@ -342,6 +347,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <div>
                         <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">WhatsApp Community / Group URL</label>
                         <input type="url" name="whatsapp_url" value="<?php echo htmlspecialchars($settings['whatsapp_url'] ?? ''); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs" placeholder="https://chat.whatsapp.com/...">
+                    </div>
+                </div>
+
+                <h3 class="text-xs font-black uppercase tracking-widest text-indigo-600 border-b border-slate-100 pb-2 pt-3">App Store, Maintenance &amp; Blogger Live Sync</h3>
+                <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 cursor-pointer">
+                    <div>
+                        <p class="text-xs font-black text-rose-900"><i class="fas fa-tools mr-1"></i> Maintenance Mode</p>
+                        <p class="text-[11px] text-rose-800">Broadcasts maintenance flag cleanly via Hub API while you upgrade data.</p>
+                    </div>
+                    <input type="checkbox" name="maintenance_mode" value="1" <?php echo intval($settings['maintenance_mode'] ?? 0) === 1 ? 'checked' : ''; ?> class="w-5 h-5 accent-rose-600 shrink-0">
+                </label>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Live Global Announcement (Syncs to Blogger Portal &amp; App)</label>
+                    <input type="text" name="app_announcement" value="<?php echo htmlspecialchars($settings['app_announcement'] ?? ''); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs" placeholder="e.g. B.Tech Sem 1-8 Organizers &amp; Live Chat now open for all BEU students!">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Play Store App URL</label>
+                        <input type="url" name="play_store_url" value="<?php echo htmlspecialchars($settings['play_store_url'] ?? 'https://play.google.com/store/apps/details?id=in.org.beubihar.app'); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Tester Google Group URL</label>
+                        <input type="url" name="tester_group_url" value="<?php echo htmlspecialchars($settings['tester_group_url'] ?? 'https://groups.google.com/g/beu-bihar-testers'); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">Min App Version</label>
+                        <input type="text" name="min_app_version" value="<?php echo htmlspecialchars($settings['min_app_version'] ?? '1.0.0'); ?>" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3 text-xs font-mono">
                     </div>
                 </div>
 

@@ -152,6 +152,7 @@ $flagged_msgs = ($tab === 'safety') ? $db->query("SELECT m.*, u.name as sender_n
 $banned_users = ($tab === 'safety') ? $db->query("SELECT id, name, branch, college_name, chat_strikes FROM users WHERE chat_banned = 1 ORDER BY id DESC")->fetchAll() : [];
 ?>
 
+<div class="max-w-7xl mx-auto p-4 md:p-6 pb-20">
 <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
     <div>
         <h2 class="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
@@ -558,5 +559,6 @@ $banned_users = ($tab === 'safety') ? $db->query("SELECT id, name, branch, colle
     </button>
 </form>
 <?php endif; ?>
+</div>
 
 <?php require_once __DIR__ . '/common/bottom.php'; ?>

@@ -7,7 +7,9 @@ $error_msg = '';
 
 // Handle actions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (isset($_POST['action'])) {
+    if (!verify_csrf()) {
+        $error_msg = 'Security token expired. Please refresh and try again.';
+    } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'add_reply') {
             $course_id = intval($_POST['course_id'] ?? 0);
             $parent_id = intval($_POST['parent_id'] ?? 0);
@@ -21,6 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt_uid = $db->prepare("SELECT user_id FROM discussions WHERE id = ?");
                     $stmt_uid->execute([$parent_id]);
                     $parent_uid = intval($stmt_uid->fetchColumn() ?: 0);
+                    if ($parent_uid <= 0) {
+                        $parent_uid = intval($db->query("SELECT id FROM users ORDER BY id ASC LIMIT 1")->fetchColumn() ?: 1);
+                    }
                     $stmt = $db->prepare("INSERT INTO discussions (course_id, user_id, is_admin, message, parent_id, status) VALUES (?, ?, 1, ?, ?, 'approved')");
                     $stmt->execute([$course_id, $parent_uid, $message, $parent_id]);
                     $success_msg = 'Reply posted successfully!';
@@ -149,6 +154,7 @@ if ($selected_course_id > 0) {
                                     </span>
                                     
                                     <form method="POST" class="inline">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="action" value="moderate_post">
                                         <input type="hidden" name="post_id" value="<?php echo $post['id']; ?>">
                                         <?php if ($post['status'] === 'approved'): ?>
@@ -165,6 +171,7 @@ if ($selected_course_id > 0) {
                                     </form>
 
                                     <form method="POST" onsubmit="return confirm('Are you sure you want to delete this thread?');" class="inline">
+                                        <?php echo csrf_field(); ?>
                                         <input type="hidden" name="action" value="delete_post">
                                         <input type="hidden" name="post_id" value="<?php echo $post['id']; ?>">
                                         <button type="submit" class="bg-red-50 text-red-600 hover:bg-red-100 p-1 px-2 text-[9px] font-bold uppercase rounded-lg transition-colors">
@@ -199,6 +206,7 @@ if ($selected_course_id > 0) {
 
                             <!-- Post reply form -->
                             <form method="POST" class="ml-6 flex items-end gap-3 pt-3 border-t border-slate-200/50">
+                                <?php echo csrf_field(); ?>
                                 <input type="hidden" name="action" value="add_reply">
                                 <input type="hidden" name="course_id" value="<?php echo $selected_course_id; ?>">
                                 <input type="hidden" name="parent_id" value="<?php echo $post['id']; ?>">

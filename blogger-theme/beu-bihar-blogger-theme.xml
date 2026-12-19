@@ -603,7 +603,11 @@
             window.BEU_APP_CONFIG = {
               appUrl: 'https://beu-bihar-app.vercel.app',
               downloadUrl: 'https://beu-bihar-app.vercel.app/login.php?tab=signup',
-              playStoreUrl: 'https://beu-bihar-app.vercel.app/',
+              playStoreUrl: 'https://play.google.com/store/apps/details?id=in.org.beubihar.app',
+              testingOptInUrl: 'https://play.google.com/apps/testing/in.org.beubihar.app',
+              testerGroupUrl: 'https://groups.google.com/g/beu-bihar-testers',
+              chatUrl: 'https://beu-bihar-app.vercel.app/chat.php',
+              libraryUrl: 'https://beu-bihar-app.vercel.app/organizers.php',
               telegramUrl: 'https://t.me/beubihar',
               whatsappUrl: 'https://chat.whatsapp.com/',
               upiId: 'beubihar@upi',
@@ -623,12 +627,12 @@
   </b:section>
 
   <!-- 2. Editable Announcement Strip -->
-  <div class='notice-bar no-print'>
+  <div class='notice-bar no-print' id='top_notice_bar'>
     <b:section id='announcement-bar' maxwidgets='1' showaddelement='yes'>
       <b:widget id='HTML1' locked='false' title='Top Announcement Strip' type='HTML' version='2'>
         <b:widget-settings>
           <b:widget-setting name='content'><![CDATA[
-            BEU Patna 34-Branch Syllabus PDFs, Live Notices, 2026 Holidays &amp; CGPA Tools Live! &nbsp;
+            <span id="live_announcement_text">BEU Patna 34-Branch Syllabus PDFs, Live Notices, 2026 Holidays, Student Chat &amp; CGPA Tools Live!</span> &nbsp;
             <a href="https://beu-bihar-app.vercel.app/login.php?tab=signup" style="color:#38bdf8;text-decoration:underline;">Open Student App &rarr;</a>
           ]]></b:widget-setting>
         </b:widget-settings>
@@ -653,7 +657,7 @@
         <button class='pill hide-mobile' onclick='openToolsModal("notices")' type='button'><i class='fas fa-calendar-alt' style='color:#fb7185'/> Notices</button>
         <button class='pill hide-mobile' onclick='openToolsModal("results")' type='button'><i class='fas fa-award' style='color:#fbbf24'/> Results</button>
         <button aria-label='Saved Posts' class='icon-btn' onclick='openToolsModal("saved")' title='Saved PYQs' type='button'><i class='fas fa-bookmark'/></button>
-        <button aria-label='Toggle Theme' class='icon-btn' onclick='toggleGlassTheme()' title='Switch Theme' type='button'><i class='fas fa-adjust'/></button>
+        <button aria-label='Toggle Theme' class='icon-btn' id='theme_toggle_btn' onclick='toggleGlassTheme()' title='Switch Light / Dark Glass' type='button'><i class='fas fa-moon'/></button>
         <a class='btn-glow' href='https://beu-bihar-app.vercel.app/' id='hdr_app_btn' rel='noopener'><i class='fas fa-rocket'/> <span>App</span></a>
       </div>
     </div>
@@ -672,9 +676,11 @@
                   <a class="pill" href="/search/label/BEU%20PYQ%20Ans">BEU PYQs</a>
                   <a class="pill" href="/search/label/BEU%20Notes">BEU Notes</a>
                   <button class="pill" onclick="openToolsModal('syllabus','CSE',1,'pdfs')" type="button">34-Branch Syllabus</button>
+                  <button class="pill" onclick="openToolsModal('library')" type="button">PYQ &amp; Library Hub</button>
                   <button class="pill" onclick="openToolsModal('notices')" type="button">Notices &amp; Holidays</button>
                   <button class="pill" onclick="openToolsModal('results')" type="button">Live Results</button>
                   <button class="pill" onclick="openToolsModal('calc')" type="button">6 Calculators</button>
+                  <a class="pill" href="https://beu-bihar-app.vercel.app/chat.php" rel="noopener">BEU Connect Chat</a>
                   <a class="pill" href="/search/label/NPTEL">NPTEL</a>
                 </div>
               ]]></b:widget-setting>
@@ -749,9 +755,12 @@
               <div class="cta-row">
                 <a class="btn-glow" href="https://beu-bihar-app.vercel.app/course.php" rel="noopener"><i class="fas fa-graduation-cap"></i> Explore App Courses</a>
                 <button class="pill" type="button" onclick="openToolsModal('syllabus','CSE',1,'pdfs')"><i class="fas fa-book-open" style="color:#22d3ee"></i> 34-Branch Syllabus PDFs</button>
+                <button class="pill" type="button" onclick="openToolsModal('library')"><i class="fas fa-layer-group" style="color:#a78bfa"></i> PYQs &amp; Organizers Hub</button>
                 <button class="pill" type="button" onclick="openToolsModal('calc')"><i class="fas fa-calculator" style="color:#34d399"></i> 6 CGPA &amp; 75% Tools</button>
                 <button class="pill" type="button" onclick="openToolsModal('notices')"><i class="fas fa-calendar-alt" style="color:#fb7185"></i> Calendar &amp; Notices</button>
                 <button class="pill" type="button" onclick="openToolsModal('results')"><i class="fas fa-award" style="color:#fbbf24"></i> Live Results &amp; Demo</button>
+                <a class="pill" href="https://beu-bihar-app.vercel.app/chat.php" rel="noopener"><i class="fas fa-comments" style="color:#38bdf8"></i> BEU Chat &amp; Groups</a>
+                <a class="pill js-play-link" href="https://play.google.com/store/apps/details?id=in.org.beubihar.app" target="_blank" rel="noopener"><i class="fab fa-google-play" style="color:#34d399"></i> Android App</a>
                 <a class="pill js-tg-link" href="https://t.me/beubihar" target="_blank" rel="noopener" style="color:#38bdf8;"><i class="fab fa-telegram-plane"></i> Telegram</a>
                 <a class="pill js-wa-link" href="https://chat.whatsapp.com/" target="_blank" rel="noopener" style="color:#34d399;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
               </div>
@@ -822,6 +831,10 @@
               </div>
               <div id="home_live_courses" class="courses-rail">
                 <div class="glass" style="padding:12px;"><span style="font-size:12px;color:#94a3b8;">Loading live batches from BEU App...</span></div>
+              </div>
+              <div id="home_live_library_stats" style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:11px;font-weight:700;color:#94a3b8;">Syncing BEU Library Bank (PYQs, Organizers, Notes)...</span>
+                <button class="pill" type="button" onclick="openToolsModal('library')">Browse Library PDFs &rarr;</button>
               </div>
             </div>
           ]]></b:widget-setting>
@@ -1096,7 +1109,10 @@
               <b:widget-setting name='content'><![CDATA[
                 <p style="font-size:12px;color:#cbd5e1;margin:0 0 12px;">Watch chapter videos, solve MCQs, read 34-branch PDFs &amp; get live BEU alerts.</p>
                 <div style="display:flex;flex-direction:column;gap:8px;">
-                  <a class="btn-glow" href="https://beu-bihar-app.vercel.app/course.php" rel="noopener">Browse Premium Courses</a>
+                  <a class="btn-glow" href="https://beu-bihar-app.vercel.app/course.php" rel="noopener">Browse App Courses</a>
+                  <a class="pill" style="justify-content:center;" href="https://beu-bihar-app.vercel.app/chat.php" rel="noopener"><i class="fas fa-comments" style="color:#38bdf8"></i> BEU Student Chat &amp; Groups</a>
+                  <a class="pill" style="justify-content:center;" href="https://beu-bihar-app.vercel.app/organizers.php" rel="noopener"><i class="fas fa-book-open" style="color:#a78bfa"></i> Open PYQ &amp; Notes Library</a>
+                  <a class="pill js-play-link" style="justify-content:center;" href="https://play.google.com/store/apps/details?id=in.org.beubihar.app" target="_blank" rel="noopener"><i class="fab fa-google-play" style="color:#34d399"></i> Install Android App</a>
                   <a class="pill" style="justify-content:center;" href="https://beu-bihar-app.vercel.app/login.php" rel="noopener">Student Login / Sign Up</a>
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                     <a class="pill js-tg-link" href="https://t.me/beubihar" target="_blank" rel="noopener" style="color:#38bdf8;"><i class="fab fa-telegram-plane"></i> Telegram</a>
@@ -1207,8 +1223,8 @@
   <nav class='glass-strong bottom-bar no-print'>
     <a expr:href='data:blog.homepageUrl'><i class='fas fa-home'/><span>Home</span></a>
     <button onclick='openToolsModal("syllabus","CSE",1,"pdfs")' type='button'><i class='fas fa-book-open'/><span>Syllabus</span></button>
+    <button onclick='openToolsModal("library")' type='button'><i class='fas fa-layer-group'/><span>PYQs</span></button>
     <button onclick='openToolsModal("calc")' type='button'><i class='fas fa-calculator'/><span>CGPA</span></button>
-    <button onclick='openToolsModal("notices")' type='button'><i class='fas fa-calendar-alt'/><span>Notices</span></button>
     <a href='https://beu-bihar-app.vercel.app/course.php' id='bot_app_link' rel='noopener'><i class='fas fa-rocket'/><span>App</span></a>
   </nav>
 
@@ -1251,8 +1267,11 @@ let BEU_LIVE_HUB = {
     { exam_name: 'BEU Official Published Semester Results Portal', publish_date: 'Live', link: 'https://beu-bih.ac.in/result-one' }
   ],
   featured_courses: [
-    { id: 1, title: 'Basic Electrical Engineering (BEE)', category: 'BEU Sem 1/2', demo_youtube: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
-  ]
+    { id: 1, title: 'BEU B.Tech Starter Pack (Free PYQs & Syllabus)', category: 'BEU All Branches', price: 0, description: 'Free verified semester syllabus, organizers & PYQ notes.' }
+  ],
+  latest_organizers: [],
+  library_stats: { total: 0, syllabus: 0, pyq: 0, organizer: 0, notes: 0, book: 0 },
+  app_control: null
 };
 
 function navigateToApp(pathOrUrl, label, ev) {
@@ -1284,6 +1303,7 @@ function detectContextDeepPath() {
   const smMatch = raw.match(/\bSEM(?:ESTER)?\s*[-:]?\s*([1-8])\b/) || raw.match(/\b([1-8])(?:ST|ND|RD|TH)\s*SEM/);
   const sem = smMatch ? smMatch[1] : '1';
 
+  if (/CHAT|GROUP|FRIEND|CONNECT/.test(raw)) return '/chat.php';
   if (/SYLLABUS/.test(raw)) {
     return '/syllabus.php?mode=official_pdfs&branch=' + encodeURIComponent(br || 'CSE') + '&sem=' + sem;
   }
@@ -1307,6 +1327,8 @@ function getBeuCfg() {
   return {
     baseApp,
     downloadUrl: cfg.downloadUrl || (baseApp + '/login.php?tab=signup'),
+    playStoreUrl: cfg.playStoreUrl || 'https://play.google.com/store/apps/details?id=in.org.beubihar.app',
+    testerGroupUrl: cfg.testerGroupUrl || 'https://groups.google.com/g/beu-bihar-testers',
     telegramUrl: cfg.telegramUrl || 'https://t.me/beubihar',
     whatsappUrl: cfg.whatsappUrl || 'https://chat.whatsapp.com/',
     popupEnabled: cfg.popupEnabled !== false,
@@ -1323,6 +1345,7 @@ function applyCommunityLinks() {
   const c = getBeuCfg();
   document.querySelectorAll('.js-tg-link').forEach(a => { a.href = c.telegramUrl; });
   document.querySelectorAll('.js-wa-link').forEach(a => { a.href = c.whatsappUrl; });
+  document.querySelectorAll('.js-play-link').forEach(a => { a.href = c.playStoreUrl; });
   const ctxPath = detectContextDeepPath();
   document.querySelectorAll('a[href^="https://beu-bihar-app.vercel.app"]').forEach(a => {
     const orig = a.getAttribute('href') || '';
@@ -1396,6 +1419,30 @@ function renderLiveHomeStrip() {
       }).join('');
     }
   }
+  const lsEl = document.getElementById('home_live_library_stats');
+  if (lsEl) {
+    const st = BEU_LIVE_HUB.library_stats || {};
+    const orgs = BEU_LIVE_HUB.latest_organizers || [];
+    const appBase = getBeuCfg().baseApp;
+    lsEl.innerHTML = `
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:11px;">
+        <span class="pill" style="padding:3px 9px;font-size:10px;color:#22d3ee;">Total PDFs: ${Number(st.total || orgs.length || 0)}</span>
+        <span class="pill" style="padding:3px 9px;font-size:10px;">PYQs: ${Number(st.pyq || 0)}</span>
+        <span class="pill" style="padding:3px 9px;font-size:10px;">Organizers: ${Number(st.organizer || 0)}</span>
+        <span class="pill" style="padding:3px 9px;font-size:10px;">Notes: ${Number(st.notes || 0)}</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="pill" type="button" onclick="openToolsModal('library')">Browse Library PDFs &rarr;</button>
+        <a class="pill" href="${appBase}/organizers.php" onclick="return navigateToApp('/organizers.php','BEU Library Bank',event)" rel="noopener">Open Library in App</a>
+      </div>`;
+  }
+  const annEl = document.getElementById('live_announcement_text');
+  if (annEl && BEU_LIVE_HUB.app_control && BEU_LIVE_HUB.app_control.app_announcement) {
+    annEl.textContent = BEU_LIVE_HUB.app_control.app_announcement;
+  }
+  if (BEU_LIVE_HUB.app_control && BEU_LIVE_HUB.app_control.play_store_url) {
+    document.querySelectorAll('.js-play-link').forEach(a => { a.href = BEU_LIVE_HUB.app_control.play_store_url; });
+  }
 }
 
 async function refreshBeuLiveHub(force) {
@@ -1452,6 +1499,10 @@ async function refreshBeuLiveHub(force) {
       buy: '/buy.php?course_id=' + encodeURIComponent(qs.get('id') || '1'),
       watch: '/watch.php?course_id=' + encodeURIComponent(qs.get('id') || '1'),
       syllabus: '/syllabus.php',
+      organizers: '/organizers.php',
+      library: '/organizers.php',
+      notes: '/notes.php',
+      chat: '/chat.php',
       results: '/results.php',
       notices: '/notices.php',
       app: '/index.php'
@@ -1559,10 +1610,18 @@ async function refreshBeuLiveHub(force) {
   }
 })();
 
+function syncThemeToggleIcon() {
+  const btn = document.getElementById('theme_toggle_btn');
+  if (!btn) return;
+  const isDark = document.documentElement.classList.contains('dark');
+  btn.innerHTML = isDark ? '<i class="fas fa-sun" style="color:#fbbf24"></i>' : '<i class="fas fa-moon"></i>';
+}
 function toggleGlassTheme() {
   document.documentElement.classList.toggle('dark');
   localStorage.setItem('beu_blog_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+  syncThemeToggleIcon();
 }
+syncThemeToggleIcon();
 
 function toggleMobileDrawer() {
   document.getElementById('drawer_backdrop').classList.toggle('open');
@@ -1721,6 +1780,27 @@ function openToolsModal(mode, branch, sem, subTab) {
         ${resList.slice(0, 12).map(r => `<div class="glass" style="padding:11px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div><strong style="font-size:12px;color:#fff;display:block;">${escHtml(r.exam_name || r.title)}</strong><span style="font-size:11px;color:#94a3b8;">Published: ${escHtml(r.publish_date || 'Official')}</span></div><a class="pill" href="${escHtml(r.portal_url || r.link || 'https://beu-bih.ac.in/result-one')}" target="_blank" rel="noopener">Check Result</a></div>`).join('')}
       </div>
       ${fcList.length ? `<strong style="font-size:13px;color:#67e8f9;display:block;margin-bottom:8px;">Interactive BEU App Courses</strong><div class="modal-grid-2">${fcList.slice(0,4).map(fc => `<a class="glass" style="padding:11px;display:block;" href="${cfg.baseApp}/watch.php?course_id=${encodeURIComponent(fc.id)}" rel="noopener"><strong style="font-size:12px;color:#fff;display:block;">${escHtml(fc.title)}</strong><span style="font-size:11px;color:#38bdf8;">Open Video &amp; Notes &rarr;</span></a>`).join('')}</div>` : ''}`;
+
+  } else if (mode === 'library') {
+    const filterCat = subTab || 'all';
+    const items = (BEU_LIVE_HUB.latest_organizers || []).filter(it => filterCat === 'all' || String(it.doc_category || 'pyq').toLowerCase() === filterCat);
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:10px;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:16px;color:#fff;">BEU Live PYQs, Organizers &amp; Notes Library</h2>
+          <p style="margin:2px 0 0;font-size:11px;color:#67e8f9;">Synced live from BEU Bihar Backend Studio</p>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <a class="btn-glow" style="padding:6px 11px;" href="${cfg.baseApp}/organizers.php" onclick="return navigateToApp('/organizers.php','Full BEU Library',event)">Open Full Library</a>
+          <button class="pill" onclick="closeToolsModal()">Close</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        ${['all','pyq','organizer','notes','syllabus','book'].map(k => `<button class="${filterCat===k?'btn-glow':'pill'}" style="padding:5px 10px;font-size:11px;" onclick="openToolsModal('library',null,1,'${k}')">${k.toUpperCase()}</button>`).join('')}
+      </div>
+      <div style="display:grid;gap:8px;">
+        ${items.length ? items.map(it => `<div class="glass" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;"><div style="min-width:0;flex:1;"><span style="font-size:10px;color:#38bdf8;font-weight:800;text-transform:uppercase;">${escHtml(it.branch)} &bull; Sem ${escHtml(it.semester)} &bull; ${escHtml(it.doc_category || 'PYQ')}</span><strong style="display:block;font-size:13px;color:#fff;margin-top:2px;">${escHtml(it.title)}</strong><span style="font-size:11px;color:#94a3b8;">${escHtml(it.subject || '')}</span></div><a class="btn-glow" style="padding:6px 11px;" href="${cfg.baseApp}/organizers.php?branch=${encodeURIComponent(it.branch || 'CSE')}&sem=${encodeURIComponent(it.semester || 1)}" onclick="return navigateToApp('/organizers.php?branch=${encodeURIComponent(it.branch || 'CSE')}&sem=${encodeURIComponent(it.semester || 1)}','Open PDF in App',event)">Open PDF &rarr;</a></div>`).join('') : '<div class="glass" style="padding:16px;text-align:center;"><p style="margin:0 0 10px;font-size:13px;color:#94a3b8;">No cached items in this category right now — tap below to open full Library inside the BEU App.</p><a class="btn-glow" href="' + cfg.baseApp + '/organizers.php" onclick="return navigateToApp(\'/organizers.php\',\'Full Library\',event)">Open Library in App &rarr;</a></div>'}
+      </div>`;
 
   } else {
     const modeTab = subTab || 'pdfs';
