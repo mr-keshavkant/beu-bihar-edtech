@@ -1,6 +1,7 @@
 <?php
-// /pdf_stream.php
+// /pdf_stream.php — Direct Secure In-App PDF Streamer (Supports Google Drive Confirm Bypass + Local Files)
 require_once __DIR__ . '/common/config.php';
+@ini_set('display_errors', '0');
 
 $user_id = intval($_SESSION['user_id'] ?? 0);
 if ($user_id <= 0 && !is_admin_logged_in()) {
@@ -8,34 +9,92 @@ if ($user_id <= 0 && !is_admin_logged_in()) {
     die("Unauthorized: Please sign in.");
 }
 if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-$note_id = intval($_GET['note_id'] ?? 0);
-$drive_id = trim((string)($_GET['drive_id'] ?? ''));
 
-if ($drive_id !== '' && preg_match('/^[a-zA-Z0-9_-]{12,80}$/', $drive_id)) {
-    $resolved_url = 'https://drive.google.com/uc?export=download&id=' . $drive_id;
+function fetch_gdrive_pdf_bytes(string $drive_id): ?string {
+    $cookieJar = sys_get_temp_dir() . '/beu_gd_pdf_' . $drive_id . '_' . uniqid() . '.ck';
+    $ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36';
+    $caFile = '';
+    foreach (array_filter([getenv('SSL_CERT_FILE') ?: '', ini_get('curl.cainfo') ?: '', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem']) as $cand) {
+        if (is_file($cand)) { $caFile = $cand; break; }
+    }
+    $fetchUrl = function(string $u) use ($cookieJar, $ua, $caFile): array {
+        $ch = curl_init($u);
+        $opts = [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 6,
+            CURLOPT_USERAGENT => $ua,
+            CURLOPT_COOKIEJAR => $cookieJar,
+            CURLOPT_COOKIEFILE => $cookieJar,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_TIMEOUT => 25,
+            CURLOPT_CONNECTTIMEOUT => 8
+        ];
+        if ($caFile !== '') $opts[CURLOPT_CAINFO] = $caFile;
+        curl_setopt_array($ch, $opts);
+        $body = curl_exec($ch);
+        $ctype = strtolower((string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        unset($ch);
+        return ['body' => $body, 'ctype' => $ctype, 'code' => $code];
+    };
+
+    $candidates = [
+        'https://drive.usercontent.google.com/download?id=' . $drive_id . '&export=download&confirm=t',
+        'https://drive.google.com/uc?export=download&id=' . $drive_id . '&confirm=t'
+    ];
+    foreach ($candidates as $url) {
+        $res = $fetchUrl($url);
+        $body = (string)($res['body'] ?? '');
+        if ($body !== '' && strpos($res['ctype'], 'text/html') === false && strpos(substr($body, 0, 32), '%PDF') !== false) {
+            @unlink($cookieJar);
+            return $body;
+        }
+        // Parse Google Drive large-file confirm form if HTML was returned
+        if ($body !== '' && stripos($res['ctype'], 'text/html') !== false && preg_match('/confirm=([0-9A-Za-z_-]+)/i', $body, $cm)) {
+            $uuid = preg_match('/name="uuid"\s+value="([^"]+)"/i', $body, $um) ? $um[1] : '';
+            $confirmUrl = 'https://drive.usercontent.google.com/download?id=' . urlencode($drive_id)
+                . '&export=download&confirm=' . urlencode($cm[1])
+                . ($uuid !== '' ? '&uuid=' . urlencode($uuid) : '');
+            $res2 = $fetchUrl($confirmUrl);
+            $body2 = (string)($res2['body'] ?? '');
+            if ($body2 !== '' && strpos($res2['ctype'], 'text/html') === false) {
+                @unlink($cookieJar);
+                return $body2;
+            }
+        }
+        if ($body !== '' && strpos($res['ctype'], 'application/pdf') !== false) {
+            @unlink($cookieJar);
+            return $body;
+        }
+    }
+    @unlink($cookieJar);
+    return null;
+}
+
+function send_pdf_headers(string $filename = 'beu-study.pdf', ?int $len = null): void {
     if (ob_get_level()) ob_end_clean();
     header("Content-Type: application/pdf");
-    header("Content-Disposition: inline; filename=\"beu-study.pdf\"");
+    if ($len !== null) header("Content-Length: " . $len);
+    header("Content-Disposition: inline; filename=\"" . $filename . "\"");
     header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
     header("Pragma: no-cache");
     header("X-Content-Type-Options: nosniff");
     header("X-Frame-Options: SAMEORIGIN");
+}
 
-    $ch = curl_init($resolved_url);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-    curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
-    $output = curl_exec($ch);
-    $ctype = strtolower((string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
-    curl_close($ch);
-    if (!$output || strpos($ctype, 'text/html') !== false) {
+$note_id = intval($_GET['note_id'] ?? 0);
+$drive_id = trim((string)($_GET['drive_id'] ?? ''));
+
+if ($drive_id !== '' && preg_match('/^[a-zA-Z0-9_-]{12,80}$/', $drive_id)) {
+    $bytes = fetch_gdrive_pdf_bytes($drive_id);
+    if ($bytes === null || $bytes === '') {
         http_response_code(502);
-        die("Drive file is too large or requires browser confirmation.");
+        die("Unable to fetch PDF from Google Drive (check sharing permission: Anyone with link).");
     }
-    echo $output;
+    send_pdf_headers('beu-study.pdf', strlen($bytes));
+    echo $bytes;
     exit;
 }
 
@@ -69,12 +128,18 @@ try {
     }
 
     if ($note['filename'] === 'LINKED' && !empty($note['pdf_url'])) {
-        $resolved_url = $note['pdf_url'];
+        $resolved_url = trim((string)$note['pdf_url']);
 
-        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/', $resolved_url, $matches)) {
-            $resolved_url = "https://drive.google.com/uc?export=download&id=" . $matches[1];
-        } elseif (preg_match('/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/', $resolved_url, $matches)) {
-            $resolved_url = "https://drive.google.com/uc?export=download&id=" . $matches[1];
+        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i', $resolved_url, $matches) ||
+            preg_match('/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([a-zA-Z0-9_-]+)/i', $resolved_url, $matches)) {
+            $bytes = fetch_gdrive_pdf_bytes($matches[1]);
+            if ($bytes === null || $bytes === '') {
+                http_response_code(502);
+                die("Unable to stream protected Google Drive PDF.");
+            }
+            send_pdf_headers('document.pdf', strlen($bytes));
+            echo $bytes;
+            exit;
         }
 
         if (!validate_remote_media_url($resolved_url)) {
@@ -82,25 +147,22 @@ try {
             die("Invalid PDF URL.");
         }
 
-        if (ob_get_level()) ob_end_clean();
-
-        header("Content-Type: application/pdf");
-        header("Content-Disposition: inline; filename=\"document.pdf\"");
-        header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
-        header("Pragma: no-cache");
-        header("X-Content-Type-Options: nosniff");
-        header("X-Frame-Options: SAMEORIGIN");
-
         $ch = curl_init($resolved_url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-        curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_TIMEOUT => 25
+        ]);
         $output = curl_exec($ch);
-        curl_close($ch);
-
+        unset($ch);
+        if (!$output) {
+            http_response_code(502);
+            die("Failed to fetch PDF resource.");
+        }
+        send_pdf_headers('document.pdf', strlen($output));
         echo $output;
         exit;
     }
@@ -114,16 +176,7 @@ try {
         die("PDF note file does not exist on disk.");
     }
 
-    if (ob_get_level()) ob_end_clean();
-
-    header("Content-Type: application/pdf");
-    header("Content-Length: " . filesize($file_path));
-    header("Content-Disposition: inline; filename=\"" . basename($file_path) . "\"");
-    header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
-    header("Pragma: no-cache");
-    header("X-Content-Type-Options: nosniff");
-    header("X-Frame-Options: SAMEORIGIN");
-
+    send_pdf_headers(basename($file_path), filesize($file_path));
     readfile($file_path);
     exit;
 } catch (Exception $e) {
@@ -131,4 +184,3 @@ try {
     http_response_code(500);
     die("Unable to load PDF.");
 }
-?>

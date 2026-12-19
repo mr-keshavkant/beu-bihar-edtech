@@ -127,14 +127,17 @@ $vault_watermark = htmlspecialchars(($user_name ?? 'Student') . ' • #' . $vaul
         <?php else: ?>
         <div id="player_box" class="relative w-full aspect-[16/9] group bg-black overflow-hidden select-none" oncontextmenu="return false">
             <!-- Subtle Anti-Piracy Floating Student Watermark -->
-            <div class="pointer-events-none absolute top-3 right-3 z-30 px-2.5 py-0.5 rounded-full bg-black/45 border border-white/10 text-[9px] font-mono text-white/45 select-none">
+            <div class="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full bg-black/50 border border-white/10 text-[9px] font-mono text-white/50 select-none">
                 <?php echo $vault_watermark; ?>
             </div>
-            <!-- Smart Embed Player (Google Drive / YouTube) -->
-            <div id="smart_iframe_container" class="w-full h-full <?php echo $first_video_src['mode'] === 'iframe' ? '' : 'hidden'; ?>">
+            <!-- Smart Embed Player (YouTube Protected — Pop-out / Share / External Link Shields Active) -->
+            <div id="smart_iframe_container" class="w-full h-full relative <?php echo $first_video_src['mode'] === 'iframe' ? '' : 'hidden'; ?>">
                 <iframe id="smart_iframe_player" class="w-full h-full border-0"
                     src="<?php echo $first_video_src['mode'] === 'iframe' ? htmlspecialchars($first_video_src['embed_url']) : ''; ?>"
-                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                    allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                <!-- Transparent Anti-Redirect Shields blocking YouTube Title, Watch Later, Share & Watch-on-YouTube logo -->
+                <div class="absolute top-0 left-0 right-0 h-14 z-20 bg-transparent" oncontextmenu="return false" title="Protected In-App Stream"></div>
+                <div class="absolute bottom-0 right-0 w-32 h-11 z-20 bg-transparent" oncontextmenu="return false" title="Protected In-App Stream"></div>
             </div>
 
             <!-- Custom HTML5 MP4 Player -->

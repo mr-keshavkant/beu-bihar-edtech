@@ -1,6 +1,7 @@
 <?php
 // /video_stream.php
 require_once __DIR__ . '/common/config.php';
+@ini_set('display_errors', '0');
 
 $user_id = intval($_SESSION['user_id'] ?? 0);
 if ($user_id <= 0 && !is_admin_logged_in()) {
@@ -53,10 +54,9 @@ try {
     }
 
     if (!empty($resolved_url)) {
-        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/', $resolved_url, $matches)) {
-            $resolved_url = "https://drive.google.com/uc?export=download&id=" . $matches[1];
-        } elseif (preg_match('/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/', $resolved_url, $matches)) {
-            $resolved_url = "https://drive.google.com/uc?export=download&id=" . $matches[1];
+        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i', $resolved_url, $matches) ||
+            preg_match('/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([a-zA-Z0-9_-]+)/i', $resolved_url, $matches)) {
+            $resolved_url = "https://drive.usercontent.google.com/download?id=" . $matches[1] . "&export=download&confirm=t";
         }
 
         if (!validate_remote_media_url($resolved_url)) {
@@ -74,13 +74,20 @@ try {
         header("X-Content-Type-Options: nosniff");
         header("X-Frame-Options: SAMEORIGIN");
 
+        $cookieJar = sys_get_temp_dir() . '/beu_gd_vid_' . md5($resolved_url) . '.ck';
         $ch = curl_init($resolved_url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-        curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
+        curl_setopt($ch, CURLOPT_MAXREDIRS, 6);
         curl_setopt($ch, CURLOPT_HEADER, false);
+        curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36');
+        curl_setopt($ch, CURLOPT_COOKIEJAR, $cookieJar);
+        curl_setopt($ch, CURLOPT_COOKIEFILE, $cookieJar);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+        foreach (array_filter([getenv('SSL_CERT_FILE') ?: '', ini_get('curl.cainfo') ?: '', '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', '/etc/ssl/cert.pem']) as $cand) {
+            if (is_file($cand)) { curl_setopt($ch, CURLOPT_CAINFO, $cand); break; }
+        }
 
         if (isset($_SERVER['HTTP_RANGE']) && preg_match('/^bytes=\d*-\d*$/i', trim($_SERVER['HTTP_RANGE']))) {
             $range_spec = trim($_SERVER['HTTP_RANGE']);
@@ -89,7 +96,8 @@ try {
         }
 
         curl_exec($ch);
-        curl_close($ch);
+        unset($ch);
+        @unlink($cookieJar);
         exit;
     }
 

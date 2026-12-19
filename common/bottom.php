@@ -49,21 +49,20 @@ $wa_join_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.
 <?php endif; ?>
 
 <?php if (!in_array($current_page, ['chat.php', 'login.php', 'watch.php'], true)): ?>
-<nav class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[95%] max-w-xl glass-panel-strong rounded-2xl h-14 sm:h-16 z-40 flex items-center justify-around px-1.5 sm:px-2 shadow-2xl">
+<nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-lg glass-panel-strong rounded-2xl h-16 z-40 flex items-center justify-around px-2 shadow-2xl">
     <?php
     $bottom_items = [
         ['href' => 'index.php', 'match' => ['index.php'], 'icon' => 'fa-home', 'label' => 'Home'],
         ['href' => 'organizers.php', 'match' => ['organizers.php', 'syllabus.php', 'notes.php'], 'icon' => 'fa-book-open', 'label' => 'Library'],
-        ['href' => 'chat.php', 'match' => ['chat.php'], 'icon' => 'fa-comments', 'label' => 'Chat'],
         ['href' => 'course.php', 'match' => ['course.php', 'course_detail.php', 'mycourses.php', 'watch.php'], 'icon' => 'fa-graduation-cap', 'label' => 'Courses'],
-        ['href' => 'profile.php', 'match' => ['profile.php', 'help.php'], 'icon' => 'fa-user-astronaut', 'label' => 'Profile'],
+        ['href' => 'vault.php', 'match' => ['vault.php', 'planner.php'], 'icon' => 'fa-shield-alt', 'label' => 'Vault'],
     ];
     foreach ($bottom_items as $bi):
         $active = in_array($current_page, $bi['match'], true);
     ?>
         <a href="<?php echo $bi['href']; ?>" class="flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition <?php echo $active ? 'text-sky-600 dark:text-cyan-300 bg-sky-500/12 dark:bg-cyan-500/15' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'; ?>">
-            <i class="fas <?php echo $bi['icon']; ?> text-base mb-0.5"></i>
-            <span class="text-[9px] font-extrabold tracking-wide uppercase"><?php echo $bi['label']; ?></span>
+            <i class="fas <?php echo $bi['icon']; ?> text-lg mb-0.5"></i>
+            <span class="text-[11px] font-extrabold tracking-wide"><?php echo $bi['label']; ?></span>
         </a>
     <?php endforeach; ?>
 </nav>

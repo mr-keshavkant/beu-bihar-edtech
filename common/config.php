@@ -770,15 +770,16 @@ function resolve_smart_video_source(array $video): array {
             return [
                 'mode' => 'iframe',
                 'provider' => 'youtube',
-                'embed_url' => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&modestbranding=1&playsinline=1'
+                'embed_url' => 'https://www.youtube-nocookie.com/embed/' . $m[1] . '?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&disablekb=1'
             ];
         }
-        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i', $url, $m) ||
-            preg_match('/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([a-zA-Z0-9_-]+)/i', $url, $m)) {
+        // Route Google Drive videos through our protected video_stream.php HTML5 player (no Drive pop-out leak!)
+        if (preg_match('/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i', $url) ||
+            preg_match('/drive\.google\.com\/(?:open|uc)\?(?:.*&)?id=([a-zA-Z0-9_-]+)/i', $url)) {
             return [
-                'mode' => 'iframe',
-                'provider' => 'gdrive',
-                'embed_url' => 'https://drive.google.com/file/d/' . $m[1] . '/preview'
+                'mode' => 'html5',
+                'provider' => 'gdrive_stream',
+                'embed_url' => ''
             ];
         }
     }

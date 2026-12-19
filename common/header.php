@@ -395,52 +395,39 @@ $csrf_meta = csrf_token();
         };
     </script>
 
-    <!-- Frosted Top Glass Bar -->
-    <header class="sticky top-0 z-40 glass-panel-strong border-x-0 border-t-0 h-14 flex items-center justify-between gap-2 px-3 sm:px-6 transition-colors min-w-0">
-        <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
-            <button onclick="toggleSidebar()" class="w-9 h-9 shrink-0 rounded-xl glass-pill flex items-center justify-center text-slate-200 hover:text-cyan-300 transition active:scale-95" aria-label="Menu">
-                <i class="fas fa-bars text-sm"></i>
+    <!-- Spacious Frosted Top Glass Bar -->
+    <header class="sticky top-0 z-40 glass-panel-strong border-x-0 border-t-0 h-16 flex items-center justify-between gap-3 px-4 sm:px-6 transition-colors min-w-0">
+        <div class="flex items-center space-x-3 min-w-0">
+            <button onclick="toggleSidebar()" class="w-10 h-10 shrink-0 rounded-2xl glass-pill flex items-center justify-center text-slate-200 hover:text-cyan-300 transition active:scale-95" aria-label="Menu">
+                <i class="fas fa-bars text-base"></i>
             </button>
-            <a href="index.php" class="flex items-center space-x-2 sm:space-x-2.5 group min-w-0">
+            <a href="index.php" class="flex items-center space-x-3 group min-w-0">
                 <?php if (!empty($settings['logo']) && file_exists(__DIR__ . '/../uploads/' . $settings['logo'])): ?>
-                    <img src="uploads/<?php echo htmlspecialchars($settings['logo']); ?>" alt="Logo" class="h-8 w-8 shrink-0 object-contain rounded-xl bg-white/10 p-0.5">
+                    <img src="uploads/<?php echo htmlspecialchars($settings['logo']); ?>" alt="Logo" class="h-9 w-9 shrink-0 object-contain rounded-xl bg-white/10 p-0.5">
                 <?php else: ?>
-                    <div class="w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600 text-white keep-white flex items-center justify-center font-black text-sm shadow-lg shadow-indigo-500/20">B</div>
+                    <div class="w-9 h-9 shrink-0 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600 text-white keep-white flex items-center justify-center font-black text-base shadow-lg shadow-indigo-500/20">B</div>
                 <?php endif; ?>
                 <div class="min-w-0">
-                    <span class="font-extrabold text-xs sm:text-sm tracking-tight text-white block leading-none truncate max-w-[125px] sm:max-w-xs">
+                    <span class="font-extrabold text-sm sm:text-base tracking-tight text-white block leading-tight truncate max-w-[155px] sm:max-w-xs">
                         <?php echo htmlspecialchars($app_name); ?>
                     </span>
-                    <span class="text-[9px] font-bold uppercase tracking-widest text-cyan-300 leading-none truncate block mt-0.5">
-                        <?php echo $user_branch_hdr !== '' ? htmlspecialchars($user_branch_hdr) . ($user_sem_hdr > 0 ? ' • Sem ' . $user_sem_hdr : '') : 'Select Branch'; ?>
+                    <span class="text-[11px] font-bold text-cyan-300 leading-tight truncate block">
+                        <?php echo $user_branch_hdr !== '' ? htmlspecialchars($user_branch_hdr) . ($user_sem_hdr > 0 ? ' • Sem ' . $user_sem_hdr : '') : 'BEU Student Portal'; ?>
                     </span>
                 </div>
             </a>
         </div>
 
-        <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-            <?php if ($user_id): ?>
-            <div class="flex items-center gap-1 sm:gap-1.5 glass-pill px-2 sm:px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold text-amber-300" title="Daily Streak & XP">
-                <i class="fas fa-fire text-orange-400"></i>
-                <span><?php echo $user_streak; ?></span>
-                <span class="hidden sm:inline opacity-40">|</span>
-                <span class="hidden sm:inline text-cyan-300"><?php echo $user_xp; ?> XP</span>
-            </div>
-            <?php endif; ?>
-
-            <button onclick="openCommandSearch()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Quick Search (Ctrl+K)">
-                <i class="fas fa-search text-xs"></i>
+        <div class="flex items-center space-x-2 shrink-0">
+            <button onclick="openCommandSearch()" class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Quick Search (Ctrl+K)">
+                <i class="fas fa-search text-sm"></i>
             </button>
 
-            <a href="vault.php" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-emerald-300 hover:text-emerald-200 transition" title="Offline Encrypted Vault">
-                <i class="fas fa-shield-alt text-xs"></i>
-            </a>
-
-            <button onclick="toggleDarkMode()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Toggle Glass Theme">
-                <i class="fas fa-adjust text-xs"></i>
+            <button onclick="toggleDarkMode()" class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Switch Light / Dark Mode">
+                <i class="fas fa-adjust text-sm"></i>
             </button>
 
-            <a href="profile.php" class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white keep-white flex items-center justify-center font-black text-xs shadow-md">
+            <a href="profile.php" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white keep-white flex items-center justify-center font-black text-sm shadow-md" title="Profile &amp; Streak (<?php echo $user_streak; ?> days)">
                 <?php echo strtoupper(substr($user_name, 0, 1)); ?>
             </a>
         </div>
