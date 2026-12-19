@@ -1,9 +1,10 @@
 // BEU Bihar EdTech - Service Worker (Static + Encrypted Offline Vault Shell)
-const CACHE_NAME = 'beubihar-v6';
+const CACHE_NAME = 'beubihar-v7';
 const STATIC_URLS = [
     '/manifest.json',
     '/assets/icon-192.png',
-    '/assets/beu_vault.js'
+    '/assets/beu_vault.js',
+    '/assets/anti_capture.js'
 ];
 
 const OFFLINE_VAULT_HTML = `<!doctype html>

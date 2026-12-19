@@ -36,6 +36,14 @@ if (Test-Path $iconSrc) {
 
 npx cap sync android
 
+# Enforce hardware FLAG_SECURE (block OS screenshots & screen recording) in MainActivity
+$mainAct = Get-ChildItem -Path "android\app\src\main\java" -Filter "MainActivity.*" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+$secureTemplate = Join-Path $PSScriptRoot "MainActivity_Secure.java"
+if ($mainAct -and (Test-Path $secureTemplate)) {
+    Copy-Item $secureTemplate $mainAct.FullName -Force
+    Write-Host "Applied FLAG_SECURE screenshot & screen-record protection to $($mainAct.FullName)" -ForegroundColor Green
+}
+
 Write-Host ""
 Write-Host "=== DONE! Next steps ===" -ForegroundColor Green
 Write-Host "1. Open Android Studio: npx cap open android"

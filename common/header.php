@@ -84,7 +84,7 @@ $csrf_meta = csrf_token();
         if ('caches' in window) {
             caches.keys().then(function(keys) {
                 keys.forEach(function(k) {
-                    if (k !== 'beubihar-v5') caches.delete(k);
+                    if (k !== 'beubihar-v7') caches.delete(k);
                 });
             }).catch(function(){});
         }
@@ -96,6 +96,7 @@ $csrf_meta = csrf_token();
             });
         }
     </script>
+    <script src="assets/anti_capture.js?v=1" defer></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -361,8 +362,31 @@ $csrf_meta = csrf_token();
             }
             window.dispatchEvent(new CustomEvent('themeChanged'));
         }
+        function shareBeuApp() {
+            const shareData = {
+                title: <?php echo json_encode($app_name . ' — Official BEU Study Hub'); ?>,
+                text: 'Syllabus, Solved PYQs, Notes, BEU Connect & CGPA Tools for Bihar Engineering University!',
+                url: window.location.origin + '/index.php'
+            };
+            if (navigator.share) {
+                navigator.share(shareData).catch(() => {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareData.url).then(() => {
+                    if (window.showToast) window.showToast('App link copied! Share with your batchmates.', 'success');
+                }).catch(() => {});
+            }
+        }
         window.CSRF_TOKEN = '<?php echo htmlspecialchars($csrf_meta, ENT_QUOTES, 'UTF-8'); ?>';
     </script>
+    <?php if (($current_script ?? '') === 'watch.php' && !empty($user_id)): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.BeuAntiCapture) {
+                window.BeuAntiCapture.mountWatermark(<?php echo json_encode($user_name . ' • #' . $user_id . ' • BEU'); ?>);
+            }
+        });
+    </script>
+    <?php endif; ?>
 </head>
 <body class="<?php echo !empty($is_chat_page) ? 'h-[100dvh] overflow-hidden flex flex-col pb-0' : 'min-h-screen flex flex-col pb-24'; ?>">
 
@@ -418,16 +442,20 @@ $csrf_meta = csrf_token();
             </a>
         </div>
 
-        <div class="flex items-center space-x-2 shrink-0">
-            <button onclick="openCommandSearch()" class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Quick Search (Ctrl+K)">
+        <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+            <button onclick="openCommandSearch()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Quick Search (Ctrl+K)">
                 <i class="fas fa-search text-sm"></i>
             </button>
 
-            <button onclick="toggleDarkMode()" class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Switch Light / Dark Mode">
+            <button onclick="shareBeuApp()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Share App">
+                <i class="fas fa-share-alt text-sm"></i>
+            </button>
+
+            <button onclick="toggleDarkMode()" class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Switch Light / Dark Mode">
                 <i class="fas fa-adjust text-sm"></i>
             </button>
 
-            <a href="profile.php" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white keep-white flex items-center justify-center font-black text-sm shadow-md" title="Profile &amp; Streak (<?php echo $user_streak; ?> days)">
+            <a href="profile.php" class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white keep-white flex items-center justify-center font-black text-sm shadow-md" title="Profile &amp; Streak (<?php echo $user_streak; ?> days)">
                 <?php echo strtoupper(substr($user_name, 0, 1)); ?>
             </a>
         </div>
@@ -450,12 +478,12 @@ $csrf_meta = csrf_token();
             <button type="submit" class="btn-glow px-4 rounded-xl text-xs font-extrabold uppercase">Go</button>
         </form>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-bold">
-            <a href="vault.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-emerald-300"><i class="fas fa-shield-alt"></i> Offline Vault</a>
-            <a href="planner.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-indigo-300"><i class="fas fa-stopwatch"></i> Study Planner</a>
+            <a href="chat.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-emerald-300"><i class="fas fa-comments"></i> BEU Connect</a>
             <a href="syllabus.php?mode=official_pdfs" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-violet-300"><i class="fas fa-book-open"></i> 34 Syllabus</a>
             <a href="organizers.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-amber-300"><i class="fas fa-file-invoice"></i> PYQs / Org</a>
-            <a href="chat.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-cyan-300"><i class="fas fa-comments"></i> BEU Chat</a>
-            <a href="results.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-yellow-300"><i class="fas fa-calculator"></i> CGPA Tools</a>
+            <a href="results.php?tool=attendance" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-cyan-300"><i class="fas fa-user-check"></i> 75% Attendance</a>
+            <a href="portals.php?tab=colleges" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-sky-300"><i class="fas fa-university"></i> 38+ Colleges</a>
+            <a href="vault.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-teal-300"><i class="fas fa-shield-alt"></i> Offline Vault</a>
         </div>
     </div>
 </div>

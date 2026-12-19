@@ -329,6 +329,9 @@ function genDriveLinks() {
     out.classList.remove('hidden');
 }
 calcCgpaPct(); calcTargetSgpa(); calcAttendance();
+<?php if (in_array($active_tool, ['cgpa_pct', 'sgpa_cgpa', 'subject_sgpa', 'target', 'attendance', 'drive_tool'], true)): ?>
+switchCalcTab('<?php echo $active_tool; ?>');
+<?php endif; ?>
 </script>
 
 <?php require_once __DIR__ . '/common/bottom.php'; ?>

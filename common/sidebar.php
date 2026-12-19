@@ -1,57 +1,90 @@
 <?php
-// /common/sidebar.php — Clean, Non-Repetitive Crystal Glass Navigation
+// /common/sidebar.php — Clean Categorized Drawer (Academic Hub + App & Support)
 ?>
 <div id="sidebar_overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden transition-opacity opacity-0"></div>
 
-<aside id="sidebar_drawer" class="fixed top-0 left-0 h-full w-72 glass-panel-strong border-y-0 border-l-0 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
-    <div class="p-5 flex items-center justify-between border-b border-slate-200/70 dark:border-white/10 relative overflow-hidden">
-        <div class="absolute -right-8 -top-8 w-28 h-28 bg-cyan-500/20 blur-2xl rounded-full pointer-events-none"></div>
+<aside id="sidebar_drawer" class="fixed top-0 left-0 h-full w-72 sm:w-80 glass-panel-strong border-y-0 border-l-0 z-50 transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+    <div class="p-4 bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 text-white keep-white flex items-center justify-between relative overflow-hidden">
         <div class="flex items-center space-x-3 relative z-10 min-w-0">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center font-black text-lg text-white shadow-lg keep-white shrink-0">
+            <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center font-black text-lg text-white keep-white shrink-0">
                 <?php echo strtoupper(substr($user_name, 0, 1)); ?>
             </div>
             <div class="min-w-0">
-                <h3 class="font-extrabold text-sm text-slate-900 dark:text-white leading-tight truncate"><?php echo htmlspecialchars($user_name); ?></h3>
-                <p class="text-[11px] font-bold text-sky-700 dark:text-cyan-300 mt-0.5 truncate"><?php echo !empty($user_branch_hdr) ? htmlspecialchars($user_branch_hdr) . ($user_sem_hdr > 0 ? ' • Sem ' . intval($user_sem_hdr) : '') : 'Set Branch'; ?></p>
+                <h3 class="font-extrabold text-sm text-white keep-white leading-tight truncate"><?php echo htmlspecialchars($user_name); ?></h3>
+                <p class="text-[11px] font-bold text-cyan-200 mt-0.5 truncate"><?php echo !empty($user_branch_hdr) ? htmlspecialchars($user_branch_hdr) . ($user_sem_hdr > 0 ? ' • Sem ' . intval($user_sem_hdr) : '') : 'BEU Bihar Portal'; ?></p>
             </div>
         </div>
-        <button onclick="toggleSidebar()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition shrink-0">
+        <button onclick="toggleSidebar()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white keep-white transition shrink-0" aria-label="Close menu">
             <i class="fas fa-times text-xs"></i>
         </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1.5">
+    <div class="flex-1 overflow-y-auto py-4 px-3.5 space-y-4">
         <?php
-        $nav_links = [
-            ['href' => 'index.php', 'icon' => 'fa-home', 'color' => 'text-cyan-400', 'label' => 'Home'],
-            ['href' => 'chat.php', 'icon' => 'fa-comments', 'color' => 'text-emerald-400', 'label' => 'BEU Connect (Chat)'],
-            ['href' => 'organizers.php', 'icon' => 'fa-book-open', 'color' => 'text-amber-400', 'label' => 'Library (PYQ · Notes · Syllabus)'],
-            ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'color' => 'text-indigo-400', 'label' => 'Courses & My Batches'],
-            ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'color' => 'text-teal-400', 'label' => 'Offline Encrypted Vault'],
-            ['href' => 'results.php', 'icon' => 'fa-calculator', 'color' => 'text-yellow-400', 'label' => 'Results & CGPA Tools'],
-            ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices & Calendar'],
-            ['href' => 'profile.php', 'icon' => 'fa-user-cog', 'color' => 'text-sky-400', 'label' => 'Profile & Privacy'],
+        $academic_links = [
+            ['href' => 'chat.php', 'icon' => 'fa-comments', 'bg' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'label' => 'BEU Connect Chat'],
+            ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'bg' => 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300', 'label' => 'BEU Courses'],
+            ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'bg' => 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'label' => 'BEU Syllabus'],
+            ['href' => 'results.php', 'icon' => 'fa-award', 'bg' => 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', 'label' => 'BEU Result & CGPA'],
+            ['href' => 'results.php?tool=attendance', 'icon' => 'fa-user-check', 'bg' => 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300', 'label' => 'Attendance Tracker'],
+            ['href' => 'notes.php', 'icon' => 'fa-book', 'bg' => 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300', 'label' => 'Notes & Materials'],
+            ['href' => 'organizers.php', 'icon' => 'fa-file-alt', 'bg' => 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300', 'label' => 'PYQ Papers & Organizers'],
+            ['href' => 'notices.php?tab=calendar', 'icon' => 'fa-calendar-alt', 'bg' => 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300', 'label' => 'Academic Calendar'],
+            ['href' => 'notices.php', 'icon' => 'fa-bell', 'bg' => 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', 'label' => 'Notifications & Alerts'],
+            ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'bg' => 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300', 'label' => 'Offline Encrypted Vault'],
+            ['href' => 'portals.php?tab=colleges', 'icon' => 'fa-university', 'bg' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'label' => '38+ Colleges & Portals'],
         ];
-        foreach ($nav_links as $nl):
-            $is_cur = ($current_script ?? '') === $nl['href'];
         ?>
-            <a href="<?php echo $nl['href']; ?>" class="flex items-center space-x-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition <?php echo $is_cur ? 'bg-gradient-to-r from-sky-500/15 to-indigo-500/15 border border-indigo-400/35 text-indigo-800 dark:text-white' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-white/10'; ?>">
-                <i class="fas <?php echo $nl['icon'] . ' ' . $nl['color']; ?> w-5 text-center"></i>
-                <span><?php echo $nl['label']; ?></span>
-            </a>
-        <?php endforeach; ?>
+        <div>
+            <p class="px-2 pb-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Hub</p>
+            <div class="glass-panel rounded-2xl overflow-hidden divide-y divide-slate-200/60 dark:divide-white/10">
+                <?php foreach ($academic_links as $nl):
+                    $is_cur = (($current_script ?? '') === explode('?', $nl['href'])[0] && strpos($nl['href'], '?') === false);
+                ?>
+                    <a href="<?php echo $nl['href']; ?>" class="flex items-center justify-between px-3 py-2.5 text-xs font-bold transition <?php echo $is_cur ? 'bg-indigo-500/12 text-indigo-700 dark:text-cyan-300' : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/5'; ?>">
+                        <span class="flex items-center gap-3 min-w-0">
+                            <span class="w-8 h-8 rounded-xl <?php echo $nl['bg']; ?> flex items-center justify-center text-xs shrink-0">
+                                <i class="fas <?php echo $nl['icon']; ?>"></i>
+                            </span>
+                            <span class="truncate"><?php echo $nl['label']; ?></span>
+                        </span>
+                        <i class="fas fa-chevron-right text-[10px] text-slate-400 shrink-0"></i>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </div>
 
-        <div class="pt-3 mt-3 border-t border-white/10 flex items-center justify-between px-3 text-[11px] font-semibold text-slate-400">
-            <a href="help.php" class="hover:text-cyan-300">Help</a>
-            <a href="privacy.php" class="hover:text-cyan-300">Privacy</a>
-            <a href="login.php?logout=1" class="text-red-400 font-extrabold hover:underline">Sign Out</a>
+        <div>
+            <p class="px-2 pb-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">App &amp; Support</p>
+            <div class="glass-panel rounded-2xl overflow-hidden divide-y divide-slate-200/60 dark:divide-white/10">
+                <a href="profile.php" class="flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/5 transition">
+                    <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300 flex items-center justify-center text-xs"><i class="fas fa-user-cog"></i></span><span>Profile &amp; Settings</span></span>
+                    <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                </a>
+                <a href="help.php" class="flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/5 transition">
+                    <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300 flex items-center justify-center text-xs"><i class="fas fa-bug"></i></span><span>Help &amp; Report Problem</span></span>
+                    <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                </a>
+                <button type="button" onclick="toggleSidebar(); if(window.shareBeuApp) shareBeuApp();" class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/5 transition text-left">
+                    <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 flex items-center justify-center text-xs"><i class="fas fa-star"></i></span><span>Share BEU Bihar App</span></span>
+                    <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                </button>
+                <a href="privacy.php" class="flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-slate-100/80 dark:hover:bg-white/5 transition">
+                    <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 flex items-center justify-center text-xs"><i class="fas fa-user-shield"></i></span><span>Privacy &amp; Terms</span></span>
+                    <i class="fas fa-chevron-right text-[10px] text-slate-400"></i>
+                </a>
+                <a href="login.php?logout=1" class="flex items-center justify-between px-3 py-2.5 text-xs font-extrabold text-rose-600 dark:text-rose-400 hover:bg-rose-50/70 dark:hover:bg-rose-500/10 transition">
+                    <span class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300 flex items-center justify-center text-xs"><i class="fas fa-sign-out-alt"></i></span><span>Sign Out</span></span>
+                    <i class="fas fa-chevron-right text-[10px]"></i>
+                </a>
+            </div>
         </div>
     </div>
 
-    <div class="p-4 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
-        <span><i class="fas fa-sparkles text-sky-600 dark:text-cyan-400 mr-1"></i> Crystal UI</span>
+    <div class="p-3.5 border-t border-slate-200/70 dark:border-white/10 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+        <span><i class="fas fa-sparkles text-indigo-600 dark:text-cyan-400 mr-1"></i> Crystal UI</span>
         <button onclick="toggleDarkMode()" class="glass-pill px-3 py-1 rounded-full text-slate-700 dark:text-slate-200 hover:text-indigo-700 dark:hover:text-cyan-300 transition">
-            <span id="sidebar_theme_label">Dark Mode</span>
+            <span>Theme</span>
         </button>
     </div>
 </aside>

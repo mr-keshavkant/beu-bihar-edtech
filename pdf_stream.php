@@ -29,9 +29,13 @@ function beu_curl_fetch_range(string $url, ?string $rangeSpec = null, string $co
         CURLOPT_USERAGENT => $ua,
         CURLOPT_SSL_VERIFYPEER => true,
         CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_TIMEOUT => 25,
-        CURLOPT_CONNECTTIMEOUT => 8
+        CURLOPT_TIMEOUT => 24,
+        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_BUFFERSIZE => 524288
     ];
+    if (defined('CURL_HTTP_VERSION_2_0')) {
+        $opts[CURLOPT_HTTP_VERSION] = CURL_HTTP_VERSION_2_0;
+    }
     if ($cookieJar !== '') {
         $opts[CURLOPT_COOKIEJAR] = $cookieJar;
         $opts[CURLOPT_COOKIEFILE] = $cookieJar;
@@ -45,9 +49,10 @@ function beu_curl_fetch_range(string $url, ?string $rangeSpec = null, string $co
     $hdrSize = (int)curl_getinfo($ch, CURLINFO_HEADER_SIZE);
     $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $ctype = strtolower((string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
+    $effUrl = (string)curl_getinfo($ch, CURLINFO_EFFECTIVE_URL);
     unset($ch);
 
-    if ($raw === false) return ['ok' => false, 'code' => 0, 'ctype' => '', 'total' => 0, 'start' => 0, 'end' => 0, 'body' => ''];
+    if ($raw === false) return ['ok' => false, 'code' => 0, 'ctype' => '', 'total' => 0, 'start' => 0, 'end' => 0, 'body' => '', 'eff_url' => ''];
     $hdrStr = substr($raw, 0, $hdrSize);
     $body = substr($raw, $hdrSize);
 
@@ -71,11 +76,24 @@ function beu_curl_fetch_range(string $url, ?string $rangeSpec = null, string $co
         'total' => $total,
         'start' => $start,
         'end' => $end,
-        'body' => $body
+        'body' => $body,
+        'eff_url' => $effUrl
     ];
 }
 
 function beu_resolve_gdrive_direct_url(string $drive_id, ?string $rangeSpec = null): array {
+    $cachePath = sys_get_temp_dir() . '/beu_gd_url_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $drive_id) . '.txt';
+    if (is_file($cachePath) && (time() - @filemtime($cachePath)) < 300) {
+        $cachedUrl = trim((string)@file_get_contents($cachePath));
+        if ($cachedUrl !== '' && strpos($cachedUrl, 'https://') === 0) {
+            $cachedRes = beu_curl_fetch_range($cachedUrl, $rangeSpec);
+            if ($cachedRes['ok'] && stripos($cachedRes['ctype'], 'text/html') === false) {
+                return $cachedRes;
+            }
+        }
+        @unlink($cachePath);
+    }
+
     $cookieJar = sys_get_temp_dir() . '/beu_gd_pdf_' . $drive_id . '_' . uniqid() . '.ck';
     $u1 = 'https://drive.usercontent.google.com/download?id=' . $drive_id . '&export=download&confirm=t';
     $res = beu_curl_fetch_range($u1, $rangeSpec, $cookieJar);
@@ -94,6 +112,9 @@ function beu_resolve_gdrive_direct_url(string $drive_id, ?string $rangeSpec = nu
         }
     }
     @unlink($cookieJar);
+    if ($res['ok'] && stripos($res['ctype'], 'text/html') === false && !empty($res['eff_url'])) {
+        @file_put_contents($cachePath, $res['eff_url']);
+    }
     return $res;
 }
 
@@ -109,8 +130,7 @@ function send_pdf_stream_headers(string $filename, int $len, bool $partial = fal
     header("Accept-Ranges: bytes");
     header("Content-Length: " . $len);
     header("Content-Disposition: inline; filename=\"" . $filename . "\"");
-    header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
-    header("Pragma: no-cache");
+    header("Cache-Control: private, max-age=600");
     header("X-Content-Type-Options: nosniff");
     header("X-Frame-Options: SAMEORIGIN");
 }

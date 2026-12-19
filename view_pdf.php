@@ -17,6 +17,7 @@ $note_title = trim($_GET['title'] ?? '') ?: 'BEU Study PDF Reader';
 $pdf_stream_url = '';
 $vault_item_id = '';
 $folder_embed_url = '';
+$drive_fallback_id = '';
 $authorized = false;
 $is_protected_note = ($note_id > 0);
 $course_id = intval($_GET['course_id'] ?? 0);
@@ -40,6 +41,7 @@ if ($drive_url !== '') {
         // Stream via same-origin php proxy so Drive pop-out button NEVER appears!
         $pdf_stream_url = 'pdf_stream.php?drive_id=' . urlencode($parsed['id']);
         $vault_item_id = 'drv_' . $parsed['id'];
+        $drive_fallback_id = $parsed['id'];
         $authorized = true;
     } elseif ($parsed && $parsed['type'] === 'folder') {
         $folder_embed_url = 'https://drive.google.com/embeddedfolderview?id=' . $parsed['id'] . '#list';
@@ -94,7 +96,8 @@ if ($drive_url !== '') {
     <title><?php echo htmlspecialchars($note_title); ?> | Pro PDF Reader</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="assets/beu_vault.js?v=1"></script>
+    <script src="assets/beu_vault.js?v=2"></script>
+    <script src="assets/anti_capture.js?v=1" defer></script>
     <?php if ($folder_embed_url === ''): ?>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
         <script>
@@ -115,7 +118,7 @@ if ($drive_url !== '') {
         @media print { body.protected-pdf { display: none !important; } }
     </style>
 </head>
-<body class="flex flex-col h-screen <?php echo $is_protected_note ? 'protected-pdf' : ''; ?>" oncontextmenu="return false">
+<body class="flex flex-col h-screen protected-pdf beu-no-select" oncontextmenu="return false">
 
     <!-- Clean Pro Top Reader Toolbar -->
     <header class="bg-white/95 dark:bg-slate-950/95 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 px-3 sm:px-5 h-14 flex items-center justify-between gap-2 shrink-0 z-40">
@@ -212,6 +215,8 @@ if ($drive_url !== '') {
             const pdfStreamUrl = <?php echo json_encode($pdf_stream_url); ?>;
             const PDF_VAULT_ID = <?php echo json_encode($vault_item_id); ?>;
             const PDF_VAULT_TITLE = <?php echo json_encode($note_title); ?>;
+            const PDF_DRIVE_FALLBACK_ID = <?php echo json_encode($drive_fallback_id); ?>;
+            const PDF_WATERMARK_LABEL = <?php echo json_encode($user_name . ' • #' . $user_id . ' • BEU'); ?>;
             const PDF_VAULT_UID = <?php echo intval($user_id); ?>;
             const PDF_COURSE_ID = <?php echo intval($course_id); ?>;
 
@@ -530,14 +535,26 @@ if ($drive_url !== '') {
                             const initBytes = b64ToUint8(meta.head_b64 || '');
                             const transport = new pdfjsLib.PDFDataRangeTransport(totalLen, initBytes);
                             transport.requestDataRange = async function(begin, end) {
-                                const MAX_SLICE = 1200000;
+                                // 3.0 MB slice keeps well below Vercel 4.5MB response cap while slashing Drive round trips!
+                                const MAX_SLICE = 3145728;
                                 try {
                                     let pos = begin;
                                     while (pos < end) {
                                         const sliceEnd = Math.min(end - 1, pos + MAX_SLICE - 1);
-                                        const cr = await fetch(srcUrl + sep + 'r=' + pos + '-' + sliceEnd, { credentials: 'same-origin' });
-                                        if (!cr.ok) throw new Error('HTTP ' + cr.status);
-                                        const buf = new Uint8Array(await cr.arrayBuffer());
+                                        let buf = null;
+                                        let lastErr = null;
+                                        for (let attempt = 0; attempt < 3; attempt++) {
+                                            try {
+                                                const cr = await fetch(srcUrl + sep + 'r=' + pos + '-' + sliceEnd, { credentials: 'same-origin' });
+                                                if (!cr.ok) throw new Error('HTTP ' + cr.status);
+                                                buf = new Uint8Array(await cr.arrayBuffer());
+                                                break;
+                                            } catch (ae) {
+                                                lastErr = ae;
+                                                await new Promise(res => setTimeout(res, 400 * (attempt + 1)));
+                                            }
+                                        }
+                                        if (!buf) throw (lastErr || new Error('Chunk load failed'));
                                         this.onDataRange(pos, buf);
                                         pos += buf.byteLength;
                                         if (buf.byteLength === 0) break;
@@ -546,7 +563,7 @@ if ($drive_url !== '') {
                                     this.abort();
                                 }
                             };
-                            docOpts = { length: totalLen, range: transport, rangeChunkSize: 655360, disableStream: true };
+                            docOpts = { length: totalLen, range: transport, rangeChunkSize: 2097152, disableStream: true };
                         }
                     }
 
@@ -554,8 +571,28 @@ if ($drive_url !== '') {
                     pdfDoc = pdf;
                     loadingOverlay.classList.add('hidden');
                     viewport.classList.remove('hidden');
+                    if (window.BeuAntiCapture) window.BeuAntiCapture.mountWatermark(PDF_WATERMARK_LABEL);
                     await fitToWidthAndInit();
                 } catch (err) {
+                    // Seamless in-app fallback for oversized 30-100MB+ PDFs where cloud byte-range proxy times out:
+                    // Sandboxed iframe WITHOUT allow-popups so Drive cannot open a new window + opaque top-right corner guard!
+                    if (PDF_DRIVE_FALLBACK_ID && !fromVault) {
+                        loadingOverlay.classList.add('hidden');
+                        viewport.classList.remove('hidden');
+                        viewport.className = 'flex-1 w-full bg-slate-950 relative overflow-hidden p-0';
+                        viewport.innerHTML = `
+                            <div class="relative w-full h-full">
+                                <iframe src="https://drive.google.com/file/d/${encodeURIComponent(PDF_DRIVE_FALLBACK_ID)}/preview"
+                                    sandbox="allow-scripts allow-same-origin"
+                                    class="w-full h-full border-0"
+                                    allow="autoplay"></iframe>
+                                <div class="absolute top-0 right-0 w-24 h-16 bg-slate-950/95 flex items-center justify-center border-b border-l border-white/10 rounded-bl-2xl pointer-events-auto select-none z-20" title="In-App Protected Reader">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-cyan-300"><i class="fas fa-shield-alt mr-1"></i>BEU</span>
+                                </div>
+                            </div>`;
+                        if (window.BeuAntiCapture) window.BeuAntiCapture.mountWatermark(PDF_WATERMARK_LABEL);
+                        return;
+                    }
                     loadingOverlay.innerHTML = `
                         <div class="max-w-sm space-y-3">
                             <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto text-xl"><i class="fas fa-file-excel"></i></div>
