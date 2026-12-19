@@ -49,15 +49,35 @@ $wa_join_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.
 <?php endif; ?>
 
 <?php if (!in_array($current_page, ['chat.php', 'login.php', 'watch.php'], true)): ?>
-<nav class="fixed bottom-3 left-1/2 -translate-x-1/2 w-[94%] max-w-lg glass-panel-strong rounded-2xl h-16 z-40 flex items-center justify-around px-2 shadow-2xl">
+<nav class="fixed bottom-2.5 left-1/2 -translate-x-1/2 w-[96%] max-w-lg glass-panel-strong rounded-2xl h-[68px] z-40 flex items-center justify-around px-1.5 shadow-2xl border border-slate-200/70 dark:border-white/15">
     <?php
-    $bottom_items = [
+    $left_items = [
         ['href' => 'index.php', 'match' => ['index.php'], 'icon' => 'fa-home', 'label' => 'Home'],
         ['href' => 'organizers.php', 'match' => ['organizers.php', 'syllabus.php', 'notes.php'], 'icon' => 'fa-book-open', 'label' => 'Library'],
-        ['href' => 'course.php', 'match' => ['course.php', 'course_detail.php', 'mycourses.php', 'watch.php'], 'icon' => 'fa-graduation-cap', 'label' => 'Courses'],
-        ['href' => 'vault.php', 'match' => ['vault.php', 'planner.php'], 'icon' => 'fa-shield-alt', 'label' => 'Vault'],
     ];
-    foreach ($bottom_items as $bi):
+    $right_items = [
+        ['href' => 'course.php', 'match' => ['course.php', 'course_detail.php', 'mycourses.php', 'watch.php'], 'icon' => 'fa-graduation-cap', 'label' => 'Courses'],
+        ['href' => 'vault.php', 'match' => ['vault.php', 'planner.php', 'results.php', 'notices.php'], 'icon' => 'fa-shield-alt', 'label' => 'Vault'],
+    ];
+    $chat_active = ($current_page === 'chat.php');
+    foreach ($left_items as $bi):
+        $active = in_array($current_page, $bi['match'], true);
+    ?>
+        <a href="<?php echo $bi['href']; ?>" class="flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition <?php echo $active ? 'text-sky-600 dark:text-cyan-300 bg-sky-500/12 dark:bg-cyan-500/15' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'; ?>">
+            <i class="fas <?php echo $bi['icon']; ?> text-lg mb-0.5"></i>
+            <span class="text-[11px] font-extrabold tracking-wide"><?php echo $bi['label']; ?></span>
+        </a>
+    <?php endforeach; ?>
+
+    <!-- Center Spotlight: BEU Connect -->
+    <a href="chat.php" class="flex flex-col items-center justify-center flex-1 -mt-5 group" aria-label="BEU Connect">
+        <div class="w-13 h-13 w-[52px] h-[52px] rounded-2xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-105 <?php echo $chat_active ? 'bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-500 ring-4 ring-emerald-400/35 text-white' : 'bg-gradient-to-tr from-sky-600 via-cyan-500 to-emerald-500 ring-4 ring-white/80 dark:ring-slate-900/90 text-white'; ?>">
+            <i class="fas fa-comments text-xl"></i>
+        </div>
+        <span class="text-[11px] font-black tracking-wide mt-0.5 <?php echo $chat_active ? 'text-emerald-600 dark:text-emerald-300' : 'text-sky-700 dark:text-cyan-300'; ?>">Connect</span>
+    </a>
+
+    <?php foreach ($right_items as $bi):
         $active = in_array($current_page, $bi['match'], true);
     ?>
         <a href="<?php echo $bi['href']; ?>" class="flex flex-col items-center justify-center flex-1 py-1.5 rounded-xl transition <?php echo $active ? 'text-sky-600 dark:text-cyan-300 bg-sky-500/12 dark:bg-cyan-500/15' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'; ?>">

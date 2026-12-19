@@ -112,7 +112,29 @@ try {
         </form>
     </div>
 
-    <!-- 2. Continue Learning (when actively enrolled) -->
+    <!-- 2. BEU Connect Spotlight (Main Campus Community Hub) -->
+    <a href="chat.php" class="block glass-panel rounded-3xl p-5 border border-emerald-400/35 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-cyan-500/15 hover:border-emerald-400/60 transition shadow-lg">
+        <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-0">
+                <div class="w-13 h-13 w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white keep-white text-2xl shrink-0 shadow-md">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-base sm:text-lg font-black text-white">BEU Connect</h2>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <?php echo $online_now; ?> Online
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 truncate mt-0.5">Branch Groups, Senior DMs &amp; Live Doubt Chat</p>
+                </div>
+            </div>
+            <span class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white keep-white text-xs font-extrabold uppercase tracking-wider shrink-0 shadow">Open Chat</span>
+        </div>
+    </a>
+
+    <!-- 3. Continue Learning (when actively enrolled) -->
     <?php if ($continue_course): ?>
     <a href="watch.php?course_id=<?php echo (int)$continue_course['id']; ?>" class="block glass-panel rounded-3xl p-5 hover:border-cyan-400/45 transition">
         <div class="flex items-center justify-between gap-4">
@@ -231,16 +253,16 @@ try {
     </div>
     <?php endif; ?>
 
-    <!-- 5. Clean Campus Utilities (Chat, Results & Planner/Notices) -->
+    <!-- 5. Clean Campus Utilities (Notices, Results & Planner) -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <a href="chat.php" class="glass-panel rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-cyan-400/45 transition">
+        <a href="notices.php" class="glass-panel rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 hover:border-rose-400/45 transition">
             <div class="flex items-center gap-3.5 min-w-0">
-                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white keep-white flex items-center justify-center text-lg shrink-0">
-                    <i class="fas fa-comments"></i>
+                <div class="w-11 h-11 rounded-2xl bg-rose-500/20 text-rose-300 flex items-center justify-center text-lg shrink-0">
+                    <i class="fas fa-bullhorn"></i>
                 </div>
                 <div class="min-w-0">
-                    <h3 class="text-sm font-extrabold text-white">BEU Connect</h3>
-                    <p class="text-xs text-slate-400 truncate"><?php echo $online_now; ?> Online Now</p>
+                    <h3 class="text-sm font-extrabold text-white">BEU Notices</h3>
+                    <p class="text-xs text-slate-400 truncate">Exams &amp; Holidays</p>
                 </div>
             </div>
             <i class="fas fa-chevron-right text-slate-400 text-xs"></i>
@@ -283,7 +305,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const b = document.getElementById('home_vault_badge');
             const s = document.getElementById('home_vault_sub');
             if (b && st.count > 0) b.textContent = st.count + ' Saved (' + st.vault_mb + ' MB)';
-            if (s && st.count > 0) s.textContent = st.videos + ' Videos &bull; ' + st.pdfs + ' PDFs Encrypted';
+            if (s && st.count > 0) s.textContent = st.videos + ' Videos \u2022 ' + st.pdfs + ' PDFs Encrypted';
         } catch (e) {}
     }
 });

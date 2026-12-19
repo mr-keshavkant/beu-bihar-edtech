@@ -75,6 +75,35 @@
     }
 
     async function fetchBufferWithProgress(url, onProgress) {
+        // Use chunked range streaming when endpoint supports &meta=1 or for large Vercel streams
+        if (url.indexOf('pdf_stream.php') !== -1) {
+            try {
+                const sep = url.indexOf('?') !== -1 ? '&' : '?';
+                const metaRes = await fetch(url + sep + 'meta=1', { credentials: 'same-origin' });
+                if (metaRes.ok) {
+                    const meta = await metaRes.json();
+                    if (meta && meta.ok && Number(meta.length) > 2500000) {
+                        const total = Number(meta.length);
+                        const CHUNK = 1500000; // 1.5MB safely under Vercel 4.5MB limit
+                        const merged = new Uint8Array(total);
+                        let offset = 0;
+                        while (offset < total) {
+                            const end = Math.min(total - 1, offset + CHUNK - 1);
+                            const cr = await fetch(url + sep + 'r=' + offset + '-' + end, { credentials: 'same-origin' });
+                            if (!cr.ok) throw new Error('Chunk fetch HTTP ' + cr.status);
+                            const part = new Uint8Array(await cr.arrayBuffer());
+                            merged.set(part, offset);
+                            offset += part.byteLength;
+                            if (part.byteLength === 0) break;
+                            if (onProgress) onProgress(Math.min(99, Math.round((offset / total) * 100)), offset, total);
+                        }
+                        if (onProgress) onProgress(100, merged.byteLength, total);
+                        return { buffer: merged.buffer, contentType: 'application/pdf' };
+                    }
+                }
+            } catch (e) {}
+        }
+
         const res = await fetch(url, { credentials: 'same-origin' });
         if (!res.ok) {
             throw new Error('Server returned HTTP ' + res.status);

@@ -910,11 +910,11 @@ function ensure_real_sample_pdfs(): int {
 
 function ensure_beu_library_schema(PDO $db): void {
     static $checked = false;
-    if ($checked || !empty($_SESSION['beu_lib_schema_v5'])) return;
+    if ($checked || !empty($_SESSION['beu_lib_schema_v6'])) return;
     $checked = true;
-    $flag = sys_get_temp_dir() . '/beu_lib_schema_v5_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    $flag = sys_get_temp_dir() . '/beu_lib_schema_v6_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
     if (file_exists($flag)) {
-        $_SESSION['beu_lib_schema_v5'] = 1;
+        $_SESSION['beu_lib_schema_v6'] = 1;
         return;
     }
     try {
@@ -923,7 +923,23 @@ function ensure_beu_library_schema(PDO $db): void {
     try {
         $db->exec("ALTER TABLE notes ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'notes'");
     } catch (Throwable $e) {}
+    try {
+        $needs_clean = $db->query("
+            SELECT 1 FROM organizers_db
+            WHERE LOWER(title) LIKE '%agricultural university%'
+               OR LOWER(title) LIKE '%bca download%'
+               OR file_url LIKE '%12zB8EIUT2sNVGJiHiSYAgkGX5Nv7dGb-%'
+               OR (doc_category = 'organizer' AND LOWER(title) LIKE '%lecture notes%')
+            LIMIT 1
+        ")->fetchColumn();
+        if ($needs_clean && is_file(__DIR__ . '/beu_auto_importer.php')) {
+            require_once __DIR__ . '/beu_auto_importer.php';
+            if (function_exists('reclassify_existing_library_items')) {
+                reclassify_existing_library_items($db, false);
+            }
+        }
+    } catch (Throwable $e) {}
     @file_put_contents($flag, 'ok');
-    $_SESSION['beu_lib_schema_v5'] = 1;
+    $_SESSION['beu_lib_schema_v6'] = 1;
 }
 ?>

@@ -267,17 +267,17 @@ function classify_beu_resource(
         }
     }
 
-    // 2. Detect Semester (1..8) — Prefer Official Subject Map for specific core subjects unless explicit 1-8 range or Xth sem!
+    // 2. Detect Semester (1..8) — Honor explicit "Nth sem" in title first (since 1st-year common subjects swap Sem 1/2), else Official Map / subject code!
     $sem = ($default_sem >= 1 && $default_sem <= 8) ? $default_sem : 0;
     if ($sem === 0) {
         if (preg_match('/\b1\s*(?:st)?\s*(?:to|[-–\s])\s*8\s*(?:th)?\s*sem|\ball\s*sem/i', $haystack)) {
             $sem = 1;
-        } elseif ($official) {
-            $sem = (int)$official['sem'];
         } elseif (preg_match('/\b([1-8])\s*(?:st|nd|rd|th)?\s*sem(?:ester)?\b/i', $haystack, $sm)) {
             $sem = (int)$sm[1];
         } elseif (preg_match('/\bsem(?:ester)?\s*[-_:#]?\s*([1-8])\b/i', $haystack, $sm)) {
             $sem = (int)$sm[1];
+        } elseif ($official) {
+            $sem = (int)$official['sem'];
         } elseif (preg_match('/\b(?:10[0-6]|110|119|15[1-9]|16[0-3])([1-8])\d{2}\b/', $haystack, $sm)) {
             $sem = (int)$sm[1];
         }
@@ -1106,15 +1106,21 @@ function reclassify_existing_library_items(PDO $db, bool $resolve_drive_names = 
         }
         $seen_org_urls[$u] = true;
 
-        if (beu_is_non_btech_junk($o['title'] . ' ' . $o['subject'])) {
+        if (beu_is_non_btech_junk($o['title'] . ' ' . $o['subject']) || strpos($u, '12zB8EIUT2sNVGJiHiSYAgkGX5Nv7dGb-') !== false) {
             $del_org->execute([$o['id']]);
             $removed_dups++;
             continue;
         }
 
-        $src_title = beu_strip_seo_noise($o['title']);
+        $orig_title_raw = (string)$o['title'];
+        $src_title = beu_strip_seo_noise($orig_title_raw);
         // Do NOT feed old possibly-wrong branch/semester back into classifier!
         $cats_hint = isset($curated_by_url[$u]) ? ($curated_by_url[$u]['cats'] ?? '') : '';
+        $is_explicit_pyq = (bool)preg_match('/(?:—|\-)\s*PYQ(?:\s*Paper)?\s*$/i', $orig_title_raw)
+            || (($o['doc_category'] ?? '') === 'pyq' && !preg_match('/\b(notes?|syllabus|organizer|solved|solutions?|books?)\b/i', $src_title));
+        if ($is_explicit_pyq && stripos($cats_hint, 'PYQ') === false) {
+            $cats_hint = trim($cats_hint . ' PYQ');
+        }
         // Resolve real Google Drive filename whenever title is missing, noisy, or generic multi-file post name!
         $looks_generic_batch = preg_match('/(?:Notes PDF|Question paper solution|Question Papers|Civil Engineering 8th Sem)/i', $src_title);
         if ($resolve_drive_names && (beu_needs_title_cleanup($src_title) || $looks_generic_batch) && $drive_lookups < 45) {

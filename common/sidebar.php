@@ -20,22 +20,17 @@
         </button>
     </div>
 
-    <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+    <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1.5">
         <?php
         $nav_links = [
             ['href' => 'index.php', 'icon' => 'fa-home', 'color' => 'text-cyan-400', 'label' => 'Home'],
-            ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'color' => 'text-emerald-400', 'label' => 'Offline Vault (Encrypted)'],
-            ['href' => 'planner.php', 'icon' => 'fa-stopwatch', 'color' => 'text-sky-400', 'label' => 'Study Planner & Pomodoro'],
-            ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'color' => 'text-violet-400', 'label' => 'BEU Syllabus (All Regulations)'],
-            ['href' => 'organizers.php', 'icon' => 'fa-file-invoice', 'color' => 'text-amber-400', 'label' => 'PYQs & Organizers'],
-            ['href' => 'notes.php', 'icon' => 'fa-sticky-note', 'color' => 'text-pink-400', 'label' => 'Handwritten Notes & Books'],
-            ['href' => 'chat.php', 'icon' => 'fa-comments', 'color' => 'text-emerald-400', 'label' => 'BEU Connect Chat'],
-            ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'color' => 'text-indigo-400', 'label' => 'Video Courses & Batches'],
-            ['href' => 'mycourses.php', 'icon' => 'fa-play-circle', 'color' => 'text-cyan-400', 'label' => 'My Enrolled Courses'],
+            ['href' => 'chat.php', 'icon' => 'fa-comments', 'color' => 'text-emerald-400', 'label' => 'BEU Connect (Chat)'],
+            ['href' => 'organizers.php', 'icon' => 'fa-book-open', 'color' => 'text-amber-400', 'label' => 'Library (PYQ · Notes · Syllabus)'],
+            ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'color' => 'text-indigo-400', 'label' => 'Courses & My Batches'],
+            ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'color' => 'text-teal-400', 'label' => 'Offline Encrypted Vault'],
             ['href' => 'results.php', 'icon' => 'fa-calculator', 'color' => 'text-yellow-400', 'label' => 'Results & CGPA Tools'],
             ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices & Calendar'],
             ['href' => 'profile.php', 'icon' => 'fa-user-cog', 'color' => 'text-sky-400', 'label' => 'Profile & Privacy'],
-            ['href' => 'help.php', 'icon' => 'fa-headset', 'color' => 'text-teal-400', 'label' => 'Help & Support'],
         ];
         foreach ($nav_links as $nl):
             $is_cur = ($current_script ?? '') === $nl['href'];
@@ -46,24 +41,10 @@
             </a>
         <?php endforeach; ?>
 
-        <?php
-        $tg_sb = trim($settings['telegram_url'] ?? '') ?: 'https://t.me/beubihar';
-        $wa_sb = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/';
-        ?>
-        <div class="pt-3 mt-3 border-t border-white/10 space-y-2">
-            <div class="grid grid-cols-2 gap-2 px-1">
-                <a href="<?php echo htmlspecialchars($tg_sb); ?>" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 text-[11px] font-extrabold hover:bg-sky-500/30 transition">
-                    <i class="fab fa-telegram-plane"></i><span>Telegram</span>
-                </a>
-                <a href="<?php echo htmlspecialchars($wa_sb); ?>" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[11px] font-extrabold hover:bg-emerald-500/30 transition">
-                    <i class="fab fa-whatsapp"></i><span>WhatsApp</span>
-                </a>
-            </div>
-            <div class="flex items-center justify-between px-3 text-[10px] font-semibold text-slate-400">
-                <a href="privacy.php" class="hover:text-cyan-300">Privacy</a>
-                <a href="terms.php" class="hover:text-cyan-300">Terms</a>
-                <a href="login.php?logout=1" class="text-red-400 font-extrabold hover:underline">Sign Out</a>
-            </div>
+        <div class="pt-3 mt-3 border-t border-white/10 flex items-center justify-between px-3 text-[11px] font-semibold text-slate-400">
+            <a href="help.php" class="hover:text-cyan-300">Help</a>
+            <a href="privacy.php" class="hover:text-cyan-300">Privacy</a>
+            <a href="login.php?logout=1" class="text-red-400 font-extrabold hover:underline">Sign Out</a>
         </div>
     </div>
 

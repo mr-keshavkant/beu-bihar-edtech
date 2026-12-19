@@ -401,12 +401,22 @@ if ($drive_url !== '') {
                 try {
                     const page = await pdfDoc.getPage(pNum);
                     const vp = page.getViewport({ scale: currentScale });
+                    const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+                    const wCss = Math.floor(vp.width);
+                    const hCss = Math.floor(vp.height);
                     const canvas = box.querySelector('canvas');
-                    canvas.height = vp.height;
-                    canvas.width = vp.width;
-                    box.style.width = vp.width + 'px';
-                    box.style.minHeight = vp.height + 'px';
-                    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                    canvas.width = Math.floor(vp.width * dpr);
+                    canvas.height = Math.floor(vp.height * dpr);
+                    canvas.style.width = wCss + 'px';
+                    canvas.style.height = hCss + 'px';
+                    box.style.width = wCss + 'px';
+                    box.style.minHeight = hCss + 'px';
+                    const ctx = canvas.getContext('2d', { alpha: false });
+                    await page.render({
+                        canvasContext: ctx,
+                        viewport: vp,
+                        transform: [dpr, 0, 0, dpr, 0, 0]
+                    }).promise;
                     renderedPages.add(pNum);
                 } catch (e) {}
                 renderingPages.delete(pNum);
@@ -422,13 +432,15 @@ if ($drive_url !== '') {
 
                 const p1 = await pdfDoc.getPage(1);
                 const vp1 = p1.getViewport({ scale: currentScale });
+                const p1W = Math.floor(vp1.width);
+                const p1H = Math.floor(vp1.height);
 
                 for (let n = 1; n <= pdfDoc.numPages; n++) {
                     const box = document.createElement('div');
                     box.className = 'pdf-page-box shrink-0';
                     box.dataset.pageNum = String(n);
-                    box.style.width = Math.round(vp1.width) + 'px';
-                    box.style.minHeight = Math.round(vp1.height) + 'px';
+                    box.style.width = p1W + 'px';
+                    box.style.minHeight = p1H + 'px';
 
                     const canvas = document.createElement('canvas');
                     canvas.className = 'block max-w-full h-auto';
@@ -476,13 +488,20 @@ if ($drive_url !== '') {
                 await buildLazyPages();
             }
 
+            function b64ToUint8(b64) {
+                const bin = atob(b64);
+                const arr = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+                return arr;
+            }
+
             async function initPdfReader() {
                 if (!window.pdfjsLib) {
                     loadingOverlay.innerHTML = '<p class="text-xs text-rose-400 font-bold">PDF engine failed to load. Check internet connection.</p>';
                     return;
                 }
                 let srcUrl = pdfStreamUrl;
-                // Instant <100ms load from local AES-256 Encrypted Vault if already saved!
+                let fromVault = false;
                 if (window.BeuVault && PDF_VAULT_ID && window.BeuVault.isSupported()) {
                     try {
                         if (await window.BeuVault.hasItem(PDF_VAULT_ID, PDF_VAULT_UID)) {
@@ -490,12 +509,48 @@ if ($drive_url !== '') {
                             const dec = await window.BeuVault.openDecryptedBlobUrl(PDF_VAULT_ID, PDF_VAULT_UID);
                             activeVaultRevoke = dec.revoke;
                             srcUrl = dec.url;
+                            fromVault = true;
                         }
                     } catch (e) {}
                 }
 
                 try {
-                    const pdf = await pdfjsLib.getDocument({ url: srcUrl, withCredentials: true }).promise;
+                    let docOpts = { url: srcUrl, withCredentials: true };
+                    // If streaming via pdf_stream.php, probe size first so huge 5-50MB PDFs stream via <=1.2MB Range chunks!
+                    if (!fromVault && srcUrl.indexOf('pdf_stream.php') !== -1) {
+                        const sep = srcUrl.indexOf('?') !== -1 ? '&' : '?';
+                        const metaResp = await fetch(srcUrl + sep + 'meta=1', { credentials: 'same-origin' });
+                        const meta = await metaResp.json();
+                        if (!meta || !meta.ok) {
+                            throw new Error((meta && meta.message) || 'PDF could not be loaded or is missing.');
+                        }
+                        const totalLen = Number(meta.length || 0);
+                        if (totalLen > 2400000 && window.pdfjsLib.PDFDataRangeTransport) {
+                            loadStatusTxt.textContent = 'Streaming Large PDF (' + (totalLen / 1048576).toFixed(1) + ' MB)...';
+                            const initBytes = b64ToUint8(meta.head_b64 || '');
+                            const transport = new pdfjsLib.PDFDataRangeTransport(totalLen, initBytes);
+                            transport.requestDataRange = async function(begin, end) {
+                                const MAX_SLICE = 1200000;
+                                try {
+                                    let pos = begin;
+                                    while (pos < end) {
+                                        const sliceEnd = Math.min(end - 1, pos + MAX_SLICE - 1);
+                                        const cr = await fetch(srcUrl + sep + 'r=' + pos + '-' + sliceEnd, { credentials: 'same-origin' });
+                                        if (!cr.ok) throw new Error('HTTP ' + cr.status);
+                                        const buf = new Uint8Array(await cr.arrayBuffer());
+                                        this.onDataRange(pos, buf);
+                                        pos += buf.byteLength;
+                                        if (buf.byteLength === 0) break;
+                                    }
+                                } catch (re) {
+                                    this.abort();
+                                }
+                            };
+                            docOpts = { length: totalLen, range: transport, rangeChunkSize: 655360, disableStream: true };
+                        }
+                    }
+
+                    const pdf = await pdfjsLib.getDocument(docOpts).promise;
                     pdfDoc = pdf;
                     loadingOverlay.classList.add('hidden');
                     viewport.classList.remove('hidden');
@@ -503,8 +558,13 @@ if ($drive_url !== '') {
                 } catch (err) {
                     loadingOverlay.innerHTML = `
                         <div class="max-w-sm space-y-3">
-                            <p class="text-xs font-bold text-rose-400">Could not stream PDF directly inside reader (${String(err?.message || 'Error')}).</p>
-                            <button onclick="location.reload()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-extrabold uppercase">Retry</button>
+                            <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto text-xl"><i class="fas fa-file-excel"></i></div>
+                            <p class="text-sm font-extrabold text-white">Could Not Open PDF</p>
+                            <p class="text-xs text-slate-400">${String(err?.message || 'The file may be damaged or temporarily unreachable.')}</p>
+                            <div class="flex gap-2 justify-center">
+                                <button onclick="location.reload()" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-extrabold uppercase">Retry</button>
+                                <button onclick="history.back()" class="px-4 py-2 bg-slate-800 text-slate-200 rounded-xl text-xs font-extrabold uppercase">Go Back</button>
+                            </div>
                         </div>`;
                 }
             }
