@@ -87,7 +87,10 @@ if (!$has_access && !$has_any_preview && !$has_free_notes) {
 }
 
 require_once __DIR__ . '/common/header.php';
+$vault_uid = intval($user_id ?? 0);
+$vault_watermark = htmlspecialchars(($user_name ?? 'Student') . ' • #' . $vault_uid, ENT_QUOTES, 'UTF-8');
 ?>
+<script src="assets/beu_vault.js?v=1"></script>
 
 <div id="classroom_container" class="w-full max-w-6xl mx-auto px-3 sm:px-5 pt-4 pb-24 min-w-0">
     <!-- Top Back & Course Progress Breadcrumb -->
@@ -122,7 +125,11 @@ require_once __DIR__ . '/common/header.php';
             <div id="html5_player_wrap" class="hidden"><video id="custom_player"></video><button id="center_play_btn"></button><div id="player_settings_overlay"></div><div id="player_controls"><input id="timeline_slider"><button id="play_pause_btn"></button><span id="time_display"></span><button id="open_settings_btn"></button><span id="speed_badge"></span><button id="volume_btn"></button><button id="fullscreen_btn"></button><button id="close_settings_btn"></button></div></div>
             <div id="smart_iframe_container" class="hidden"><iframe id="smart_iframe_player"></iframe></div>
         <?php else: ?>
-        <div id="player_box" class="relative w-full aspect-[16/9] group bg-black overflow-hidden select-none">
+        <div id="player_box" class="relative w-full aspect-[16/9] group bg-black overflow-hidden select-none" oncontextmenu="return false">
+            <!-- Subtle Anti-Piracy Floating Student Watermark -->
+            <div class="pointer-events-none absolute top-3 right-3 z-30 px-2.5 py-0.5 rounded-full bg-black/45 border border-white/10 text-[9px] font-mono text-white/45 select-none">
+                <?php echo $vault_watermark; ?>
+            </div>
             <!-- Smart Embed Player (Google Drive / YouTube) -->
             <div id="smart_iframe_container" class="w-full h-full <?php echo $first_video_src['mode'] === 'iframe' ? '' : 'hidden'; ?>">
                 <iframe id="smart_iframe_player" class="w-full h-full border-0"
@@ -179,8 +186,10 @@ require_once __DIR__ . '/common/header.php';
             <div id="player_controls" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-3 flex flex-col space-y-2 opacity-100 transition-opacity duration-300">
                 <input type="range" id="timeline_slider" min="0" max="100" value="0" class="w-full h-1 bg-white/30 accent-[#0284C7] cursor-pointer">
                 <div class="flex items-center justify-between text-white text-xs px-1">
-                    <div class="flex items-center space-x-3">
+                    <div class="flex items-center space-x-2.5 sm:space-x-3">
+                        <button id="seek_back_btn" type="button" title="-10s" class="focus:outline-none text-xs px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20">-10s</button>
                         <button id="play_pause_btn" type="button" class="focus:outline-none text-sm"><i class="fas fa-play"></i></button>
+                        <button id="seek_fwd_btn" type="button" title="+10s" class="focus:outline-none text-xs px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20">+10s</button>
                         <span class="font-mono text-[10px]" id="time_display">00:00 / 00:00</span>
                     </div>
                     <div class="flex items-center space-x-3.5">
@@ -204,16 +213,33 @@ require_once __DIR__ . '/common/header.php';
                 </h1>
                 <p class="text-[11px] text-cyan-300 font-bold uppercase tracking-wider mt-0.5 truncate"><?php echo htmlspecialchars($course['title']); ?></p>
             </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
+            <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
                 <span id="resume_status_badge" class="hidden glass-pill text-indigo-300 text-[10px] font-black uppercase px-2.5 py-1 rounded-full">
                     <i class="fas fa-history mr-0.5"></i> Resumed
                 </span>
+                <?php if ($first_video_id > 0): ?>
+                    <button type="button" id="vault_save_btn" onclick="saveCurrentVideoToVault()" class="px-3 py-1.5 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 rounded-xl text-[10px] font-black uppercase tracking-wider transition <?php echo $first_video_src['mode'] === 'iframe' ? 'hidden' : ''; ?>">
+                        <i class="fas fa-shield-alt mr-1"></i> Save Offline
+                    </button>
+                    <button type="button" onclick="toggleQuickNotesBox()" class="px-3 py-1.5 glass-pill text-amber-300 rounded-xl text-[10px] font-black uppercase tracking-wider transition">
+                        <i class="fas fa-pen mr-1"></i> Timestamp Notes
+                    </button>
+                <?php endif; ?>
                 <?php if ($user_id > 0 && $first_video_id > 0): ?>
                     <button type="button" id="mark_complete_btn" onclick="markCurrentLessonComplete()" class="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 rounded-xl text-[10px] font-black uppercase tracking-wider transition">
                         <i class="fas fa-check-circle mr-1"></i> Mark Done
                     </button>
                 <?php endif; ?>
             </div>
+        </div>
+
+        <!-- Timestamped Personal Lecture Notes Drawer -->
+        <div id="ts_notes_box" class="hidden px-4 pb-4 pt-2 border-t border-white/10 space-y-2.5 bg-white/5">
+            <form onsubmit="addTimestampNote(event)" class="flex gap-2">
+                <input id="ts_note_inp" type="text" required placeholder="Add timestamp note at current time (e.g. Important BEU derivation)..." class="flex-1 glass-input rounded-xl px-3 py-2 text-xs">
+                <button type="submit" class="btn-glow px-3.5 rounded-xl text-[10px] font-black uppercase shrink-0">Pin Note</button>
+            </form>
+            <div id="ts_notes_list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
         </div>
         </div><!-- end theater card -->
 
@@ -322,8 +348,11 @@ require_once __DIR__ . '/common/header.php';
     let quizCountdownTimer = null;
     let controlsHideTimer = null;
     const courseId = <?php echo $course_id; ?>;
+    const courseTitleStr = <?php echo json_encode($course['title'] ?? 'BEU Course'); ?>;
     const userLoggedIn = <?php echo $user_id > 0 ? 'true' : 'false'; ?>;
+    const vaultUid = <?php echo intval($user_id ?? 0); ?>;
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    let activeVaultRevoke = null;
 
     let activeQuality = 'auto';
     let activePlaybackSpeed = 1.0;
@@ -370,6 +399,24 @@ require_once __DIR__ . '/common/header.php';
         switchClassroomTab('notes');
         if (activeVideoId > 0 && activePlayerMode === 'html5') loadVideoProgress(activeVideoId);
         updateQualityButtons(document.querySelector('.video-select-btn.font-black'));
+        syncVaultButtonState();
+        renderTimestampNotes();
+
+        document.getElementById('seek_back_btn')?.addEventListener('click', () => {
+            if (!isNaN(video.currentTime)) video.currentTime = Math.max(0, video.currentTime - 10);
+        });
+        document.getElementById('seek_fwd_btn')?.addEventListener('click', () => {
+            if (!isNaN(video.duration)) video.currentTime = Math.min(video.duration, video.currentTime + 10);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.target && ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+            if (activePlayerMode !== 'html5') return;
+            if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+            else if (e.key === 'ArrowLeft') { video.currentTime = Math.max(0, video.currentTime - 10); }
+            else if (e.key === 'ArrowRight' && !isNaN(video.duration)) { video.currentTime = Math.min(video.duration, video.currentTime + 10); }
+            else if (e.key.toLowerCase() === 'm') { video.muted = !video.muted; }
+            else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); }
+        });
 
         function togglePlay() {
             if (video.paused) {
@@ -490,14 +537,16 @@ require_once __DIR__ . '/common/header.php';
                     iframeWrap.classList.add('hidden');
                     html5Wrap.classList.remove('hidden');
                     updateQualityButtons(this);
-                    video.src = `video_stream.php?video_id=${videoId}&quality=${activeQuality}`;
-                    video.load();
+                    revokeActiveVaultBlob();
+                    playLessonWithOfflineFallback(videoId);
                     loadVideoProgress(videoId);
                     playPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
                     centerPlayBtn.classList.add('opacity-0', 'scale-75', 'hidden');
                     safePlay(video);
                     startProgressSaving();
                 }
+                syncVaultButtonState();
+                renderTimestampNotes();
                 switchClassroomTab(activeTab);
             });
         });
@@ -822,6 +871,147 @@ require_once __DIR__ . '/common/header.php';
                 switchClassroomTab('forum');
             } else showToast(data.message, 'error');
         });
+    }
+</script>
+
+<script>
+    function revokeActiveVaultBlob() {
+        if (typeof activeVaultRevoke === 'function') {
+            activeVaultRevoke();
+            activeVaultRevoke = null;
+        }
+    }
+    window.addEventListener('pagehide', revokeActiveVaultBlob);
+
+    async function playLessonWithOfflineFallback(videoId) {
+        const video = document.getElementById('custom_player');
+        if (!video) return;
+        const vidKey = 'vid_' + videoId;
+        if (window.BeuVault && window.BeuVault.isSupported()) {
+            try {
+                const exists = await window.BeuVault.hasItem(vidKey, vaultUid);
+                if (exists && !navigator.onLine) {
+                    const dec = await window.BeuVault.openDecryptedBlobUrl(vidKey, vaultUid);
+                    activeVaultRevoke = dec.revoke;
+                    video.src = dec.url;
+                    video.load();
+                    if (window.showToast) showToast('Playing from Encrypted Offline Vault');
+                    return;
+                }
+            } catch (e) {}
+        }
+        video.src = `video_stream.php?video_id=${videoId}&quality=${activeQuality}`;
+        video.load();
+    }
+
+    async function syncVaultButtonState() {
+        const btn = document.getElementById('vault_save_btn');
+        if (!btn) return;
+        if (activePlayerMode !== 'html5' || activeVideoId <= 0) {
+            btn.classList.add('hidden');
+            return;
+        }
+        btn.classList.remove('hidden');
+        if (window.BeuVault && await window.BeuVault.hasItem('vid_' + activeVideoId, vaultUid)) {
+            btn.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Saved Offline';
+            btn.className = 'px-3 py-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 rounded-xl text-[10px] font-black uppercase tracking-wider transition';
+        } else {
+            btn.innerHTML = '<i class="fas fa-shield-alt mr-1"></i> Save Offline';
+            btn.className = 'px-3 py-1.5 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 rounded-xl text-[10px] font-black uppercase tracking-wider transition';
+        }
+    }
+
+    async function saveCurrentVideoToVault() {
+        const btn = document.getElementById('vault_save_btn');
+        if (!btn || !window.BeuVault || !window.BeuVault.isSupported()) {
+            if (window.showToast) showToast('Encrypted Offline Vault requires HTTPS.', 'error');
+            return;
+        }
+        if (activePlayerMode !== 'html5' || activeVideoId <= 0) return;
+        const vidKey = 'vid_' + activeVideoId;
+        if (await window.BeuVault.hasItem(vidKey, vaultUid)) {
+            window.location.href = 'vault.php';
+            return;
+        }
+        btn.disabled = true;
+        try {
+            const titleText = document.getElementById('active_video_title')?.textContent?.trim() || ('Lecture #' + activeVideoId);
+            await window.BeuVault.saveEncryptedItem({
+                id: vidKey,
+                ownerId: vaultUid,
+                kind: 'video',
+                courseId: courseId,
+                videoId: activeVideoId,
+                title: titleText,
+                subtitle: courseTitleStr,
+                url: `video_stream.php?video_id=${activeVideoId}&quality=${activeQuality}`
+            }, (pct) => {
+                btn.innerHTML = `<i class="fas fa-circle-notch animate-spin mr-1"></i> Encrypting ${pct}%`;
+            });
+            if (window.showToast) showToast('Saved inside Encrypted In-App Vault!');
+        } catch (e) {
+            if (window.showToast) showToast(e.message || 'Offline save failed', 'error');
+        }
+        btn.disabled = false;
+        syncVaultButtonState();
+    }
+
+    function toggleQuickNotesBox() {
+        document.getElementById('ts_notes_box')?.classList.toggle('hidden');
+        renderTimestampNotes();
+    }
+    function getTsNotesKey() {
+        return 'beu_ts_notes_u' + vaultUid + '_v' + activeVideoId;
+    }
+    function renderTimestampNotes() {
+        const listEl = document.getElementById('ts_notes_list');
+        if (!listEl) return;
+        let items = [];
+        try { items = JSON.parse(localStorage.getItem(getTsNotesKey()) || '[]'); } catch {}
+        if (!items.length) {
+            listEl.innerHTML = '<p class="text-[11px] text-slate-400">No pinned notes for this lecture yet.</p>';
+            return;
+        }
+        listEl.innerHTML = items.map((it, idx) => {
+            const m = String(Math.floor((it.t || 0) / 60)).padStart(2, '0');
+            const s = String(Math.floor((it.t || 0) % 60)).padStart(2, '0');
+            return `
+                <div class="glass-panel rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <button type="button" onclick="seekToTs(${Number(it.t || 0)})" class="flex items-center gap-2 text-left min-w-0 flex-1">
+                        <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px] font-black shrink-0">${m}:${s}</span>
+                        <span class="text-white truncate">${escapeHtml(it.txt)}</span>
+                    </button>
+                    <button type="button" onclick="deleteTsNote(${idx})" class="text-rose-400 text-xs px-1"><i class="fas fa-times"></i></button>
+                </div>`;
+        }).join('');
+    }
+    function addTimestampNote(e) {
+        e.preventDefault();
+        const inp = document.getElementById('ts_note_inp');
+        const txt = (inp?.value || '').trim();
+        if (!txt) return;
+        const vid = document.getElementById('custom_player');
+        const t = vid && !isNaN(vid.currentTime) ? Math.floor(vid.currentTime) : 0;
+        let items = [];
+        try { items = JSON.parse(localStorage.getItem(getTsNotesKey()) || '[]'); } catch {}
+        items.unshift({ t, txt });
+        localStorage.setItem(getTsNotesKey(), JSON.stringify(items.slice(0, 40)));
+        inp.value = '';
+        renderTimestampNotes();
+    }
+    function seekToTs(sec) {
+        const vid = document.getElementById('custom_player');
+        if (vid && activePlayerMode === 'html5') {
+            vid.currentTime = sec;
+            vid.play().catch(() => {});
+        }
+    }
+    function deleteTsNote(idx) {
+        let items = [];
+        try { items = JSON.parse(localStorage.getItem(getTsNotesKey()) || '[]'); } catch {}
+        items.splice(idx, 1);
+        localStorage.setItem(getTsNotesKey(), JSON.stringify(items));
+        renderTimestampNotes();
     }
 </script>
 

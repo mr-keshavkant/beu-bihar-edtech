@@ -1503,6 +1503,8 @@ async function refreshBeuLiveHub(force) {
       library: '/organizers.php',
       notes: '/notes.php',
       chat: '/chat.php',
+      vault: '/vault.php',
+      planner: '/planner.php',
       results: '/results.php',
       notices: '/notices.php',
       app: '/index.php'

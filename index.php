@@ -183,8 +183,34 @@ try {
         </div>
     </div>
 
-    <!-- Clean Campus Tools Bar (Chat, Results/CGPA, Live Notices/Holidays) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <!-- Clean Campus Tools Bar (Vault, Planner, Chat, Results/CGPA, Notices) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <a href="vault.php" class="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-2 hover:border-emerald-400/50 transition">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 text-white keep-white flex items-center justify-center shrink-0">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white">Offline Encrypted Vault</h3>
+                    <p id="home_vault_sub" class="text-[10px] text-slate-400 truncate">In-App AES-256 Videos &amp; PDFs</p>
+                </div>
+            </div>
+            <span id="home_vault_badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-black shrink-0">Offline Ready</span>
+        </a>
+
+        <a href="planner.php" class="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-2 hover:border-indigo-400/50 transition">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white keep-white flex items-center justify-center shrink-0">
+                    <i class="fas fa-stopwatch"></i>
+                </div>
+                <div class="min-w-0">
+                    <h3 class="text-xs font-extrabold text-white">Study Planner &amp; Pomodoro</h3>
+                    <p class="text-[10px] text-slate-400 truncate">Focus Clock + Subject Mastery</p>
+                </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 text-[9px] font-black shrink-0">25m Focus</span>
+        </a>
+
         <a href="chat.php" class="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-2 hover:border-cyan-400/45 transition">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white keep-white flex items-center justify-center shrink-0">
@@ -219,7 +245,31 @@ try {
                 <p class="text-[10px] text-slate-400 truncate">Live 2026 Exam Calendar</p>
             </div>
         </a>
+
+        <a href="mycourses.php" class="glass-panel rounded-2xl p-3.5 flex items-center gap-3 hover:border-sky-400/45 transition">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center shrink-0">
+                <i class="fas fa-play-circle"></i>
+            </div>
+            <div class="min-w-0">
+                <h3 class="text-xs font-extrabold text-white">My Enrolled Batches</h3>
+                <p class="text-[10px] text-slate-400 truncate"><?php echo count($enrolled_ids); ?> Active Course(s)</p>
+            </div>
+        </a>
     </div>
+    <script src="assets/beu_vault.js?v=1"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (window.BeuVault && window.BeuVault.isSupported()) {
+            try {
+                const st = await window.BeuVault.getVaultStats(<?php echo intval($user_id ?? 0); ?>);
+                const b = document.getElementById('home_vault_badge');
+                const s = document.getElementById('home_vault_sub');
+                if (b && st.count > 0) b.textContent = st.count + ' Saved (' + st.vault_mb + ' MB)';
+                if (s && st.count > 0) s.textContent = st.videos + ' Videos • ' + st.pdfs + ' PDFs Offline';
+            } catch (e) {}
+        }
+    });
+    </script>
 
     <!-- Curated Video Batches (Only Real Video Courses) -->
     <?php if (!empty($featured_courses)): ?>

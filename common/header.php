@@ -84,7 +84,7 @@ $csrf_meta = csrf_token();
         if ('caches' in window) {
             caches.keys().then(function(keys) {
                 keys.forEach(function(k) {
-                    if (k !== 'beubihar-v3') caches.delete(k);
+                    if (k !== 'beubihar-v5') caches.delete(k);
                 });
             }).catch(function(){});
         }
@@ -428,6 +428,14 @@ $csrf_meta = csrf_token();
             </div>
             <?php endif; ?>
 
+            <button onclick="openCommandSearch()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Quick Search (Ctrl+K)">
+                <i class="fas fa-search text-xs"></i>
+            </button>
+
+            <a href="vault.php" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-emerald-300 hover:text-emerald-200 transition" title="Offline Encrypted Vault">
+                <i class="fas fa-shield-alt text-xs"></i>
+            </a>
+
             <button onclick="toggleDarkMode()" class="w-8 h-8 rounded-xl glass-pill flex items-center justify-center text-slate-300 hover:text-cyan-300 transition" title="Toggle Glass Theme">
                 <i class="fas fa-adjust text-xs"></i>
             </button>
@@ -439,6 +447,44 @@ $csrf_meta = csrf_token();
     </header>
 
 <?php require_once __DIR__ . '/sidebar.php'; ?>
+
+<?php if (!empty(trim((string)($settings['app_announcement'] ?? '')))): ?>
+<div class="bg-gradient-to-r from-cyan-600/25 via-indigo-600/25 to-violet-600/25 border-b border-cyan-400/20 px-3 py-1.5 text-center text-[11px] font-bold text-cyan-200">
+    <i class="fas fa-bullhorn mr-1 text-cyan-300"></i> <?php echo htmlspecialchars($settings['app_announcement']); ?>
+</div>
+<?php endif; ?>
+
+<!-- Global Quick Command Search Modal (Ctrl+K) -->
+<div id="beu_cmd_modal" class="hidden fixed inset-0 z-[75] bg-slate-950/75 backdrop-blur-md flex items-start justify-center pt-16 px-4" onclick="if(event.target===this) closeCommandSearch()">
+    <div class="glass-panel-strong rounded-3xl max-w-lg w-full p-4 sm:p-5 space-y-3 shadow-2xl">
+        <form action="organizers.php" method="GET" class="flex gap-2">
+            <input type="hidden" name="doc_type" value="all">
+            <input id="cmd_search_inp" name="q" type="search" placeholder="Search PYQs, Notes, Subject or tap a tool below..." class="flex-1 glass-input rounded-xl px-3.5 py-2.5 text-xs font-bold">
+            <button type="submit" class="btn-glow px-4 rounded-xl text-xs font-extrabold uppercase">Go</button>
+        </form>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-bold">
+            <a href="vault.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-emerald-300"><i class="fas fa-shield-alt"></i> Offline Vault</a>
+            <a href="planner.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-indigo-300"><i class="fas fa-stopwatch"></i> Study Planner</a>
+            <a href="syllabus.php?mode=official_pdfs" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-violet-300"><i class="fas fa-book-open"></i> 34 Syllabus</a>
+            <a href="organizers.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-amber-300"><i class="fas fa-file-invoice"></i> PYQs / Org</a>
+            <a href="chat.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-cyan-300"><i class="fas fa-comments"></i> BEU Chat</a>
+            <a href="results.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-yellow-300"><i class="fas fa-calculator"></i> CGPA Tools</a>
+        </div>
+    </div>
+</div>
+<script>
+function openCommandSearch() {
+    const m = document.getElementById('beu_cmd_modal');
+    if (m) { m.classList.remove('hidden'); setTimeout(() => document.getElementById('cmd_search_inp')?.focus(), 40); }
+}
+function closeCommandSearch() {
+    document.getElementById('beu_cmd_modal')?.classList.add('hidden');
+}
+document.addEventListener('keydown', function(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCommandSearch(); }
+    if (e.key === 'Escape') closeCommandSearch();
+});
+</script>
 <?php if (!empty($user_id) && !is_admin_logged_in() && ($user_branch_hdr === '' || $user_sem_hdr <= 0) && ($current_script ?? '') !== 'profile.php'): ?>
 <div id="beu_onboarding_modal" class="fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-panel-strong rounded-3xl max-w-sm w-full p-5 sm:p-6 space-y-4 shadow-2xl">

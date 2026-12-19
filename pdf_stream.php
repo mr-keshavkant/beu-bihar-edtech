@@ -7,7 +7,37 @@ if ($user_id <= 0 && !is_admin_logged_in()) {
     http_response_code(401);
     die("Unauthorized: Please sign in.");
 }
+if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
 $note_id = intval($_GET['note_id'] ?? 0);
+$drive_id = trim((string)($_GET['drive_id'] ?? ''));
+
+if ($drive_id !== '' && preg_match('/^[a-zA-Z0-9_-]{12,80}$/', $drive_id)) {
+    $resolved_url = 'https://drive.google.com/uc?export=download&id=' . $drive_id;
+    if (ob_get_level()) ob_end_clean();
+    header("Content-Type: application/pdf");
+    header("Content-Disposition: inline; filename=\"beu-study.pdf\"");
+    header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
+    header("Pragma: no-cache");
+    header("X-Content-Type-Options: nosniff");
+    header("X-Frame-Options: SAMEORIGIN");
+
+    $ch = curl_init($resolved_url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+    $output = curl_exec($ch);
+    $ctype = strtolower((string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
+    curl_close($ch);
+    if (!$output || strpos($ctype, 'text/html') !== false) {
+        http_response_code(502);
+        die("Drive file is too large or requires browser confirmation.");
+    }
+    echo $output;
+    exit;
+}
 
 if ($note_id <= 0) {
     http_response_code(400);
@@ -56,6 +86,10 @@ try {
 
         header("Content-Type: application/pdf");
         header("Content-Disposition: inline; filename=\"document.pdf\"");
+        header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
+        header("Pragma: no-cache");
+        header("X-Content-Type-Options: nosniff");
+        header("X-Frame-Options: SAMEORIGIN");
 
         $ch = curl_init($resolved_url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -85,6 +119,10 @@ try {
     header("Content-Type: application/pdf");
     header("Content-Length: " . filesize($file_path));
     header("Content-Disposition: inline; filename=\"" . basename($file_path) . "\"");
+    header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
+    header("Pragma: no-cache");
+    header("X-Content-Type-Options: nosniff");
+    header("X-Frame-Options: SAMEORIGIN");
 
     readfile($file_path);
     exit;

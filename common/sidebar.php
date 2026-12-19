@@ -24,11 +24,14 @@
         <?php
         $nav_links = [
             ['href' => 'index.php', 'icon' => 'fa-home', 'color' => 'text-cyan-400', 'label' => 'Home'],
+            ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'color' => 'text-emerald-400', 'label' => 'Offline Vault (Encrypted)'],
+            ['href' => 'planner.php', 'icon' => 'fa-stopwatch', 'color' => 'text-sky-400', 'label' => 'Study Planner & Pomodoro'],
             ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'color' => 'text-violet-400', 'label' => 'BEU Syllabus (All Regulations)'],
             ['href' => 'organizers.php', 'icon' => 'fa-file-invoice', 'color' => 'text-amber-400', 'label' => 'PYQs & Organizers'],
             ['href' => 'notes.php', 'icon' => 'fa-sticky-note', 'color' => 'text-pink-400', 'label' => 'Handwritten Notes & Books'],
             ['href' => 'chat.php', 'icon' => 'fa-comments', 'color' => 'text-emerald-400', 'label' => 'BEU Connect Chat'],
             ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'color' => 'text-indigo-400', 'label' => 'Video Courses & Batches'],
+            ['href' => 'mycourses.php', 'icon' => 'fa-play-circle', 'color' => 'text-cyan-400', 'label' => 'My Enrolled Courses'],
             ['href' => 'results.php', 'icon' => 'fa-calculator', 'color' => 'text-yellow-400', 'label' => 'Results & CGPA Tools'],
             ['href' => 'notices.php', 'icon' => 'fa-bullhorn', 'color' => 'text-rose-400', 'label' => 'BEU Notices & Calendar'],
             ['href' => 'profile.php', 'icon' => 'fa-user-cog', 'color' => 'text-sky-400', 'label' => 'Profile & Privacy'],

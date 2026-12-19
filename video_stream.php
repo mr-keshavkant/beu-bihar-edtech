@@ -68,6 +68,11 @@ try {
 
         header("Content-Type: video/mp4");
         header("Accept-Ranges: bytes");
+        header("Content-Disposition: inline");
+        header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
+        header("Pragma: no-cache");
+        header("X-Content-Type-Options: nosniff");
+        header("X-Frame-Options: SAMEORIGIN");
 
         $ch = curl_init($resolved_url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, false);
@@ -106,6 +111,11 @@ try {
 
     header("Content-Type: video/mp4");
     header("Accept-Ranges: bytes");
+    header("Content-Disposition: inline");
+    header("Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0");
+    header("Pragma: no-cache");
+    header("X-Content-Type-Options: nosniff");
+    header("X-Frame-Options: SAMEORIGIN");
 
     if (isset($_SERVER['HTTP_RANGE']) && preg_match('/bytes=(\d*)-(\d*)/i', $_SERVER['HTTP_RANGE'], $m)) {
         $req_start = $m[1] !== '' ? intval($m[1]) : 0;
