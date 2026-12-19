@@ -22,6 +22,65 @@ function get_beu_branches(): array {
     ];
 }
 
+/**
+ * Full 22-Branch BEU Patna Grid Catalog for 4-Step Branch -> Sem -> Subject -> Detail Drilldown
+ */
+function get_beu_grid_branches(): array {
+    return [
+        'CSE'   => ['name' => 'Computer Science & Engineering', 'short' => 'CSE', 'icon' => 'fa-laptop', 'tile' => 'bg-blue-600', 'color' => 'from-blue-600 to-indigo-600', 'parent' => 'CSE', 'pdf_code' => 'CSE'],
+        'CE'    => ['name' => 'Civil Engineering', 'short' => 'CIVIL', 'icon' => 'fa-city', 'tile' => 'bg-emerald-600', 'color' => 'from-emerald-500 to-green-600', 'parent' => 'CE', 'pdf_code' => 'CE'],
+        'ECE'   => ['name' => 'Electronics & Communication', 'short' => 'ECE', 'icon' => 'fa-microchip', 'tile' => 'bg-purple-600', 'color' => 'from-violet-500 to-purple-600', 'parent' => 'ECE', 'pdf_code' => 'ECE'],
+        'EE'    => ['name' => 'Electrical Engineering', 'short' => 'EE', 'icon' => 'fa-bolt', 'tile' => 'bg-amber-600', 'color' => 'from-amber-500 to-yellow-600', 'parent' => 'EE', 'pdf_code' => 'EE'],
+        'EEE'   => ['name' => 'Electrical & Electronics (EEE)', 'short' => 'EEE', 'icon' => 'fa-plug', 'tile' => 'bg-pink-600', 'color' => 'from-pink-500 to-rose-600', 'parent' => 'EE', 'pdf_code' => 'EEE'],
+        'ME'    => ['name' => 'Mechanical Engineering', 'short' => 'ME', 'icon' => 'fa-robot', 'tile' => 'bg-orange-600', 'color' => 'from-orange-500 to-red-600', 'parent' => 'ME', 'pdf_code' => 'ME'],
+        'IT'    => ['name' => 'Information Technology (IT)', 'short' => 'IT', 'icon' => 'fa-server', 'tile' => 'bg-sky-600', 'color' => 'from-sky-500 to-blue-600', 'parent' => 'CSE', 'pdf_code' => 'IT'],
+        'CHE'   => ['name' => 'Chemical Engineering', 'short' => 'CHEMICAL', 'icon' => 'fa-flask', 'tile' => 'bg-teal-600', 'color' => 'from-teal-500 to-cyan-600', 'parent' => 'ME', 'pdf_code' => 'CHE'],
+        'MIN'   => ['name' => 'Mining Engineering', 'short' => 'MINING', 'icon' => 'fa-hard-hat', 'tile' => 'bg-yellow-700', 'color' => 'from-yellow-600 to-amber-700', 'parent' => 'CE', 'pdf_code' => 'MIN'],
+        'MTE'   => ['name' => 'Mechatronics Engineering', 'short' => 'MECHATRONICS', 'icon' => 'fa-cogs', 'tile' => 'bg-orange-700', 'color' => 'from-orange-600 to-amber-700', 'parent' => 'ME', 'pdf_code' => 'MTE'],
+        'AE'    => ['name' => 'Aeronautical Engineering', 'short' => 'AERO', 'icon' => 'fa-rocket', 'tile' => 'bg-sky-600', 'color' => 'from-sky-500 to-indigo-600', 'parent' => 'ME', 'pdf_code' => 'AE'],
+        'CHLT'  => ['name' => 'Chemical (Leather Tech)', 'short' => 'LEATHER', 'icon' => 'fa-layer-group', 'tile' => 'bg-purple-600', 'color' => 'from-purple-500 to-fuchsia-600', 'parent' => 'ME', 'pdf_code' => 'CHLT'],
+        'FPP'   => ['name' => 'Food Processing & Tech', 'short' => 'FOOD TECH', 'icon' => 'fa-utensils', 'tile' => 'bg-rose-600', 'color' => 'from-rose-500 to-pink-600', 'parent' => 'ME', 'pdf_code' => 'FPP'],
+        'FTS'   => ['name' => 'Fire Technology & Safety', 'short' => 'FIRE SAFETY', 'icon' => 'fa-fire', 'tile' => 'bg-red-600', 'color' => 'from-red-500 to-orange-600', 'parent' => 'CE', 'pdf_code' => 'FTS'],
+        'EIE'   => ['name' => 'Electronics & Instrumentation', 'short' => 'INSTRUMENT', 'icon' => 'fa-tachometer-alt', 'tile' => 'bg-cyan-700', 'color' => 'from-cyan-600 to-teal-700', 'parent' => 'ECE', 'pdf_code' => 'EIE'],
+        'BRE'   => ['name' => 'Biomedical & Robotics', 'short' => 'BIOMEDICAL', 'icon' => 'fa-heartbeat', 'tile' => 'bg-pink-600', 'color' => 'from-pink-600 to-rose-600', 'parent' => 'ECE', 'pdf_code' => 'BRE'],
+        'RA'    => ['name' => 'Robotics & Automation', 'short' => 'ROBOTICS', 'icon' => 'fa-microchip', 'tile' => 'bg-indigo-600', 'color' => 'from-indigo-500 to-blue-700', 'parent' => 'ME', 'pdf_code' => 'RA'],
+        'AI/ML' => ['name' => 'CSE (AI & Machine Learning)', 'short' => 'CSE (AI/ML)', 'icon' => 'fa-brain', 'tile' => 'bg-violet-600', 'color' => 'from-violet-500 to-purple-600', 'parent' => 'AI/ML', 'pdf_code' => 'AIML'],
+        'DS'    => ['name' => 'CSE (Data Science)', 'short' => 'CSE (Data)', 'icon' => 'fa-chart-line', 'tile' => 'bg-blue-600', 'color' => 'from-blue-500 to-cyan-600', 'parent' => 'AI/ML', 'pdf_code' => 'DS'],
+        'IOT'   => ['name' => 'CSE (Internet of Things)', 'short' => 'CSE (IoT)', 'icon' => 'fa-wifi', 'tile' => 'bg-emerald-600', 'color' => 'from-emerald-500 to-teal-600', 'parent' => 'CSE', 'pdf_code' => 'IOT'],
+        'CS'    => ['name' => 'CSE (Cyber Security)', 'short' => 'CSE (Cyber)', 'icon' => 'fa-shield-alt', 'tile' => 'bg-red-600', 'color' => 'from-red-500 to-rose-600', 'parent' => 'CSE', 'pdf_code' => 'CS'],
+        'CECA'  => ['name' => 'Civil (Computer App)', 'short' => 'CIVIL (CA)', 'icon' => 'fa-drafting-compass', 'tile' => 'bg-green-700', 'color' => 'from-green-600 to-emerald-700', 'parent' => 'CE', 'pdf_code' => 'CECA'],
+    ];
+}
+
+function beu_resolve_grid_branch(string $code): string {
+    $c = strtoupper(trim($code));
+    $all = get_beu_grid_branches();
+    if (isset($all[$c])) return $c;
+    if ($c === 'AIML') return 'AI/ML';
+    if ($c === 'CIVIL') return 'CE';
+    if ($c === 'MECH') return 'ME';
+    if ($c === 'FTM') return 'FPP';
+    return 'CSE';
+}
+
+function beu_resource_description(array $row): string {
+    $desc = trim((string)($row['description'] ?? ''));
+    if ($desc !== '') return $desc;
+    $cat = strtolower(trim((string)($row['doc_category'] ?? 'organizer')));
+    $br = trim((string)($row['branch'] ?? 'BEU'));
+    $sem = intval($row['semester'] ?? 1);
+    $subj = trim((string)($row['subject'] ?? 'Engineering'));
+    $yr = trim((string)($row['paper_year'] ?? '2019–2025'));
+    $labels = [
+        'pyq' => "Official BEU / AKU Patna B.Tech Semester-$sem ($br) Previous Year University Exam Question Paper for $subj ($yr). Helpful for exam pattern, important repeated questions & marking weightage.",
+        'organizer' => "Chapter-wise Solved University Organizer & Answer Bank for BEU $br Semester-$sem ($subj). Covers high-frequency end-semester short & long solved answers.",
+        'notes' => "Structured lecture notes & handwritten study material for BEU B.Tech $br Semester-$sem — $subj. Covers complete syllabus units, diagrams & exam derivations.",
+        'book' => "Recommended B.Tech Engineering reference textbook / handbook for $br Semester-$sem ($subj) aligned with Bihar Engineering University syllabus.",
+        'syllabus' => "Official Bihar Engineering University (BEU Patna) B.Tech $br Semester-$sem detailed subject syllabus, credit structure & topic units."
+    ];
+    return $labels[$cat] ?? $labels['organizer'];
+}
+
 function get_beu_syllabus_catalog(): array {
     if (!function_exists('get_beu_extended_curriculum') && file_exists(__DIR__ . '/beu_syllabus_extended.php')) {
         require_once __DIR__ . '/beu_syllabus_extended.php';
@@ -910,18 +969,24 @@ function ensure_real_sample_pdfs(): int {
 
 function ensure_beu_library_schema(PDO $db): void {
     static $checked = false;
-    if ($checked || !empty($_SESSION['beu_lib_schema_v6'])) return;
+    if ($checked || !empty($_SESSION['beu_lib_schema_v7'])) return;
     $checked = true;
-    $flag = sys_get_temp_dir() . '/beu_lib_schema_v6_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
+    $flag = sys_get_temp_dir() . '/beu_lib_schema_v7_' . md5(DB_TYPE . '|' . DB_HOST . '|' . DB_NAME) . '.done';
     if (file_exists($flag)) {
-        $_SESSION['beu_lib_schema_v6'] = 1;
+        $_SESSION['beu_lib_schema_v7'] = 1;
         return;
     }
     try {
         $db->exec("ALTER TABLE organizers_db ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'organizer'");
     } catch (Throwable $e) {}
     try {
+        $db->exec("ALTER TABLE organizers_db ADD COLUMN description TEXT");
+    } catch (Throwable $e) {}
+    try {
         $db->exec("ALTER TABLE notes ADD COLUMN doc_category VARCHAR(32) NOT NULL DEFAULT 'notes'");
+    } catch (Throwable $e) {}
+    try {
+        $db->exec("ALTER TABLE notes ADD COLUMN description TEXT");
     } catch (Throwable $e) {}
     try {
         $needs_clean = $db->query("
@@ -940,6 +1005,6 @@ function ensure_beu_library_schema(PDO $db): void {
         }
     } catch (Throwable $e) {}
     @file_put_contents($flag, 'ok');
-    $_SESSION['beu_lib_schema_v6'] = 1;
+    $_SESSION['beu_lib_schema_v7'] = 1;
 }
 ?>

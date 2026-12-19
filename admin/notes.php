@@ -1,18 +1,24 @@
 <?php
 // /admin/notes.php
 require_once __DIR__ . '/common/header.php';
+require_once __DIR__ . '/../common/beu_data.php';
+
+ensure_beu_library_schema($db);
 
 $success_msg = '';
 $error_msg = '';
 
 // Handle POST operations
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     if (!verify_csrf()) {
         $error_msg = 'Security token expired. Please refresh and try again.';
     } elseif (isset($_POST['action'])) {
         if ($_POST['action'] === 'add_note') {
             $chapter_id = intval($_POST['chapter_id'] ?? 0);
             $title = trim($_POST['title'] ?? '');
+            $doc_category = strtolower(trim($_POST['doc_category'] ?? 'notes'));
+            if (!in_array($doc_category, ['notes', 'book', 'pyq', 'organizer', 'syllabus'], true)) $doc_category = 'notes';
+            $description = trim($_POST['description'] ?? '');
             $upload_type = $_POST['upload_type'] ?? 'file';
             $is_free_preview = isset($_POST['is_free_preview']) ? 1 : 0;
 
@@ -24,8 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error_msg = 'Please enter both Note Title and PDF URL.';
                 } else {
                     try {
-                        $stmt = $db->prepare("INSERT INTO notes (chapter_id, title, filename, pdf_url, is_free_preview) VALUES (?, ?, 'LINKED', ?, ?)");
-                        $stmt->execute([$chapter_id, $title, $pdf_url, $is_free_preview]);
+                        $stmt = $db->prepare("INSERT INTO notes (chapter_id, title, filename, pdf_url, is_free_preview, doc_category, description) VALUES (?, ?, 'LINKED', ?, ?, ?, ?)");
+                        $stmt->execute([$chapter_id, $title, $pdf_url, $is_free_preview, $doc_category, $description]);
                         $success_msg = 'PDF cloud link saved successfully!';
                     } catch (Exception $e) {
                         $error_msg = 'Database error: ' . $e->getMessage();
@@ -51,8 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             : str_replace(['_', '-', '.pdf'], [' ', ' ', ''], pathinfo($orig_name, PATHINFO_FILENAME));
                         $new_filename = 'note_' . time() . '_' . uniqid() . '.pdf';
                         if (move_uploaded_file($files['tmp_name'][$i], $notes_dir . '/' . $new_filename)) {
-                            $db->prepare("INSERT INTO notes (chapter_id, title, filename, is_free_preview) VALUES (?, ?, ?, ?)")
-                                ->execute([$chapter_id, $note_title, $new_filename, $is_free_preview]);
+                            $db->prepare("INSERT INTO notes (chapter_id, title, filename, is_free_preview, doc_category, description) VALUES (?, ?, ?, ?, ?, ?)")
+                                ->execute([$chapter_id, $note_title, $new_filename, $is_free_preview, $doc_category, $description]);
                             $uploaded_count++;
                         }
                     }
@@ -193,6 +199,22 @@ if (!empty($chapters)) {
                                 <input type="text" name="title" placeholder="e.g. Unit 1 Notes (auto-named if multiple)" class="w-full bg-slate-50 border border-slate-200 px-3 py-2.5 text-xs font-bold rounded-xl focus:outline-none focus:border-[#0284C7]">
                             </div>
 
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Category</label>
+                                <select name="doc_category" class="w-full bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-bold rounded-xl">
+                                    <option value="notes">Handwritten Notes</option>
+                                    <option value="book">Reference Book</option>
+                                    <option value="pyq">PYQ Paper</option>
+                                    <option value="organizer">Solved Organizer</option>
+                                    <option value="syllabus">Syllabus PDF</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Topic Description</label>
+                                <textarea name="description" rows="2" placeholder="Unit summary, covered concepts..." class="w-full bg-slate-50 border border-slate-200 px-3 py-2 text-xs rounded-xl"></textarea>
+                            </div>
+
                             <!-- Upload Type Selector -->
                             <div>
                                 <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Resource Source Type</label>
@@ -252,8 +274,11 @@ if (!empty($chapters)) {
                                         </div>
                                         <div>
                                             <h4 class="font-bold text-xs text-slate-800 leading-snug"><?php echo htmlspecialchars($n['title']); ?></h4>
+                                            <?php if (!empty($n['description'])): ?>
+                                                <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-2"><?php echo htmlspecialchars($n['description']); ?></p>
+                                            <?php endif; ?>
                                             <p class="text-[9px] uppercase tracking-wider text-slate-400 mt-1 font-bold">
-                                                Chapter: <?php echo htmlspecialchars($n['chapter_title']); ?> 
+                                                <?php echo strtoupper(htmlspecialchars($n['doc_category'] ?? 'notes')); ?> &bull; Chapter: <?php echo htmlspecialchars($n['chapter_title']); ?> 
                                                 <?php if ($n['filename'] === 'LINKED'): ?>
                                                     <span class="text-emerald-600 ml-1.5">• Cloud Link</span>
                                                 <?php else: ?>

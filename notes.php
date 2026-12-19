@@ -1,256 +1,255 @@
 <?php
-// /notes.php - Strictly Separated Handwritten Notes & Reference Books Library (Branch x Semester)
+// /notes.php — 4-Step BEU Handwritten Notes & Reference Books Explorer (Branch -> Sem -> Subject -> Units & PDFs)
 require_once __DIR__ . '/common/config.php';
 require_once __DIR__ . '/common/beu_data.php';
+require_once __DIR__ . '/common/beu_drilldown_ui.php';
 
 ensure_beu_library_schema($db);
 
 $page_title = 'Handwritten Notes & Books';
 require_once __DIR__ . '/common/header.php';
 
-$branches = get_beu_branches();
+$grid_branches = get_beu_grid_branches();
 $syllabus_catalog = get_beu_syllabus_catalog();
 
 $doc_type = strtolower(trim($_GET['doc_type'] ?? 'notes'));
 if (!in_array($doc_type, ['notes', 'book'], true)) $doc_type = 'notes';
 
-$default_br = (!empty($user_branch_hdr) && isset($branches[$user_branch_hdr])) ? $user_branch_hdr : 'CSE';
-$selected_branch = strtoupper(trim($_GET['branch'] ?? $default_br));
-if (!isset($branches[$selected_branch])) $selected_branch = 'CSE';
+$user_branch = beu_resolve_grid_branch((string)($user_branch_hdr ?: 'CSE'));
+$raw_branch = trim((string)($_GET['branch'] ?? ''));
+$selected_branch = $raw_branch !== '' ? beu_resolve_grid_branch($raw_branch) : '';
+$selected_sem = isset($_GET['sem']) ? max(0, min(8, intval($_GET['sem']))) : 0;
+$selected_subj_idx = isset($_GET['subj']) && $_GET['subj'] !== '' ? max(0, intval($_GET['subj'])) : -1;
+$search_q = trim((string)($_GET['q'] ?? ''));
 
-$default_sem = ($user_sem_hdr >= 1 && $user_sem_hdr <= 8) ? $user_sem_hdr : 1;
-$selected_sem = max(1, min(8, intval($_GET['sem'] ?? $default_sem)));
-
-$subjects = $syllabus_catalog[$selected_branch][$selected_sem] ?? [];
-$active_meta = $branches[$selected_branch];
-
-// Fetch matching Branch/Semester Courses & filtered Library Notes / Books (NO PYQ mixing!)
-$all_courses = [];
-$filtered_docs = [];
-$matched_branch_course = null;
-$notes_count = 0;
-$books_count = 0;
-
+$notes_count = 0; $books_count = 0;
+$counts_by_branch = [];
 try {
-    $all_courses = $db->query("SELECT * FROM courses ORDER BY id ASC")->fetchAll();
-    foreach ($all_courses as $c) {
-        $ct = strtolower(($c['title'] ?? '') . ' ' . ($c['category'] ?? ''));
-        if (stripos($ct, strtolower($selected_branch)) !== false && preg_match("/sem[- ]*$selected_sem\b/", $ct)) {
-            $matched_branch_course = $c;
-            break;
-        }
-    }
-    if (!$matched_branch_course) {
-        foreach ($all_courses as $c) {
-            if (stripos($c['category'] ?? '', $selected_branch) !== false || stripos($c['title'] ?? '', $selected_branch) !== false) {
-                $matched_branch_course = $c;
-                break;
-            }
-        }
-    }
-
-    $notes_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'notes'")->fetchColumn()
-        + (int)$db->query("SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id JOIN courses c ON c.id = ch.course_id WHERE n.doc_category = 'notes' AND n.is_free_preview = 1 AND c.title NOT LIKE '%Study Hub & PYQ Pack%'")->fetchColumn();
-    $books_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'book'")->fetchColumn()
-        + (int)$db->query("SELECT COUNT(*) FROM notes n JOIN chapters ch ON ch.id = n.chapter_id JOIN courses c ON c.id = ch.course_id WHERE n.doc_category = 'book' AND n.is_free_preview = 1 AND c.title NOT LIKE '%Study Hub & PYQ Pack%'")->fetchColumn();
-
-    $seen_urls = [];
-    // 1. Primary strictly classified Library Notes / Books from organizers_db
-    if ($selected_sem <= 2) {
-        $lib_stmt = $db->prepare("SELECT id, branch, semester, subject, title, paper_year, file_url, doc_category FROM organizers_db WHERE doc_category = ? AND semester = ? AND (branch = ? OR branch = 'CSE') ORDER BY (branch = ?) DESC, id DESC");
-        $lib_stmt->execute([$doc_type, $selected_sem, $selected_branch, $selected_branch]);
-    } else {
-        $lib_stmt = $db->prepare("SELECT id, branch, semester, subject, title, paper_year, file_url, doc_category FROM organizers_db WHERE doc_category = ? AND semester = ? AND branch = ? ORDER BY id DESC");
-        $lib_stmt->execute([$doc_type, $selected_sem, $selected_branch]);
-    }
-    foreach ($lib_stmt->fetchAll() as $lr) {
-        $u = trim((string)$lr['file_url']);
-        if ($u === '' || isset($seen_urls[$u])) continue;
-        $seen_urls[$u] = true;
-        $filtered_docs[] = [
-            'is_library' => true,
-            'file_url' => $u,
-            'title' => $lr['title'],
-            'course_title' => ($lr['branch'] !== $selected_branch && $selected_sem <= 2) ? '1st Year Common (BEU)' : ($lr['branch'] . ' • Sem ' . $lr['semester'] . ' Library')
-        ];
-    }
-
-    // 2. Real Admin Video Course attached Notes / Books matching strict Branch & Sem
-    $nstmt = $db->prepare("
-        SELECT n.*, c.title AS course_title, c.category, ch.course_id
-        FROM notes n
-        JOIN chapters ch ON ch.id = n.chapter_id
-        JOIN courses c ON c.id = ch.course_id
-        WHERE n.is_free_preview = 1 AND n.doc_category = ? AND c.title NOT LIKE '%Study Hub & PYQ Pack%'
-        ORDER BY n.id DESC
-    ");
-    $nstmt->execute([$doc_type]);
-    foreach ($nstmt->fetchAll() as $d) {
-        $u = trim((string)($d['pdf_url'] ?? $d['filename'] ?? ''));
-        if ($u !== '' && isset($seen_urls[$u])) continue;
-        $hay = strtolower(($d['title'] ?? '') . ' ' . ($d['course_title'] ?? '') . ' ' . ($d['category'] ?? ''));
-        $branch_ok = false;
-        if ($selected_branch === 'CSE' && preg_match('/\bcse\b|computer|dsa/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'CE' && preg_match('/\bce\b|\bcivil\b/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'ME' && preg_match('/\bme\b|\bmechanical\b|thermo/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'EE' && preg_match('/\bee\b|\belectrical\b/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'ECE' && preg_match('/\bece\b|\belectronics\b/', $hay)) $branch_ok = true;
-        elseif ($selected_branch === 'AI/ML' && preg_match('/\bai\b|\bml\b|aiml/', $hay)) $branch_ok = true;
-        elseif ($selected_sem <= 2 && preg_match('/1st\s*year|sem\s*1\s*[&\/]\s*2|\bbee\b|\bpps\b/', $hay)) $branch_ok = true;
-        if (!$branch_ok) continue;
-        if (preg_match('/sem[- ]*([1-8])\b/', $hay, $sm) && (int)$sm[1] !== $selected_sem) continue;
-        if ($u !== '') $seen_urls[$u] = true;
-        $filtered_docs[] = $d;
+    $notes_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'notes'")->fetchColumn();
+    $books_count = (int)$db->query("SELECT COUNT(*) FROM organizers_db WHERE doc_category = 'book'")->fetchColumn();
+    foreach ($db->query("SELECT UPPER(branch) AS br, COUNT(*) AS cnt FROM organizers_db WHERE doc_category IN ('notes','book') GROUP BY UPPER(branch)")->fetchAll() as $bc) {
+        $counts_by_branch[$bc['br']] = (int)$bc['cnt'];
     }
 } catch (Exception $e) {}
 ?>
 
-<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-24 space-y-4 min-w-0">
+<div class="w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-28 space-y-5 min-w-0">
 
-    <!-- Header Card -->
-    <div class="glass-panel-strong rounded-3xl p-4 sm:p-6 relative overflow-hidden">
-        <div class="absolute -right-12 -top-12 w-40 h-40 rounded-full bg-gradient-to-br <?php echo htmlspecialchars($active_meta['color']); ?> opacity-20 blur-2xl pointer-events-none"></div>
-        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="min-w-0">
-                <span class="px-3 py-1 rounded-full glass-pill text-[10px] font-extrabold uppercase tracking-widest text-pink-300 inline-block mb-1.5">
-                    <i class="fas fa-book-reader mr-1"></i> <?php echo $doc_type === 'book' ? 'BEU Engineering Reference Books' : 'BEU Handwritten Notes & Units'; ?>
-                </span>
-                <h1 class="text-lg sm:text-xl font-extrabold text-white"><?php echo htmlspecialchars($active_meta['name']); ?></h1>
-                <p class="text-xs text-slate-300 mt-0.5">Semester <?php echo $selected_sem; ?> &bull; Handwritten Notes &amp; Books only. Looking for PYQs? <a href="organizers.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="font-bold text-amber-300 underline">Open PYQs &amp; Organizers &rarr;</a></p>
+    <?php if ($search_q !== '' && $selected_branch === ''): ?>
+        <?php
+        $found = [];
+        try {
+            $like = '%' . $search_q . '%';
+            $st = $db->prepare("SELECT * FROM organizers_db WHERE doc_category IN ('notes','book') AND (title LIKE ? OR subject LIKE ? OR branch LIKE ?) ORDER BY semester ASC, id DESC LIMIT 40");
+            $st->execute([$like, $like, $like]);
+            $found = $st->fetchAll();
+        } catch (Exception $e) {}
+        ?>
+        <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
+            <div>
+                <h1 class="text-base sm:text-lg font-black text-white">Notes Search: &ldquo;<?php echo htmlspecialchars($search_q); ?>&rdquo;</h1>
+                <p class="text-xs text-slate-400"><?php echo count($found); ?> matching notes/books</p>
             </div>
-            <?php if ($matched_branch_course): ?>
-                <a href="course_detail.php?id=<?php echo (int)$matched_branch_course['id']; ?>" class="btn-glow px-4 py-2.5 rounded-2xl text-xs font-extrabold uppercase tracking-wider shrink-0 text-center">
-                    Explore <?php echo htmlspecialchars($active_meta['short']); ?> Batch
-                </a>
-            <?php endif; ?>
+            <a href="notes.php" class="glass-pill px-3.5 py-2 rounded-xl text-xs font-extrabold">Browse Branches</a>
         </div>
-    </div>
-
-    <!-- Notes vs Books Tabs (Strictly Separated from PYQs!) -->
-    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <a href="?doc_type=notes&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
-           class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition <?php echo $doc_type === 'notes' ? 'btn-glow' : 'glass-panel text-slate-300'; ?>">
-            <i class="fas fa-sticky-note mr-1.5"></i> Handwritten Notes (<?php echo $notes_count; ?>)
-        </a>
-        <a href="?doc_type=book&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
-           class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-extrabold transition <?php echo $doc_type === 'book' ? 'btn-glow' : 'glass-panel text-slate-300'; ?>">
-            <i class="fas fa-book mr-1.5"></i> Reference Books (<?php echo $books_count; ?>)
-        </a>
-        <a href="organizers.php?doc_type=pyq&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>"
-           class="shrink-0 px-4 py-2.5 rounded-2xl text-xs font-extrabold glass-panel text-amber-300">
-            <i class="fas fa-file-invoice mr-1.5"></i> PYQ Papers &amp; Organizers &rarr;
-        </a>
-    </div>
-
-    <!-- Branch Selector -->
-    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <?php foreach ($branches as $bKey => $bMeta): $isA = ($bKey === $selected_branch); ?>
-            <a href="?doc_type=<?php echo urlencode($doc_type); ?>&branch=<?php echo urlencode($bKey); ?>&sem=<?php echo $selected_sem; ?>"
-               class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-2 transition <?php echo $isA ? 'bg-gradient-to-r ' . $bMeta['color'] . ' text-white keep-white shadow-lg' : 'glass-panel text-slate-300'; ?>">
-                <i class="fas <?php echo htmlspecialchars($bMeta['icon']); ?>"></i>
-                <span><?php echo htmlspecialchars($bMeta['short']); ?></span>
-            </a>
-        <?php endforeach; ?>
-    </div>
-
-    <!-- Semesters 1 to 8 -->
-    <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
-        <?php for ($s = 1; $s <= 8; $s++): ?>
-            <a href="?doc_type=<?php echo urlencode($doc_type); ?>&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $s; ?>"
-               class="py-2 rounded-xl text-center text-xs font-extrabold transition <?php echo $s === $selected_sem ? 'btn-glow' : 'glass-panel text-slate-300'; ?>">
-                Sem <?php echo $s; ?>
-            </a>
-        <?php endfor; ?>
-    </div>
-
-    <!-- Filtered Notes / Books for Selected Branch & Semester -->
-    <div class="glass-panel rounded-3xl p-4 sm:p-5 space-y-3 border border-emerald-400/25">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-xs font-extrabold uppercase tracking-widest text-emerald-300 flex items-center gap-2">
-                <i class="fas <?php echo $doc_type === 'book' ? 'fa-book' : 'fa-file-pdf'; ?>"></i>
-                <?php echo htmlspecialchars($active_meta['short']); ?> Sem-<?php echo $selected_sem; ?> <?php echo $doc_type === 'book' ? 'Textbooks & Reference' : 'Handwritten Notes'; ?>
-            </h2>
-            <span class="text-[10px] font-bold text-slate-400"><?php echo count($filtered_docs); ?> Ready to Read</span>
-        </div>
-
-        <?php if (!empty($filtered_docs)): ?>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <?php foreach ($filtered_docs as $fn):
-                    $doc_href = !empty($fn['is_library'])
-                        ? ('view_pdf.php?drive=' . urlencode($fn['file_url']) . '&title=' . urlencode($fn['title']))
-                        : ('view_pdf.php?note_id=' . (int)$fn['id'] . '&course_id=' . (int)$fn['course_id']);
-                ?>
-                    <a href="<?php echo htmlspecialchars($doc_href); ?>"
-                       class="p-3.5 rounded-2xl bg-white/5 hover:bg-emerald-500/15 border border-white/10 flex items-center justify-between gap-3 transition min-w-0">
-                        <div class="min-w-0">
-                            <span class="text-[9px] font-extrabold uppercase text-emerald-300 block truncate"><?php echo htmlspecialchars($fn['course_title']); ?></span>
-                            <h3 class="text-xs font-bold text-white truncate mt-0.5"><?php echo htmlspecialchars($fn['title']); ?></h3>
-                        </div>
-                        <span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold shrink-0">Read PDF</span>
-                    </a>
-                <?php endforeach; ?>
-            </div>
-        <?php else: ?>
-            <div class="p-6 text-center rounded-2xl bg-white/5 border border-dashed border-white/15 space-y-2">
-                <p class="text-xs font-bold text-slate-300">No <?php echo $doc_type === 'book' ? 'reference books' : 'handwritten notes'; ?> uploaded yet specifically for <?php echo htmlspecialchars($active_meta['short']); ?> Sem <?php echo $selected_sem; ?>.</p>
-                <p class="text-[11px] text-slate-400">Use Admin &rarr; Auto-Scraper / Drive Folder Sync to bulk import PDFs into this section.</p>
-            </div>
-        <?php endif; ?>
-    </div>
-
-    <!-- Subject-Wise Study & Course Links -->
-    <div class="space-y-3">
-        <h2 class="text-xs font-extrabold uppercase tracking-widest text-slate-300 px-1">
-            Semester <?php echo $selected_sem; ?> Subjects (<?php echo count($subjects); ?>)
-        </h2>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <?php foreach ($subjects as $subj):
-                $target_course = $matched_branch_course;
-                $sLower = strtolower($subj['name'] ?? '');
-                foreach ($all_courses as $c) {
-                    if (stripos($c['title'] ?? '', substr($sLower, 0, 10)) !== false) {
-                        $target_course = $c;
-                        break;
-                    }
-                }
-            ?>
-                <div class="glass-panel rounded-2xl p-4 space-y-3 flex flex-col justify-between min-w-0">
-                    <div class="flex items-start justify-between gap-2.5">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-black uppercase"><?php echo htmlspecialchars($subj['code']); ?></span>
-                                <span class="text-[10px] font-bold text-slate-400"><?php echo (int)($subj['credits'] ?? 3); ?> Credits</span>
-                            </div>
-                            <h3 class="text-sm font-extrabold text-white mt-1 leading-snug"><?php echo htmlspecialchars($subj['name']); ?></h3>
-                        </div>
-                        <a href="download_syllabus.php?branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>&subject_code=<?php echo urlencode($subj['code']); ?>" target="_blank"
-                           class="glass-pill px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-cyan-300 shrink-0">
-                            <i class="fas fa-file-pdf mr-1"></i> Syllabus
-                        </a>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <?php foreach ($found as $fn): ?>
+                <div class="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[10px] font-black uppercase"><?php echo htmlspecialchars($fn['branch'] . ' • Sem ' . $fn['semester']); ?></span>
+                        <h3 class="text-sm font-extrabold text-white mt-1.5"><?php echo htmlspecialchars($fn['title']); ?></h3>
+                        <p class="text-xs text-slate-400 mt-1 line-clamp-2"><?php echo htmlspecialchars(beu_resource_description($fn)); ?></p>
                     </div>
-
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <a href="organizers.php?doc_type=pyq&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>&q=<?php echo urlencode(explode(' ', $subj['name'])[0]); ?>"
-                           class="glass-pill px-3 py-2 rounded-xl text-[10px] font-extrabold text-amber-300 flex items-center gap-1.5">
-                            <i class="fas fa-file-alt"></i> Subject PYQs
-                        </a>
-                        <?php if ($target_course): ?>
-                            <a href="course_detail.php?id=<?php echo (int)$target_course['id']; ?>"
-                               class="btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1.5">
-                                <i class="fas fa-graduation-cap"></i> Open Course Batch
-                            </a>
-                        <?php else: ?>
-                            <a href="course.php?search=<?php echo urlencode($subj['name']); ?>"
-                               class="btn-glow px-3.5 py-2 rounded-xl text-[10px] font-extrabold uppercase tracking-wider">
-                                Find Batch
-                            </a>
-                        <?php endif; ?>
-                    </div>
+                    <a href="view_pdf.php?drive=<?php echo urlencode($fn['file_url']); ?>&title=<?php echo urlencode($fn['title']); ?>" class="btn-glow py-2 rounded-xl text-xs font-extrabold uppercase text-center">Read PDF</a>
                 </div>
             <?php endforeach; ?>
         </div>
-    </div>
+
+    <?php elseif ($selected_branch === ''): ?>
+        <!-- STEP 1: NOTES & BOOKS BRANCH GRID -->
+        <?php
+        $topTabs = '<div class="flex gap-1.5">'
+            . '<a href="?doc_type=notes" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold ' . ($doc_type === 'notes' ? 'btn-glow' : 'glass-pill') . '">Notes (' . $notes_count . ')</a>'
+            . '<a href="?doc_type=book" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold ' . ($doc_type === 'book' ? 'btn-glow' : 'glass-pill') . '">Books (' . $books_count . ')</a>'
+            . '</div>';
+        beu_render_branch_grid([
+            'title' => $doc_type === 'book' ? 'REFERENCE BOOKS' : 'NOTES & MATERIALS',
+            'subtitle' => 'HANDWRITTEN NOTES, UNIT PDFS & STANDARD TEXTBOOKS (SEM 1–8)',
+            'icon' => $doc_type === 'book' ? 'fa-book' : 'fa-sticky-note',
+            'accent' => 'bg-amber-600',
+            'base_page' => 'notes.php',
+            'extra_params' => ['doc_type' => $doc_type],
+            'user_branch' => $user_branch,
+            'counts_by_branch' => $counts_by_branch,
+            'top_badges' => $topTabs
+        ]);
+        ?>
+
+    <?php elseif ($selected_sem === 0): ?>
+        <!-- STEP 2: PASTEL SEMESTER PILLS -->
+        <?php
+        $bMeta = $grid_branches[$selected_branch];
+        $parentBr = $bMeta['parent'];
+        $sem_subs = [];
+        for ($s = 1; $s <= 8; $s++) {
+            $subCnt = count($syllabus_catalog[$parentBr][$s] ?? []);
+            $pdfCnt = 0;
+            try {
+                $st = $db->prepare("SELECT COUNT(*) FROM organizers_db WHERE doc_category IN ('notes','book') AND semester = ? AND (branch = ? OR branch = ? OR (semester <= 2 AND branch = 'CSE'))");
+                $st->execute([$s, $selected_branch, $parentBr]);
+                $pdfCnt = (int)$st->fetchColumn();
+            } catch (Exception $e) {}
+            $sem_subs[$s] = "$pdfCnt PDFs • $subCnt subjects";
+        }
+        $tabs = '<div class="flex flex-wrap gap-1.5">'
+            . '<a href="syllabus.php?branch=' . urlencode($selected_branch) . '" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold">Syllabus</a>'
+            . '<a href="organizers.php?doc_type=pyq&branch=' . urlencode($selected_branch) . '" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold">PYQs</a>'
+            . '<a href="organizers.php?doc_type=organizer&branch=' . urlencode($selected_branch) . '" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold">Organizers</a>'
+            . '</div>';
+        beu_render_semester_pills([
+            'branch' => $selected_branch,
+            'base_page' => 'notes.php',
+            'extra_params' => ['doc_type' => $doc_type],
+            'sem_subtitles' => $sem_subs,
+            'mode_label' => $doc_type === 'book' ? 'BOOKS & SUBJECTS' : 'NOTES & LECTURES',
+            'section_tabs' => $tabs
+        ]);
+        ?>
+
+    <?php else: ?>
+        <?php
+        $bMeta = $grid_branches[$selected_branch];
+        $parentBr = $bMeta['parent'];
+        $subjects = $syllabus_catalog[$parentBr][$selected_sem] ?? [];
+
+        // Fetch strictly separated Notes / Books for Branch x Sem
+        $filtered_docs = [];
+        $seen_urls = [];
+        try {
+            if ($selected_sem <= 2) {
+                $lib_stmt = $db->prepare("SELECT * FROM organizers_db WHERE doc_category = ? AND semester = ? AND (branch = ? OR branch = ? OR branch = 'CSE') ORDER BY (branch = ?) DESC, id DESC");
+                $lib_stmt->execute([$doc_type, $selected_sem, $selected_branch, $parentBr, $selected_branch]);
+            } else {
+                $lib_stmt = $db->prepare("SELECT * FROM organizers_db WHERE doc_category = ? AND semester = ? AND (branch = ? OR branch = ?) ORDER BY (branch = ?) DESC, id DESC");
+                $lib_stmt->execute([$doc_type, $selected_sem, $selected_branch, $parentBr, $selected_branch]);
+            }
+            foreach ($lib_stmt->fetchAll() as $lr) {
+                $u = trim((string)$lr['file_url']);
+                if ($u === '' || isset($seen_urls[$u])) continue;
+                $seen_urls[$u] = true;
+                $lr['is_library'] = true;
+                $lr['course_title'] = ($lr['branch'] !== $selected_branch && $selected_sem <= 2) ? '1st Year Common (BEU)' : ($lr['branch'] . ' • Sem ' . $lr['semester']);
+                $filtered_docs[] = $lr;
+            }
+        } catch (Exception $e) {}
+        ?>
+
+        <?php if ($selected_subj_idx >= 0 && isset($subjects[$selected_subj_idx])): ?>
+            <?php
+            $curSubj = $subjects[$selected_subj_idx];
+            $backUrl = 'notes.php?' . http_build_query(['doc_type' => $doc_type, 'branch' => $selected_branch, 'sem' => $selected_sem]);
+            beu_render_subject_detail_card($curSubj, $selected_branch, $selected_sem, $backUrl, $filtered_docs);
+            ?>
+        <?php else: ?>
+            <!-- STEP 3: NOTES / BOOKS LIST + RAINBOW SUBJECT PILLS -->
+            <div class="glass-panel-strong rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <a href="notes.php?doc_type=<?php echo urlencode($doc_type); ?>&branch=<?php echo urlencode($selected_branch); ?>" class="w-10 h-10 rounded-2xl glass-pill flex items-center justify-center shrink-0" title="Semesters">
+                        <i class="fas fa-chevron-left text-sm"></i>
+                    </a>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-black text-white truncate">Semester <?php echo $selected_sem; ?> &bull; <?php echo htmlspecialchars($bMeta['short']); ?> <?php echo $doc_type === 'book' ? 'Books' : 'Notes'; ?></h1>
+                        <p class="text-[11px] font-bold text-slate-400"><?php echo count($filtered_docs); ?> Ready PDFs &bull; <?php echo count($subjects); ?> Subject Study Guides</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                    <a href="?doc_type=notes&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold <?php echo $doc_type === 'notes' ? 'btn-glow' : 'glass-pill'; ?>">Notes</a>
+                    <a href="?doc_type=book&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold <?php echo $doc_type === 'book' ? 'btn-glow' : 'glass-pill'; ?>">Books</a>
+                    <a href="organizers.php?doc_type=pyq&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold">PYQ</a>
+                    <a href="organizers.php?doc_type=organizer&branch=<?php echo urlencode($selected_branch); ?>&sem=<?php echo $selected_sem; ?>" class="glass-pill px-3 py-1.5 rounded-xl text-[11px] font-bold">Organizer</a>
+                </div>
+            </div>
+
+            <div class="relative">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="search" id="notes_filter_inp" oninput="filterNotesList(this.value)" placeholder="Filter notes, subject or topic..." class="w-full glass-input rounded-2xl pl-10 pr-4 py-3 text-xs sm:text-sm font-semibold">
+            </div>
+
+            <!-- Uploaded Notes / Reference Books Cards with Detailed Descriptions -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-sm sm:text-base font-black text-white"><?php echo $doc_type === 'book' ? 'Reference Textbooks' : 'Handwritten Notes & Lecture PDFs'; ?></h2>
+                    <span class="text-xs font-bold text-slate-400"><?php echo count($filtered_docs); ?> Files</span>
+                </div>
+
+                <?php if (!empty($filtered_docs)): ?>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <?php foreach ($filtered_docs as $fn):
+                            $doc_href = 'view_pdf.php?drive=' . urlencode($fn['file_url']) . '&title=' . urlencode($fn['title']);
+                            $desc = beu_resource_description($fn);
+                        ?>
+                            <div class="note-item-card glass-panel rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3" data-q="<?php echo htmlspecialchars(strtolower($fn['title'] . ' ' . ($fn['subject'] ?? '') . ' ' . $desc)); ?>">
+                                <div class="space-y-1.5">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-[10px] font-black uppercase"><?php echo htmlspecialchars($fn['course_title']); ?></span>
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300 text-[10px] font-black uppercase"><?php echo $doc_type === 'book' ? 'Book' : 'Notes'; ?></span>
+                                    </div>
+                                    <h3 class="text-sm font-extrabold text-white leading-snug"><?php echo htmlspecialchars($fn['title']); ?></h3>
+                                    <p class="text-xs text-slate-400 leading-relaxed line-clamp-2"><?php echo htmlspecialchars($desc); ?></p>
+                                </div>
+                                <a href="<?php echo htmlspecialchars($doc_href); ?>" class="btn-glow w-full py-2.5 rounded-xl text-xs font-extrabold uppercase text-center">
+                                    <i class="fas fa-book-open mr-1"></i> Read In-App PDF
+                                </a>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="glass-panel rounded-3xl p-6 text-center space-y-2">
+                        <p class="text-xs sm:text-sm font-bold text-slate-300">No PDF uploaded specifically for <?php echo htmlspecialchars($bMeta['short']); ?> Sem <?php echo $selected_sem; ?> yet — explore Subject Unit Notes &amp; Videos below!</p>
+                    </div>
+                <?php endif; ?>
+            </div>
+
+            <!-- Subject-Wise Rainbow Pill Guides (Step 3 -> Step 4 Drill-Down) -->
+            <div class="space-y-3 pt-1">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-sm sm:text-base font-black text-white">Subject Topic Guides</h2>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">UNITS • YOUTUBE • AI</span>
+                </div>
+                <div class="space-y-2.5">
+                    <?php foreach ($subjects as $idx => $subj):
+                        $pal = beu_pastel_palette($idx);
+                        $numStr = str_pad((string)($idx + 1), 2, '0', STR_PAD_LEFT);
+                        $sUrl = 'notes.php?' . http_build_query(['doc_type' => $doc_type, 'branch' => $selected_branch, 'sem' => $selected_sem, 'subj' => $idx]);
+                    ?>
+                        <a href="<?php echo htmlspecialchars($sUrl); ?>" data-q="<?php echo htmlspecialchars(strtolower(($subj['code'] ?? '') . ' ' . ($subj['name'] ?? ''))); ?>"
+                           class="note-item-card flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-3xl border <?php echo $pal['card']; ?> transition hover:scale-[1.01]">
+                            <div class="flex items-center gap-3.5 min-w-0">
+                                <div class="w-11 h-11 rounded-2xl bg-white dark:bg-slate-900/80 <?php echo $pal['icon']; ?> flex items-center justify-center shrink-0 shadow-sm"><i class="fas fa-book-reader"></i></div>
+                                <div class="min-w-0">
+                                    <h3 class="text-sm font-black text-slate-900 dark:text-white truncate"><?php echo htmlspecialchars($subj['name']); ?></h3>
+                                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">Unit-wise notes, YouTube lectures &amp; AI help &bull; <?php echo htmlspecialchars($subj['code']); ?></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="w-8 h-8 rounded-full bg-white dark:bg-slate-900/85 <?php echo $pal['pill']; ?> flex items-center justify-center text-xs font-black"><?php echo $numStr; ?></span>
+                                <span class="w-8 h-8 rounded-full bg-white dark:bg-slate-900/85 flex items-center justify-center text-xs"><i class="fas fa-arrow-up rotate-45"></i></span>
+                            </div>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <script>
+            function filterNotesList(val) {
+                const q = String(val || '').trim().toLowerCase();
+                document.querySelectorAll('.note-item-card').forEach(el => {
+                    el.style.display = (!q || (el.dataset.q || '').includes(q)) ? '' : 'none';
+                });
+            }
+            </script>
+        <?php endif; ?>
+    <?php endif; ?>
 </div>
 
 <?php require_once __DIR__ . '/common/bottom.php'; ?>

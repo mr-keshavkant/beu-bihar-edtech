@@ -159,14 +159,14 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
         </div>
 
         <div class="grid grid-cols-3 gap-3 sm:gap-4 text-center">
-            <a href="syllabus.php?branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
+            <a href="syllabus.php" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
                 <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white keep-white flex items-center justify-center text-xl sm:text-2xl shadow-md group-hover:scale-105 transition">
                     <i class="fas fa-book-open"></i>
                 </div>
                 <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">B.Tech Syllabus</span>
             </a>
 
-            <a href="notes.php?doc_type=notes&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
+            <a href="notes.php?doc_type=notes" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
                 <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-600 to-orange-700 text-white keep-white flex items-center justify-center text-xl sm:text-2xl shadow-md group-hover:scale-105 transition">
                     <i class="fas fa-sticky-note"></i>
                 </div>
@@ -174,12 +174,12 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
                 <span class="text-[10px] font-bold text-slate-400"><?php echo ($cnt_notes + $cnt_books); ?> Files</span>
             </a>
 
-            <a href="organizers.php?doc_type=all&branch=<?php echo urlencode($disp_br); ?>&sem=<?php echo $disp_sem; ?>" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
+            <a href="organizers.php?doc_type=pyq" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
                 <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-yellow-500 to-amber-600 text-white keep-white flex items-center justify-center text-xl sm:text-2xl shadow-md group-hover:scale-105 transition">
                     <i class="fas fa-file-invoice"></i>
                 </div>
-                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">PYQ &amp; Org</span>
-                <span class="text-[10px] font-bold text-slate-400"><?php echo ($cnt_pyq + $cnt_org); ?> Papers</span>
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">PYQ Papers</span>
+                <span class="text-[10px] font-bold text-slate-400"><?php echo $cnt_pyq; ?> Papers</span>
             </a>
 
             <a href="results.php" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
@@ -340,9 +340,9 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
                 <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-sky-600 to-blue-800 text-white keep-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition"><i class="fas fa-calculator"></i></div>
                 <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2">CGPA Calc</span>
             </a>
-            <a href="syllabus.php?mode=official_pdfs" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-700 text-white keep-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition"><i class="fas fa-layer-group"></i></div>
-                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2">All 34 Branches</span>
+            <a href="organizers.php?doc_type=organizer" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-cyan-600 to-teal-700 text-white keep-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition"><i class="fas fa-book-open"></i></div>
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2">Organizers</span>
             </a>
         </div>
     </section>
