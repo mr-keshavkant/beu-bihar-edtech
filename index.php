@@ -72,20 +72,35 @@ try {
 
 $tg_link = trim($settings['telegram_url'] ?? '') ?: 'https://t.me/beubihar';
 $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/';
+$custom_tiles = (($app_vis['show_custom_sections'] ?? '1') === '1') ? get_app_custom_tiles($db, true) : [];
+$grouped_custom = [];
+foreach ($custom_tiles as $ct) {
+    $grouped_custom[$ct['section_name'] ?: 'Featured Resources'][] = $ct;
+}
+$hero_title = trim((string)($app_vis['hero_title'] ?? '')) ?: 'BEU Study Companion';
+$hero_subtitle = trim((string)($app_vis['hero_subtitle'] ?? '')) ?: 'Syllabus Guides, PYQs, Notes & Peer Tools';
+$disclaimer_text = trim((string)($app_vis['disclaimer_text'] ?? 'Independent Student Study Companion — Not affiliated with any University or Government entity.'));
 ?>
 
 <div class="w-full max-w-4xl mx-auto px-3.5 sm:px-6 pt-4 pb-28 space-y-5 min-w-0">
 
-    <!-- 1. Hero Header Card + Integrated Search (BEU Vision Royal Accent + Crystal Glass) -->
+    <?php if (($app_vis['show_disclaimer_banner'] ?? '1') === '1'): ?>
+    <div class="glass-panel rounded-2xl px-4 py-2.5 border border-amber-400/35 bg-amber-500/10 text-[11px] sm:text-xs font-bold text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+        <i class="fas fa-info-circle text-amber-500 mt-0.5 shrink-0"></i>
+        <span><?php echo htmlspecialchars($disclaimer_text); ?></span>
+    </div>
+    <?php endif; ?>
+
+    <!-- 1. Hero Header Card + Integrated Search -->
     <div class="rounded-3xl p-5 sm:p-6 bg-gradient-to-br from-indigo-700 via-blue-700 to-indigo-800 text-white keep-white shadow-xl space-y-4">
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                <p class="text-[11px] font-extrabold uppercase tracking-widest text-cyan-200">Bihar Engineering University</p>
+                <p class="text-[11px] font-extrabold uppercase tracking-widest text-cyan-200">Independent B.Tech Study Hub</p>
                 <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white keep-white mt-0.5">
-                    Empowering BEU Engineers
+                    <?php echo htmlspecialchars($hero_title); ?>
                 </h1>
                 <p class="text-xs sm:text-sm text-indigo-100 mt-1">
-                    Hi <?php echo htmlspecialchars(explode(' ', trim($user_name))[0]); ?> &bull; <?php echo htmlspecialchars($active_meta['short']); ?> Sem <?php echo $disp_sem; ?> &bull; Official Syllabus, PYQs, Notes &amp; Tools
+                    Hi <?php echo htmlspecialchars(explode(' ', trim($user_name))[0]); ?> &bull; <?php echo htmlspecialchars($active_meta['short']); ?> Sem <?php echo $disp_sem; ?> &bull; <?php echo htmlspecialchars($hero_subtitle); ?>
                 </p>
             </div>
             <a href="profile.php" class="shrink-0 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white keep-white text-xs font-extrabold transition">
@@ -106,7 +121,8 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
         </form>
     </div>
 
-    <!-- 2. BEU Connect Spotlight (Main Community Hub - Kept Front & Center) -->
+    <!-- 2. BEU Connect Spotlight -->
+    <?php if (($app_vis['show_beu_connect'] ?? '1') === '1'): ?>
     <a href="chat.php" class="block glass-panel rounded-3xl p-4 sm:p-5 border border-emerald-400/40 bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-cyan-500/15 hover:border-emerald-500/60 transition shadow-lg">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3.5 min-w-0">
@@ -127,9 +143,10 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
             <span class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white keep-white text-xs font-extrabold uppercase tracking-wider shrink-0 shadow">Open</span>
         </div>
     </a>
+    <?php endif; ?>
 
     <!-- 3. Continue Learning (Active Course Progress) -->
-    <?php if ($continue_course): ?>
+    <?php if ($continue_course && ($app_vis['show_courses_section'] ?? '1') === '1'): ?>
     <a href="watch.php?course_id=<?php echo (int)$continue_course['id']; ?>" class="block glass-panel rounded-3xl p-4 sm:p-5 hover:border-indigo-400/50 transition">
         <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3.5 min-w-0">
@@ -146,15 +163,16 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
     </a>
     <?php endif; ?>
 
-    <!-- 4. BEU Semester (3-Column Reference Tile Grid Card) -->
+    <!-- 4. BEU Semester Hub (Visibility Controlled) -->
+    <?php if (($app_vis['show_semester_hub'] ?? '1') === '1'): ?>
     <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-cyan-300 flex items-center justify-center text-lg shrink-0">
                 <i class="fas fa-graduation-cap"></i>
             </div>
             <div class="min-w-0">
-                <h2 class="text-sm sm:text-base font-black text-white">BEU Semester Hub</h2>
-                <p class="text-[11px] sm:text-xs text-slate-400 truncate">Syllabus, Notes, PYQ, Result, Attendance &amp; Courses</p>
+                <h2 class="text-sm sm:text-base font-black text-white">Semester Study Hub</h2>
+                <p class="text-[11px] sm:text-xs text-slate-400 truncate">Syllabus, Notes, PYQ, Organizers, Calculators &amp; Courses</p>
             </div>
         </div>
 
@@ -182,11 +200,19 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
                 <span class="text-[10px] font-bold text-slate-400"><?php echo $cnt_pyq; ?> Papers</span>
             </a>
 
+            <a href="organizers.php?doc_type=organizer" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
+                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white keep-white flex items-center justify-center text-xl sm:text-2xl shadow-md group-hover:scale-105 transition">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">Organizers</span>
+                <span class="text-[10px] font-bold text-slate-400"><?php echo $cnt_org; ?> Guides</span>
+            </a>
+
             <a href="results.php" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
                 <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-slate-800 to-amber-700 text-white keep-white flex items-center justify-center text-xl sm:text-2xl shadow-md group-hover:scale-105 transition">
-                    <i class="fas fa-award"></i>
+                    <i class="fas fa-calculator"></i>
                 </div>
-                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">BEU Result</span>
+                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight"><?php echo ($app_vis['show_notices_feature'] ?? '0') === '1' ? 'BEU Result' : 'CGPA &amp; SGPA'; ?></span>
             </a>
 
             <a href="results.php?tool=attendance" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
@@ -195,18 +221,12 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
                 </div>
                 <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">Attendance 75%</span>
             </a>
-
-            <a href="mycourses.php" class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white keep-white flex items-center justify-center text-xl sm:text-2xl shadow-md group-hover:scale-105 transition">
-                    <i class="fas fa-play-circle"></i>
-                </div>
-                <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight">My Courses</span>
-                <span class="text-[10px] font-bold text-slate-400"><?php echo count($enrolled_ids); ?> Active</span>
-            </a>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- 5. Offline Encrypted Vault & Study Planner Quick Row -->
+    <?php if (($app_vis['show_vault_planner'] ?? '1') === '1'): ?>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <a href="vault.php" class="glass-panel rounded-3xl p-4 sm:p-5 flex items-center gap-3.5 hover:border-cyan-400/50 transition">
             <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center text-xl shrink-0">
@@ -231,9 +251,35 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
             </div>
         </a>
     </div>
+    <?php endif; ?>
 
-    <!-- 6. Featured Video Courses & Batches (Kept Prominent) -->
-    <?php if (!empty($featured_courses)): ?>
+    <!-- Admin Dynamic Custom Tiles Sections -->
+    <?php if (!empty($grouped_custom)): foreach ($grouped_custom as $secTitle => $tiles): ?>
+    <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-cyan-300 flex items-center justify-center"><i class="fas fa-th-large"></i></div>
+            <h2 class="text-sm sm:text-base font-black text-white"><?php echo htmlspecialchars($secTitle); ?></h2>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-center">
+            <?php foreach ($tiles as $ct):
+                $extAttrs = (strpos($ct['href'], 'http') === 0) ? 'target="_blank" rel="noopener noreferrer"' : '';
+            ?>
+                <a href="<?php echo htmlspecialchars($ct['href']); ?>" <?php echo $extAttrs; ?> class="group flex flex-col items-center p-2.5 rounded-2xl hover:bg-slate-100/70 dark:hover:bg-white/5 transition">
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br <?php echo htmlspecialchars($ct['color_grad']); ?> text-white keep-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition">
+                        <i class="fas <?php echo htmlspecialchars($ct['icon']); ?>"></i>
+                    </div>
+                    <span class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mt-2 leading-tight"><?php echo htmlspecialchars($ct['title']); ?></span>
+                    <?php if (!empty($ct['subtitle'])): ?>
+                        <span class="text-[10px] font-bold text-slate-400 mt-0.5 truncate max-w-full"><?php echo htmlspecialchars($ct['subtitle']); ?></span>
+                    <?php endif; ?>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </section>
+    <?php endforeach; endif; ?>
+
+    <!-- 6. Featured Video Courses & Batches -->
+    <?php if (!empty($featured_courses) && ($app_vis['show_courses_section'] ?? '1') === '1'): ?>
     <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-3.5">
         <div class="flex items-center justify-between">
             <div class="flex items-center gap-2.5">
@@ -281,7 +327,8 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
     </section>
     <?php endif; ?>
 
-    <!-- 7. Exams & Academic Calendar (Screenshot 1 Section) -->
+    <!-- 7. Exams & Academic Calendar (Admin Visibility Controlled) -->
+    <?php if (($app_vis['show_exams_section'] ?? '0') === '1'): ?>
     <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-500 dark:text-amber-300 flex items-center justify-center text-lg shrink-0">
@@ -307,8 +354,10 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
             </a>
         </div>
     </section>
+    <?php endif; ?>
 
-    <!-- 8. University & Colleges Hub (Screenshot 1 Section) -->
+    <!-- 8. University & Colleges Hub (Admin Visibility Controlled) -->
+    <?php if (($app_vis['show_university_section'] ?? '0') === '1'): ?>
     <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-sky-500/15 text-sky-600 dark:text-cyan-300 flex items-center justify-center text-lg shrink-0">
@@ -346,8 +395,10 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
             </a>
         </div>
     </section>
+    <?php endif; ?>
 
-    <!-- 9. Important Student Portals (Screenshot 1 Section) -->
+    <!-- 9. Important Student Portals (Admin Visibility Controlled) -->
+    <?php if (($app_vis['show_gov_portals'] ?? '0') === '1'): ?>
     <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
@@ -388,8 +439,10 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
             </a>
         </div>
     </section>
+    <?php endif; ?>
 
-    <!-- 10. Connect With Us (Screenshot 1 Section) -->
+    <!-- 10. Connect With Us (Admin Visibility Controlled) -->
+    <?php if (($app_vis['show_social_section'] ?? '0') === '1'): ?>
     <section class="glass-panel-strong rounded-3xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-lg shrink-0">
@@ -415,20 +468,19 @@ $wa_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.com/'
             </a>
         </div>
     </section>
+    <?php endif; ?>
 
-    <!-- 11. Trust & University Footer -->
+    <!-- 11. Trust & Non-Government Student Disclaimer Footer -->
     <footer class="glass-panel rounded-3xl p-5 text-center space-y-2.5">
         <div class="flex items-center justify-center gap-2">
-            <span class="font-black text-sm text-white"><?php echo htmlspecialchars($app_name); ?> Academic Hub</span>
-            <i class="fas fa-check-circle text-sky-500 text-xs"></i>
+            <span class="font-black text-sm text-white"><?php echo htmlspecialchars($app_name); ?> &bull; Independent Study Hub</span>
         </div>
-        <p class="text-xs text-slate-400">Bihar Engineering University, Patna</p>
+        <p class="text-[11px] text-slate-400 max-w-lg mx-auto leading-relaxed"><?php echo htmlspecialchars($disclaimer_text); ?></p>
         <div class="flex flex-wrap justify-center gap-2 text-[11px] font-bold">
             <a href="help.php" class="glass-pill px-3 py-1 rounded-full">Help &amp; Support</a>
             <a href="privacy.php" class="glass-pill px-3 py-1 rounded-full">Privacy Policy</a>
             <a href="terms.php" class="glass-pill px-3 py-1 rounded-full">Terms</a>
         </div>
-        <p class="text-[11px] text-slate-400">Built for BEU Engineers across 38+ Govt Engineering Colleges</p>
     </footer>
 </div>
 

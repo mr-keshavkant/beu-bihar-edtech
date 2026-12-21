@@ -148,6 +148,9 @@ try {
                     <i class="fas fa-tools mr-1"></i> <?php echo $maint_mode ? 'Maint: ON' : 'Maint: OFF'; ?>
                 </button>
             </form>
+            <a href="app_layout.php" class="px-3.5 py-2.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider transition inline-flex items-center">
+                <i class="fas fa-toggle-on mr-1.5"></i> App Visibility
+            </a>
             <a href="auto_import.php" class="px-3.5 py-2.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-xl text-xs font-black uppercase tracking-wider transition inline-flex items-center">
                 <i class="fas fa-robot mr-1.5"></i> Scraper
             </a>

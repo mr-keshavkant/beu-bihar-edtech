@@ -21,7 +21,7 @@ function beu_pastel_palette(int $index): array {
 function beu_render_branch_grid(array $cfg): void {
     $grid_branches = get_beu_grid_branches();
     $title = $cfg['title'] ?? 'B.TECH SYLLABUS';
-    $subtitle = $cfg['subtitle'] ?? 'OFFICIAL BEU PATNA CURRICULUM (SEM 1–8)';
+    $subtitle = $cfg['subtitle'] ?? 'B.TECH REFERENCE CURRICULUM (SEM 1–8)';
     $icon = $cfg['icon'] ?? 'fa-graduation-cap';
     $accent = $cfg['accent'] ?? 'bg-blue-600';
     $base_page = $cfg['base_page'] ?? 'syllabus.php';

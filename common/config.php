@@ -785,4 +785,100 @@ function resolve_smart_video_source(array $video): array {
     }
     return ['mode' => 'html5', 'provider' => 'stream', 'embed_url' => ''];
 }
+
+function beu_ensure_app_config_schema(PDO $db): void {
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        if (DB_TYPE === 'sqlite') {
+            $db->exec("CREATE TABLE IF NOT EXISTS app_config_kv (k TEXT PRIMARY KEY, v TEXT)");
+            $db->exec("CREATE TABLE IF NOT EXISTS app_custom_tiles (id INTEGER PRIMARY KEY AUTOINCREMENT, section_name TEXT DEFAULT 'Featured Study', title TEXT NOT NULL, subtitle TEXT DEFAULT '', icon TEXT DEFAULT 'fa-book', color_grad TEXT DEFAULT 'from-indigo-600 to-blue-700', href TEXT NOT NULL, sort_order INTEGER DEFAULT 0, is_active INTEGER DEFAULT 1)");
+        } else {
+            $db->exec("CREATE TABLE IF NOT EXISTS app_config_kv (k VARCHAR(80) PRIMARY KEY, v TEXT)");
+            $db->exec("CREATE TABLE IF NOT EXISTS app_custom_tiles (id INT AUTO_INCREMENT PRIMARY KEY, section_name VARCHAR(80) DEFAULT 'Featured Study', title VARCHAR(120) NOT NULL, subtitle VARCHAR(200) DEFAULT '', icon VARCHAR(50) DEFAULT 'fa-book', color_grad VARCHAR(80) DEFAULT 'from-indigo-600 to-blue-700', href VARCHAR(255) NOT NULL, sort_order INT DEFAULT 0, is_active TINYINT DEFAULT 1)");
+        }
+    } catch (Throwable $e) {}
+}
+
+function beu_default_visibility_config(string $preset = 'basic_approval'): array {
+    if ($preset === 'full_ecosystem') {
+        return [
+            'app_preset' => 'full_ecosystem',
+            'show_disclaimer_banner' => '1',
+            'disclaimer_text' => 'Independent Student Study App — Not affiliated with or endorsed by Bihar Engineering University (BEU Patna) or any Government entity. Official university updates come from beu-bih.ac.in.',
+            'hero_title' => 'BEU Study Companion',
+            'hero_subtitle' => 'Syllabus, Solved PYQs, Notes & Peer Tools',
+            'show_beu_connect' => '1',
+            'show_semester_hub' => '1',
+            'show_vault_planner' => '1',
+            'show_courses_section' => '1',
+            'show_exams_section' => '1',
+            'show_university_section' => '1',
+            'show_gov_portals' => '1',
+            'show_notices_feature' => '1',
+            'show_social_section' => '1',
+            'show_custom_sections' => '1'
+        ];
+    }
+    return [
+        'app_preset' => 'basic_approval',
+        'show_disclaimer_banner' => '1',
+        'disclaimer_text' => 'Independent Student Study Companion — Not affiliated with, endorsed by, or representing Bihar Engineering University (BEU) or any Government entity. Study notes, syllabus outlines & calculators are curated for student learning.',
+        'hero_title' => 'BEU Study Companion',
+        'hero_subtitle' => 'B.Tech Syllabus Guides, PYQs, Notes & Calculators',
+        'show_beu_connect' => '1',
+        'show_semester_hub' => '1',
+        'show_vault_planner' => '1',
+        'show_courses_section' => '1',
+        'show_exams_section' => '0',
+        'show_university_section' => '0',
+        'show_gov_portals' => '0',
+        'show_notices_feature' => '0',
+        'show_social_section' => '0',
+        'show_custom_sections' => '1'
+    ];
+}
+
+function get_app_visibility_config(PDO $db, bool $refresh = false): array {
+    static $cache = null;
+    if ($cache !== null && !$refresh) return $cache;
+    beu_ensure_app_config_schema($db);
+    $defaults = beu_default_visibility_config('basic_approval');
+    try {
+        $rows = $db->query("SELECT k, v FROM app_config_kv")->fetchAll(PDO::FETCH_KEY_PAIR);
+        if (is_array($rows)) {
+            foreach ($rows as $rk => $rv) {
+                $defaults[$rk] = (string)$rv;
+            }
+        }
+    } catch (Throwable $e) {}
+    $cache = $defaults;
+    return $cache;
+}
+
+function save_app_visibility_config(PDO $db, array $pairs): void {
+    beu_ensure_app_config_schema($db);
+    foreach ($pairs as $k => $v) {
+        $k = substr(preg_replace('/[^a-z0-9_]/', '', strtolower((string)$k)), 0, 80);
+        if ($k === '') continue;
+        if (DB_TYPE === 'sqlite') {
+            $db->prepare("INSERT OR REPLACE INTO app_config_kv (k, v) VALUES (?, ?)")->execute([$k, (string)$v]);
+        } else {
+            $db->prepare("INSERT INTO app_config_kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)")->execute([$k, (string)$v]);
+        }
+    }
+}
+
+function get_app_custom_tiles(PDO $db, bool $only_active = true): array {
+    beu_ensure_app_config_schema($db);
+    try {
+        $sql = $only_active
+            ? "SELECT * FROM app_custom_tiles WHERE is_active = 1 ORDER BY sort_order ASC, id DESC"
+            : "SELECT * FROM app_custom_tiles ORDER BY sort_order ASC, id DESC";
+        return $db->query($sql)->fetchAll() ?: [];
+    } catch (Throwable $e) {
+        return [];
+    }
+}
 ?>

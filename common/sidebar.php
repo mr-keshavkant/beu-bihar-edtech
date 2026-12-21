@@ -21,19 +21,32 @@
 
     <div class="flex-1 overflow-y-auto py-4 px-3.5 space-y-4">
         <?php
-        $academic_links = [
-            ['href' => 'chat.php', 'icon' => 'fa-comments', 'bg' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'label' => 'BEU Connect Chat'],
-            ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'bg' => 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300', 'label' => 'BEU Courses'],
-            ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'bg' => 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'label' => 'BEU Syllabus'],
-            ['href' => 'results.php', 'icon' => 'fa-award', 'bg' => 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', 'label' => 'BEU Result & CGPA'],
-            ['href' => 'results.php?tool=attendance', 'icon' => 'fa-user-check', 'bg' => 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300', 'label' => 'Attendance Tracker'],
-            ['href' => 'notes.php', 'icon' => 'fa-book', 'bg' => 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300', 'label' => 'Notes & Materials'],
-            ['href' => 'organizers.php', 'icon' => 'fa-file-alt', 'bg' => 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300', 'label' => 'PYQ Papers & Organizers'],
-            ['href' => 'notices.php?tab=calendar', 'icon' => 'fa-calendar-alt', 'bg' => 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300', 'label' => 'Academic Calendar'],
-            ['href' => 'notices.php', 'icon' => 'fa-bell', 'bg' => 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', 'label' => 'Notifications & Alerts'],
-            ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'bg' => 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300', 'label' => 'Offline Encrypted Vault'],
-            ['href' => 'portals.php?tab=colleges', 'icon' => 'fa-university', 'bg' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'label' => '38+ Colleges & Portals'],
-        ];
+        $vis_sb = $app_vis ?? (isset($db) ? get_app_visibility_config($db) : beu_default_visibility_config());
+        $academic_links = [];
+        if (($vis_sb['show_beu_connect'] ?? '1') === '1') {
+            $academic_links[] = ['href' => 'chat.php', 'icon' => 'fa-comments', 'bg' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', 'label' => 'BEU Connect Chat'];
+        }
+        if (($vis_sb['show_courses_section'] ?? '1') === '1') {
+            $academic_links[] = ['href' => 'course.php', 'icon' => 'fa-graduation-cap', 'bg' => 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300', 'label' => 'Video Courses'];
+        }
+        if (($vis_sb['show_semester_hub'] ?? '1') === '1') {
+            $academic_links[] = ['href' => 'syllabus.php', 'icon' => 'fa-book-open', 'bg' => 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300', 'label' => 'B.Tech Syllabus'];
+            $academic_links[] = ['href' => 'notes.php', 'icon' => 'fa-book', 'bg' => 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300', 'label' => 'Notes & Materials'];
+            $academic_links[] = ['href' => 'organizers.php?doc_type=pyq', 'icon' => 'fa-file-alt', 'bg' => 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300', 'label' => 'PYQ Papers'];
+            $academic_links[] = ['href' => 'organizers.php?doc_type=organizer', 'icon' => 'fa-layer-group', 'bg' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'label' => 'Solved Organizers'];
+            $academic_links[] = ['href' => 'results.php', 'icon' => 'fa-calculator', 'bg' => 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', 'label' => 'CGPA & Calculators'];
+            $academic_links[] = ['href' => 'results.php?tool=attendance', 'icon' => 'fa-user-check', 'bg' => 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300', 'label' => 'Attendance Tracker'];
+        }
+        if (($vis_sb['show_notices_feature'] ?? '0') === '1') {
+            $academic_links[] = ['href' => 'notices.php?tab=calendar', 'icon' => 'fa-calendar-alt', 'bg' => 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300', 'label' => 'Academic Calendar'];
+            $academic_links[] = ['href' => 'notices.php', 'icon' => 'fa-bell', 'bg' => 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', 'label' => 'University Notices'];
+        }
+        if (($vis_sb['show_vault_planner'] ?? '1') === '1') {
+            $academic_links[] = ['href' => 'vault.php', 'icon' => 'fa-shield-alt', 'bg' => 'bg-cyan-100 text-cyan-700 dark:bg-cyan-500/20 dark:text-cyan-300', 'label' => 'Offline Encrypted Vault'];
+        }
+        if (($vis_sb['show_university_section'] ?? '0') === '1' || ($vis_sb['show_gov_portals'] ?? '0') === '1') {
+            $academic_links[] = ['href' => 'portals.php?tab=colleges', 'icon' => 'fa-university', 'bg' => 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300', 'label' => 'Colleges & Portals'];
+        }
         ?>
         <div>
             <p class="px-2 pb-1.5 text-[10px] font-black uppercase tracking-widest text-slate-400">Academic Hub</p>

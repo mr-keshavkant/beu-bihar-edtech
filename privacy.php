@@ -12,7 +12,10 @@ require_once __DIR__ . '/common/header.php';
         </div>
 
         <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
-            <p><strong><?php echo htmlspecialchars($app_name); ?></strong> is an academic study companion built for Bihar Engineering University (BEU Patna) students. We are committed to safeguarding your personal information and giving you full control over your account and privacy settings.</p>
+            <div class="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/35 text-xs text-amber-200 leading-relaxed">
+                <strong>Non-Government Disclaimer:</strong> <?php echo htmlspecialchars($app_app_disc = ($app_vis['disclaimer_text'] ?? 'Independent Student Study Companion — Not affiliated with, endorsed by, or representing Bihar Engineering University (BEU Patna) or any Government entity.')); ?>
+            </div>
+            <p><strong><?php echo htmlspecialchars($app_name); ?></strong> is an independent academic study companion built to help engineering students organize syllabus outlines, study notes, previous exam practice papers, and peer discussions. We are committed to safeguarding your personal information and giving you full control over your account and privacy settings.</p>
 
             <h2 class="font-extrabold text-white text-sm pt-2">1. Information We Collect</h2>
             <ul class="list-disc pl-5 space-y-1.5">

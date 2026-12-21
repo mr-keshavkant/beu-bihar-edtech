@@ -52,6 +52,7 @@ $page_labels = [
     'payments.php' => 'Payment Ledger',
     'users.php' => 'Students Registry',
     'banner.php' => 'Home Banners',
+    'app_layout.php' => 'App Visibility & Play Studio',
     'settings.php' => 'App, Auth & Controls'
 ];
 $active_label = $page_labels[$current_page] ?? 'Admin Studio';

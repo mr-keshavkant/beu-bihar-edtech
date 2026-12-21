@@ -6,8 +6,10 @@ require_once __DIR__ . '/common/beu_scraper.php';
 $page_title = 'BEU Results & Calculators';
 require_once __DIR__ . '/common/header.php';
 
+$show_live_results = (($app_vis['show_notices_feature'] ?? '0') === '1');
+$show_social_strip = (($app_vis['show_social_section'] ?? '0') === '1');
 $force_sync = !empty($_GET['refresh']);
-$live_bundle = fetch_beu_live_bundle($db, $force_sync);
+$live_bundle = $show_live_results ? fetch_beu_live_bundle($db, $force_sync) : ['results' => [], 'alerts' => [], 'synced_at' => date('Y-m-d H:i')];
 $published_results = $live_bundle['results'] ?? [];
 $live_alerts = $live_bundle['alerts'] ?? [];
 $active_tool = trim($_GET['tool'] ?? 'all');
@@ -21,19 +23,21 @@ $active_tool = trim($_GET['tool'] ?? 'all');
         <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div class="space-y-1">
                 <span class="px-3 py-1 rounded-full glass-pill text-[10px] font-extrabold uppercase tracking-widest text-emerald-300 inline-block">
-                    <i class="fas fa-sync-alt mr-1"></i> Live Synced: <?php echo htmlspecialchars($live_bundle['synced_at'] ?? date('Y-m-d H:i')); ?>
+                    <i class="fas fa-calculator mr-1"></i> B.Tech Engineering Calculators
                 </span>
-                <h1 class="text-xl sm:text-2xl font-extrabold text-white">BEU Results, CGPA &amp; Engineering Tools</h1>
-                <p class="text-xs text-slate-300">Official BEU Patna result alerts, credit-weighted SGPA/CGPA converters, AICTE percentage &amp; 75% tracker.</p>
+                <h1 class="text-xl sm:text-2xl font-extrabold text-white"><?php echo $show_live_results ? 'BEU Results, CGPA &amp; Engineering Tools' : 'CGPA, SGPA &amp; 75% Attendance Tools'; ?></h1>
+                <p class="text-xs text-slate-300">Credit-weighted SGPA/CGPA converters, AICTE percentage formula, Target CGPA &amp; 75% Attendance tracker.</p>
             </div>
+            <?php if ($show_live_results): ?>
             <div class="flex flex-wrap gap-2 shrink-0">
                 <a href="https://beu-bih.ac.in/result-one" target="_blank" rel="noopener" class="btn-glow px-4 py-2.5 rounded-xl text-xs font-extrabold uppercase flex items-center gap-1.5">
-                    <i class="fas fa-external-link-alt"></i> Check Marks on BEU
+                    <i class="fas fa-external-link-alt"></i> Check on beu-bih.ac.in
                 </a>
                 <a href="?refresh=1" class="glass-pill hover:bg-white/15 px-3.5 py-2.5 rounded-xl text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                     <i class="fas fa-sync"></i> Refresh Live
                 </a>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -198,14 +202,15 @@ $active_tool = trim($_GET['tool'] ?? 'all');
             </div>
         </div>
 
-        <!-- Right Column: Live Scraped Published BEU Results & Alerts -->
+        <!-- Right Column: Live Results (only when enabled) + Quick Study Formula Guide -->
         <div class="lg:col-span-5 space-y-4 min-w-0">
+            <?php if ($show_live_results): ?>
             <div class="glass-panel-strong rounded-3xl p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-xs font-extrabold uppercase tracking-widest text-emerald-300">
-                        <i class="fas fa-award mr-1"></i> Official Published BEU Results
+                        <i class="fas fa-award mr-1"></i> Reference Result Links
                     </h2>
-                    <span class="text-[10px] font-bold text-slate-400">Live from beu-bih.ac.in</span>
+                    <span class="text-[10px] font-bold text-slate-400">Source: beu-bih.ac.in</span>
                 </div>
 
                 <?php if (!empty($live_alerts)): ?>
@@ -227,19 +232,32 @@ $active_tool = trim($_GET['tool'] ?? 'all');
                                     <span class="text-[10px] text-slate-400"><?php echo htmlspecialchars($res['publish_date']); ?></span>
                                 </div>
                                 <h3 class="text-xs font-extrabold text-white"><?php echo htmlspecialchars($res['exam_name']); ?></h3>
-                                <p class="text-[10px] text-slate-400">Batch: <?php echo htmlspecialchars($res['session']); ?> • Held: <?php echo htmlspecialchars($res['exam_held']); ?></p>
+                                <p class="text-[10px] text-slate-400">Batch: <?php echo htmlspecialchars($res['session']); ?> &bull; Held: <?php echo htmlspecialchars($res['exam_held']); ?></p>
                             </a>
                         <?php endforeach; ?>
                     <?php else: ?>
-                        <p class="text-xs text-slate-400">Official portal results list could not load right now. Use the Official Check button above.</p>
+                        <p class="text-xs text-slate-400">External result list unavailable right now.</p>
                     <?php endif; ?>
                 </div>
             </div>
+            <?php else: ?>
+            <div class="glass-panel-strong rounded-3xl p-5 space-y-3">
+                <h2 class="text-xs font-extrabold uppercase tracking-widest text-cyan-300"><i class="fas fa-graduation-cap mr-1"></i> B.Tech Grading Quick Guide</h2>
+                <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
+                    <li>&bull; <strong>AICTE % Formula:</strong> <code class="text-cyan-200">(CGPA - 0.75) &times; 10</code></li>
+                    <li>&bull; <strong>First Class with Distinction:</strong> 7.50 CGPA &amp; above</li>
+                    <li>&bull; <strong>Minimum Attendance:</strong> 75% per semester required for exams</li>
+                    <li>&bull; <strong>10-Point Grade Scale:</strong> A+ (10), A (9), B+ (8), B (7), C (6), P (5)</li>
+                </ul>
+                <p class="text-[11px] text-slate-400 pt-2 border-t border-white/10">Independent student calculator utility — not an official university portal.</p>
+            </div>
+            <?php endif; ?>
 
+            <?php if ($show_social_strip): ?>
             <!-- Community Join Strip -->
             <div class="glass-panel rounded-3xl p-5 space-y-3">
-                <h3 class="text-xs font-extrabold uppercase tracking-widest text-cyan-300">Get Instant Result Alerts on Phone</h3>
-                <p class="text-[11px] text-slate-300">Join our official BEU student community for result notifications, PYQs &amp; syllabus PDFs.</p>
+                <h3 class="text-xs font-extrabold uppercase tracking-widest text-cyan-300">Student Study Community</h3>
+                <p class="text-[11px] text-slate-300">Join our student community for peer notes, PYQs &amp; study tips.</p>
                 <div class="grid grid-cols-2 gap-2.5">
                     <a href="<?php echo htmlspecialchars(trim((string)($settings['telegram_url'] ?? '')) ?: 'https://t.me/beubihar'); ?>" target="_blank" rel="noopener" class="py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-200 text-xs font-extrabold text-center hover:bg-sky-500/30">
                         <i class="fab fa-telegram mr-1"></i> Telegram
@@ -249,6 +267,7 @@ $active_tool = trim($_GET['tool'] ?? 'all');
                     </a>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

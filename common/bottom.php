@@ -5,8 +5,12 @@ $current_page = basename($_SERVER['PHP_SELF'] ?? 'index.php');
 // Fetch timed Telegram/WhatsApp banner settings cleanly
 $banner_enabled = true;
 $banner_delay_ms = 5000;
+$vis_bt = $app_vis ?? (isset($db) ? get_app_visibility_config($db) : ['show_social_section' => '0']);
+if (($vis_bt['show_social_section'] ?? '0') !== '1') {
+    $banner_enabled = false;
+}
 try {
-    if (isset($db)) {
+    if ($banner_enabled && isset($db)) {
         if (!function_exists('get_chat_admin_settings')) require_once __DIR__ . '/chat_helper.php';
         $ch_cfg = get_chat_admin_settings($db);
         $banner_enabled = ($ch_cfg['tg_wa_banner_enabled'] ?? '1') === '1';
@@ -88,6 +92,7 @@ $wa_join_link = trim($settings['whatsapp_url'] ?? '') ?: 'https://chat.whatsapp.
 </nav>
 <?php endif; ?>
 
+<?php if ($banner_enabled): ?>
 <script>
 function dismissCommunityBanner() {
     const b = document.getElementById('tg_wa_join_banner');
@@ -97,18 +102,7 @@ function dismissCommunityBanner() {
     }
     try { localStorage.setItem('beu_tg_wa_dismissed', String(Date.now())); } catch (e) {}
 }
-
 document.addEventListener('DOMContentLoaded', () => {
-    const scrollers = document.querySelectorAll('.snap-x');
-    scrollers.forEach(s => {
-        if (s.children.length <= 1) return;
-        let idx = 0;
-        setInterval(() => {
-            idx = (idx + 1) % s.children.length;
-            s.scrollTo({ left: s.clientWidth * idx, behavior: 'smooth' });
-        }, 4500);
-    });
-
     const banner = document.getElementById('tg_wa_join_banner');
     if (banner) {
         try {
@@ -121,6 +115,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (e) {}
     }
+});
+</script>
+<?php endif; ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const scrollers = document.querySelectorAll('.snap-x');
+    scrollers.forEach(s => {
+        if (s.children.length <= 1) return;
+        let idx = 0;
+        setInterval(() => {
+            idx = (idx + 1) % s.children.length;
+            s.scrollTo({ left: s.clientWidth * idx, behavior: 'smooth' });
+        }, 4500);
+    });
 });
 </script>
 </body>

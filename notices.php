@@ -3,8 +3,14 @@
 require_once __DIR__ . '/common/config.php';
 require_once __DIR__ . '/common/beu_scraper.php';
 
-$page_title = 'BEU Notices & Calendar';
+$page_title = 'Notices & Academic Calendar';
 require_once __DIR__ . '/common/header.php';
+
+if (($app_vis['show_notices_feature'] ?? '0') !== '1') {
+    echo '<div class="w-full max-w-3xl mx-auto px-4 py-12 text-center space-y-4"><div class="glass-panel-strong rounded-3xl p-8 space-y-3"><i class="fas fa-book-reader text-3xl text-cyan-400"></i><h1 class="text-lg font-black text-white">Study Companion Basic Mode Active</h1><p class="text-xs text-slate-400">External university circulars and notices are hidden in Basic Mode. Browse Syllabus, Notes, PYQs, Organizers, or Calculators below.</p><a href="index.php" class="inline-block btn-glow px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase">Back to Dashboard</a></div></div>';
+    require_once __DIR__ . '/common/bottom.php';
+    exit;
+}
 
 $force = !empty($_GET['refresh']);
 $bundle = fetch_beu_live_bundle($db, $force);

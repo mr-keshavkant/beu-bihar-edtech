@@ -10,6 +10,7 @@ if (!in_array($current_script, $public_scripts, true)) {
 }
 
 $settings = get_settings($db);
+$app_vis = get_app_visibility_config($db);
 $app_name = $settings['app_name'] ?? 'BEU Bihar';
 $user_name = $_SESSION['user_name'] ?? 'Student';
 $user_id = $_SESSION['user_id'] ?? null;
@@ -478,11 +479,17 @@ $csrf_meta = csrf_token();
             <button type="submit" class="btn-glow px-4 rounded-xl text-xs font-extrabold uppercase">Go</button>
         </form>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-bold">
-            <a href="chat.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-emerald-300"><i class="fas fa-comments"></i> BEU Connect</a>
-            <a href="syllabus.php?mode=official_pdfs" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-violet-300"><i class="fas fa-book-open"></i> 34 Syllabus</a>
-            <a href="organizers.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-amber-300"><i class="fas fa-file-invoice"></i> PYQs / Org</a>
+            <?php if (($app_vis['show_beu_connect'] ?? '1') === '1'): ?>
+                <a href="chat.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-emerald-300"><i class="fas fa-comments"></i> BEU Connect</a>
+            <?php endif; ?>
+            <a href="syllabus.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-violet-300"><i class="fas fa-book-open"></i> B.Tech Syllabus</a>
+            <a href="organizers.php?doc_type=pyq" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-amber-300"><i class="fas fa-file-invoice"></i> PYQs / Org</a>
             <a href="results.php?tool=attendance" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-cyan-300"><i class="fas fa-user-check"></i> 75% Attendance</a>
-            <a href="portals.php?tab=colleges" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-sky-300"><i class="fas fa-university"></i> 38+ Colleges</a>
+            <?php if (($app_vis['show_university_section'] ?? '0') === '1'): ?>
+                <a href="portals.php?tab=colleges" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-sky-300"><i class="fas fa-university"></i> 38+ Colleges</a>
+            <?php else: ?>
+                <a href="notes.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-pink-300"><i class="fas fa-sticky-note"></i> Notes &amp; Books</a>
+            <?php endif; ?>
             <a href="vault.php" class="glass-pill px-3 py-2 rounded-xl flex items-center gap-2 text-teal-300"><i class="fas fa-shield-alt"></i> Offline Vault</a>
         </div>
     </div>

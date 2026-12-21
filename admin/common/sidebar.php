@@ -3,6 +3,7 @@
 $nav_groups = [
     'Command & Insights' => [
         ['href' => 'index.php', 'icon' => 'fa-tachometer-alt', 'label' => 'Dashboard', 'color' => 'text-cyan-400'],
+        ['href' => 'app_layout.php', 'icon' => 'fa-toggle-on', 'label' => 'App Visibility & Play Mode', 'color' => 'text-amber-400'],
         ['href' => 'progress.php', 'icon' => 'fa-chart-line', 'label' => 'Student Progress', 'color' => 'text-emerald-400'],
     ],
     'BEU Library & Scraper' => [

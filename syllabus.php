@@ -164,7 +164,7 @@ foreach ($grid_branches as $gk => $gm) {
         <?php
         beu_render_branch_grid([
             'title' => 'B.TECH SYLLABUS',
-            'subtitle' => 'OFFICIAL BEU PATNA CURRICULUM (SEM 1–8)',
+            'subtitle' => 'B.TECH REFERENCE CURRICULUM (SEM 1–8)',
             'icon' => 'fa-graduation-cap',
             'accent' => 'bg-blue-600',
             'base_page' => 'syllabus.php',
